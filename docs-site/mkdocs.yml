@@ -49,6 +49,7 @@ nav:
       - GPU Plan: developer/gpu-plan.md
       - Live-Slot List Plan: developer/live-slots-plan.md
       - Collision Kernel Divergence Plan: developer/collision-divergence-plan.md
+      - Wall Reflection Plan: developer/reflection-plan.md
       - Gangster Spongebob: developer/gangster-spongebob.md
       - API Reference:
           - Namespaces: api/namespaces.md

@@ -679,7 +679,8 @@ follows `sheath_model` and refuses `"off"`; `"formula"` stays the
 default until D4 passes; the E × B share of Γ gets the same
 distribution, stated as a limitation.
 
-**Later**: reflection. The GPU path is done: see the
+**Later**: reflection, planned in the
+[Wall Reflection Plan](reflection-plan.md). The GPU path is done: see the
 [GPU Plan](gpu-plan.md) (G5 to G7).
 
 ## Phase S0 findings
