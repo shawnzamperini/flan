@@ -18,6 +18,7 @@
 #include "boundary.h"
 #include "collisions.h"
 #include "config.h"
+#include "git_commit.h"
 #include "errors.h"
 #include "flan.h"
 #include "flan_types.h"
@@ -95,7 +96,7 @@ R"(
 )" ;
 
 		std::cout << " Version:           " << PROJECT_VERSION << "\n";
-		std::cout << " Git Commit:        " << GIT_COMMIT_HASH << "\n";
+		std::cout << " Git Commit:        " << Version::git_commit << "\n";
 		std::cout << " MPI Processes:     " << nprocs << "\n";
 		std::cout << " OMP Threads/Rank:  " << omp_threads << "\n";
 

@@ -4,4 +4,5 @@
 #define PROJECT_VERSION_MINOR @PROJECT_VERSION_MINOR@
 #define PROJECT_VERSION_PATCH @PROJECT_VERSION_PATCH@
 
-#define GIT_COMMIT_HASH "@GIT_COMMIT_HASH@"
+// The git commit is in git_commit.h (Version::git_commit), written at
+// build time rather than here at configure time

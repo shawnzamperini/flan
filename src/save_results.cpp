@@ -35,6 +35,7 @@
 
 #include "background.h"
 #include "config.h"
+#include "git_commit.h"
 #include "errors.h"
 #include "flan_types.h"
 #include "netcdf"
@@ -1750,7 +1751,7 @@ namespace SaveResults
 		// To-do
 
 		// Save commit hash.
-		const std::string commit_hash {GIT_COMMIT_HASH};
+		const std::string commit_hash {Version::git_commit};
 		desc = "commit hash";
 		save_string(nc_file, commit_hash, "commit", dim_str, desc);
 

@@ -20,17 +20,6 @@ message(STATUS "FLANSOFT set to ${FLANSOFT}")
 message(STATUS "FLANROOT set to ${FLANROOT}")
 
 # ------------------------------------------------------------
-# Git commit hash
-# ------------------------------------------------------------
-execute_process(
-    COMMAND git log -1 --format=%h
-    WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
-    OUTPUT_VARIABLE GIT_COMMIT_HASH
-    OUTPUT_STRIP_TRAILING_WHITESPACE
-)
-message(STATUS "Commit: ${GIT_COMMIT_HASH}")
-
-# ------------------------------------------------------------
 # Version header
 # ------------------------------------------------------------
 message(STATUS "Flan version: ${flan_VERSION}")
@@ -134,6 +123,22 @@ endif()
 # Build library
 # ------------------------------------------------------------
 add_library(flan SHARED ${SOURCES})
+
+# ------------------------------------------------------------
+# Git commit, written on every build (see cmake/git_commit.cmake)
+# ------------------------------------------------------------
+set(GIT_COMMIT_CPP ${CMAKE_BINARY_DIR}/git_commit.cpp)
+add_custom_target(git_commit ALL
+    COMMAND ${CMAKE_COMMAND}
+        -DSOURCE_DIR=${CMAKE_CURRENT_SOURCE_DIR}
+        -DIN=${CMAKE_CURRENT_SOURCE_DIR}/cmake/git_commit.cpp.in
+        -DOUT=${GIT_COMMIT_CPP}
+        -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/git_commit.cmake
+    BYPRODUCTS ${GIT_COMMIT_CPP}
+    COMMENT "Checking the git commit"
+)
+target_sources(flan PRIVATE ${GIT_COMMIT_CPP})
+add_dependencies(flan git_commit)
 
 # ------------------------------------------------------------
 # CPU compile flags (per build type)
