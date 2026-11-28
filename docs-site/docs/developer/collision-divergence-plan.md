@@ -469,8 +469,7 @@ inherits that mask: every thread of the run shared one core. The
 comparisons were fair, since both sides ran the same way, and nsys and
 ncu times are kernel times, but the wall times above marked "with the
 host on one core" are not what a normal run gives. The C5 table was
-rerun with the library preloaded into the Flan process only
-(`$SCRATCH/flan_gpu/cpu_scaling/redo.sbatch`). The CPU regression
+rerun with the library preloaded into the Flan process only. The CPU regression
 checks of C4 ran the same way: their results stand, only their run
 times were long.
 
