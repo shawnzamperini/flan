@@ -223,7 +223,8 @@ plan. C0 records how often it happens.
   electrons. Decide which of C2 to C4 go ahead.
 
 Done (2026-11-27), job in `$SCRATCH/flan_gpu/coll/c0` (`c0.sbatch`; the
-counters are a patch to a copy of the source in `src/`, and
+counters were applied to a copy of the source by
+`c0_counters_patch.sh`, and
 `c0_summary.py` and `src_lines.py` summarize the counters and the ncu
 source pages). The counters ran over the whole run. ncu profiled the
 two collision launches of one step: step 8000 and step 30000 of HERMES
@@ -323,7 +324,8 @@ calls `collisions_gpu` once per step for both species, and
   relative, because the split changes where the compiler fuses
   multiply-adds and the last bits grow over the steps.
 - Following impurities, HERMES `all`: 44.05 to 43.36 s at 40000
-  particles, 58.41 to 55.89 s at 160000.
+  particles, 58.41 to 55.89 s at 160000, with the host on one core
+  (see "Pinned host threads" below; C5 has the corrected times).
 
 **C3. Collision list ordered by work** (if C0 shows the sub-cycles
 matter).
@@ -382,7 +384,8 @@ removed from the output.
   draws per ion sample 26 to 2.5, per electron sample 4.9 to 1.1;
   candidates with negative F 0.013% to 0.04% (the share quadrature of
   the clipped distribution gives, checked in `test_thermal_force_cpu`); Following impurities 43.9
-  to 31.6 s. Physics summaries within Monte Carlo error.
+  to 31.6 s, with the host on one core (see "Pinned host threads"
+  below). Physics summaries within Monte Carlo error.
 
 **C5. Measure.**
 
@@ -398,15 +401,20 @@ equivalent, not the same trajectories (HERMES 160000 takes 56574 steps
 on `main`, 63121 on the branch).
 
 Following impurities, mean of three runs alternating on one GPU of an
-otherwise idle node:
+otherwise idle node, 64 host threads (rerun 2026-11-28 with the host
+threads spread, see "Pinned host threads"; Release builds of d9a6a21
+and df390fc):
 
 | Case | `main` | Branch | Change |
 |---|---|---|---|
-| HERMES `all`, 4000 | 25.2 s | 17.4 s | -31% |
-| HERMES `all`, 40000 | 40.4 s | 25.6 s | -36% |
-| HERMES `all`, 160000 | 80.4 s | 51.2 s | -36% |
-| SOLEDGE3X `self`, 4000 | 10.2 s | 10.5 s | +2% |
-| Gkeyll, 100000 | 2.62 s | 2.65 s | 0 |
+| HERMES `all`, 4000 | 24.9 s | 17.3 s | -31% |
+| HERMES `all`, 40000 | 40.1 s | 25.4 s | -37% |
+| HERMES `all`, 160000 | 80.4 s | 51.1 s | -36% |
+| SOLEDGE3X `self`, 4000 | 9.71 s | 9.89 s | +2% |
+| Gkeyll, 100000 | 2.31 s | 2.22 s | -4% |
+
+With the host on one core, as first measured, the HERMES changes were
+the same to 1%; those runs are GPU-bound.
 
 nsys, collision kernels over the run (the prepare kernel and both
 collision launches on the branch):
@@ -436,12 +444,11 @@ What this shows:
 - The prepare kernel is now the largest collision cost in HERMES, and
   the Boris sub-step kernel (14 s) the largest kernel.
 - Gkeyll gains 15% in the collision kernels from doing the
-  interpolation once, which the rest of the step hides in the wall
-  time. Its electron kernel still runs 8 of 32 lanes: the sub-cycles,
+  interpolation once, 4% of the wall time. Its electron kernel still runs 8 of 32 lanes: the sub-cycles,
   which C3's sort didn't help.
-- SOLEDGE3X `self`, with few particles, is about 2% slower, within two
-  standard deviations of the run to run spread: these steps are launch
-  latency, and the branch launches one more kernel per step.
+- SOLEDGE3X `self`, with few particles, is about 2% slower, in every
+  run: these steps are launch latency, and the branch launches one
+  more kernel per step.
 
 **C6. Docs and merge.**
 
@@ -451,6 +458,43 @@ What this shows:
 Done (2026-11-27). `code-structure.md` describes the prepare kernel and
 the stored values (from C2); the ordered list was dropped with C3.
 Merged to `main`.
+
+## Pinned host threads
+
+Found after the merge (2026-11-28). The timing jobs of C2 to C5 ran each
+case as `LD_PRELOAD=libflan.so /usr/bin/time ...` with `OMP_PLACES` set.
+That loads Flan's OpenMP runtime into `time` itself, which binds its
+initial thread to the first place, one core, and the run it starts
+inherits that mask: every thread of the run shared one core. The
+comparisons were fair, since both sides ran the same way, and nsys and
+ncu times are kernel times, but the wall times above marked "with the
+host on one core" are not what a normal run gives. The C5 table was
+rerun with the library preloaded into the Flan process only
+(`$SCRATCH/flan_gpu/cpu_scaling/redo.sbatch`). The CPU regression
+checks of C4 ran the same way: their results stand, only their run
+times were long.
+
+The same job measured the CPU path's scaling with threads,
+`reg_friction` (20000 particles, 800 steps) on a 64-core node, threads
+bound to cores:
+
+| Threads | `z10_nosub` collisions | `z10_nosub` Boris | `z10_nosub` following | `z10` collisions |
+|---|---|---|---|---|
+| 1 | 34.4 s | 18.9 s | 56.3 s | |
+| 2 | 18.6 s | 9.97 s | 30.4 s | |
+| 4 | 9.32 s | 5.14 s | 15.7 s | |
+| 8 | 5.00 s | 2.72 s | 8.65 s | |
+| 16 | 2.93 s | 1.36 s | 5.31 s | 122 s |
+| 32 | 1.48 s | 0.71 s | 3.17 s | |
+| 64 | 0.91 s | 0.48 s | 2.41 s | 39.4 s |
+| 128 | 1.21 s | 0.56 s | 3.20 s | 21.6 s |
+
+The collisions scale well up to the 64 cores (38 times one thread),
+and the rest of the step less well (2.41 s against 1.39 s for
+collisions and Boris together at 64). At 128 threads, two per core,
+the short `nosub` steps get slower, while the sub-cycled `z10`
+collisions get faster: their long, compute-bound loops gain from the
+second hardware thread.
 
 ## Decisions
 

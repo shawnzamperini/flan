@@ -23,6 +23,16 @@ cluster, bind the threads to cores so they don't move around, e.g., with
 `OMP_PLACES=cores` and `OMP_PROC_BIND=spread` (see
 [Perlmutter](../running/running-perlmutter.md)).
 
+A run keeps the CPU affinity of the process that starts it, so check
+that it has all the cores it should. In particular, don't start Flan from
+a process that has itself loaded an OpenMP runtime with `OMP_PLACES` set,
+for example `LD_PRELOAD=libflan.so /usr/bin/time ./my_case`: the runtime
+binds that process to its first place, one core, and every thread of the
+run then shares that core. Put the preload on the case itself
+(`/usr/bin/time env LD_PRELOAD=libflan.so ./my_case`), or use the shell's
+`time`. `taskset -cp <pid>` shows a running process's cores, and
+`OMP_DISPLAY_AFFINITY=true` makes the runtime print each thread's.
+
 ## The main loop
 
 Every CPU version of a main loop step (`*_cpu`, see
