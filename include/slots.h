@@ -50,8 +50,11 @@ namespace Slots
     {
     private:
         int m_N;
-		int m_Z;
-		double m_mass;
+		// 0 until set_Z and set_mass are called. A forgotten set_mass then
+		// gives NaN in the push and collisions every time, instead of
+		// results that depend on whatever memory the object got.
+		int m_Z {};
+		double m_mass {};
 
         std::vector<double> m_pt;  // particle time
         std::vector<double> m_t;

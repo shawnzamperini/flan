@@ -494,6 +494,15 @@ over much of the range that W ions hit at); `sput_reflect_max` = 1000.
   
   It belongs to the live-slot work, not this plan. It needs its own
   look.
+    - *Resolved later, on branch `live-slots-flaky`.* The test never set
+      the impurity mass, and `Slots` left it uninitialized, so it was
+      whatever was in memory. When that was 0, the push and collisions
+      gave NaN in every live slot of both runs, and NaN != NaN counted
+      as a difference. The live-slot list was never at fault, and runs
+      were not affected: they always set the mass. `Slots` now starts
+      the mass and Z at 0, the test sets them from the options, and it
+      checks that the live slots are finite and compares the runs bit
+      for bit.
 
 **R5. End-to-end runs.**
 
