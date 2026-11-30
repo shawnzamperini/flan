@@ -1,6 +1,7 @@
 # Wall Reflection Plan
 
-Status: proposed (2026-11-28), decisions not yet accepted. Branch
+Status: decisions accepted (2026-11-30), decision 3 revised and notes
+A to C added on review of the code. Branch
 `reflection`. The "Later" item of the
 [Sheath and Self-Sputtering Plan](sheath-plan.md).
 
@@ -89,15 +90,18 @@ atoms and w Y sputtered ones. It still carries on as one particle (the
 slots don't grow mid-run, as for self-sputtering):
 
 1. Tallies: w lands on the element; w R_N is reflected off it, and only
-   w (1 − R_N) sticks (redeposited); w Y is self-sputtered.
+   w (1 − R_N) sticks (redeposited); w Y is self-sputtered. The
+   deposition tallies are added at full weight before `rebirth` runs, so
+   `rebirth` takes w R_N back off `redeposited` and `prompt` (note A).
 2. It carries on with weight w (R_N + Y), as a reflected atom with
    probability R_N / (R_N + Y) and as a sputtered one otherwise (decision
    4). Roulette as now, on w (R_N + Y).
 3. A reflected atom starts as a neutral where it hit, a thousandth of a
    cell into the plasma, like a sputtered one. Its energy and direction
    come from one atom of the table's list, picked at random. Between grid
-   points the point itself is picked at random with the bilinear weights,
-   so the mix of distributions is the bilinear one (decision 3). The
+   points the point itself is picked at random with the bilinear weight
+   times its R_N, so the reflected atoms are the bilinear mix of
+   R_N times the distribution (decision 3). The
    direction is built from the element's normal and the impact
    direction's part along the wall, which sets azimuth 0; at normal
    incidence the azimuth is uniform.
@@ -115,7 +119,8 @@ Like self-sputtering, reflection needs the wall elements of the sputtered
 source, so it needs `imp_source_opt = "sputter"`. It doesn't need
 `sput_self`: with self-sputtering off, Y is taken as 0 in the split
 above. The table comes from `sput_self_table_file` in both cases (option
-names in decision 7).
+names in decision 7). The self-sputtering object (`SelfSource`) is then
+built when either option is on (note B).
 
 ## Phases
 
@@ -205,34 +210,67 @@ names in decision 7).
 
 ## Decisions
 
-1. **Where the reflection data comes from.** Recommended: RustBCA, the
+1. **Where the reflection data comes from.** Accepted: RustBCA, the
    same code and settings as the yields, so reflection and sputtering
    come from one model. Rejected: fitted formulas (Thomas et al.), made
    for light ions and giving no distributions.
-2. **How the reflected atoms' distribution is stored.** Recommended: a
+2. **How the reflected atoms' distribution is stored.** Accepted: a
    list of reflected atoms per grid point, sampled whole, which keeps the
    energy-angle correlation. The other choice, separate tabulated
    distributions of energy, polar angle and azimuth, is smaller but loses
    the correlation (0.58 at 300 eV, 70°). nR set in R0.
-3. **Between grid points.** Recommended: pick a neighbouring point at
-   random with the bilinear weights, then an atom from it. Exact for the
-   bilinear mix and cheap; R0 checks it against direct runs.
-4. **One particle, two outcomes.** Recommended: carry on with weight
+3. **Between grid points.** Accepted, revised: pick a neighbouring
+   point at random with probability proportional to its bilinear weight
+   times its R_N, then an atom from it. This is exactly the bilinear mix
+   of R_N times the distribution, consistent with the interpolated R_N,
+   and never picks a point with R_N = 0 (which has no atoms). Picking by
+   the bilinear weight alone, as first proposed, could pick an empty
+   point near threshold and weights the points' distributions wrongly.
+   R0 checks it against direct runs.
+4. **One particle, two outcomes.** Accepted: carry on with weight
    w (R_N + Y), reflected with probability R_N / (R_N + Y), as above. It
    keeps every expected rate and fits the existing roulette. Rejected:
    reflection first and sputtering only for the rest, which biases
    neither rate but makes the sputtered chain lighter where R_N is large
    and so plays more roulette there.
-5. **Stopping long chains.** Recommended: a per-slot reflection count
+5. **Stopping long chains.** Accepted: a per-slot reflection count
    and `sput_reflect_max` (default 1000), leaving the generation (and its
    outputs) to mean self-sputtering only. R_N + Y can pass 1 at grazing
    impacts, but each reflection loses energy, so chains should end;
-   the limit catches the case where they don't.
-6. **Charge of a reflected atom.** Recommended: neutral, as ERO and GITR
+   the limit catches the case where they don't. A reflected atom keeps
+   its generation, so `generation_landed[g]` counts landings, not
+   particles; `self_chain_multiplication` uses `generation_weight`,
+   which only grows on sputtering, and is unaffected.
+6. **Charge of a reflected atom.** Accepted: neutral, as ERO and GITR
    take it. BCA doesn't give charge states, and most reflected heavy
    atoms leave as neutrals.
-7. **Option names.** Recommended: `sput_reflect` ("off", "on") and
+7. **Option names.** Accepted: `sput_reflect` ("off", "on") and
    `sput_reflect_max`, with the data in `sput_self_table_file` (which then
    names the impurity-on-wall table, used by both). The other choice, a
    new `sput_wall_table_file` replacing `sput_self_table_file`, reads
-   better but changes existing inputs.
+   better but changes existing inputs. With reflection on and
+   `sput_self` off, `sput_self_table_file` (R_N), `sput_self_min_weight`
+   (roulette) and `sput_self_max_gen` (generation tallies) are still
+   used; `input-options.md` says so under `sput_reflect`.
+
+### Notes from the code (accepted with the decisions)
+
+A. **Redeposited counts only what sticks.** The deposition tallies
+   (`redeposited`, `prompt`, and the charge, prompt-charge, time and
+   impact histograms) are added at full weight w in `add_at_wall_face`
+   and `add_into_wall_cell`, which also pick the element, before
+   `rebirth` runs. `rebirth` takes w R_N back off `redeposited[e]`, and
+   off `prompt[e]` if the return was prompt (the flag is passed in). The
+   histograms stay distributions of everything that lands, and the docs
+   say so.
+
+B. **Self-sputtering object without `sput_self`.** `SelfSource` is built
+   only with `sput_self = "on"` (`flan.cpp`), and the boundary only calls
+   `rebirth` if it exists. It is built when either option is on, with
+   Y = 0 when `sput_self` is off (R2).
+
+C. **Random-number order.** The new draws (reflected or sputtered, the
+   grid point, the atom) are made only with reflection on, so
+   `sput_reflect = "off"` is bit-identical to now. A reflected atom
+   skips the Thompson energy and cosine direction draws. The GPU uses
+   the same order.
