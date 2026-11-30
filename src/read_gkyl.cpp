@@ -335,6 +335,9 @@ namespace Gkyl
 		bkg.move_into_times(gkyl_times);
 		bkg.set_elec_mass_amu(opts.gkyl_elec_mass_amu());
 		bkg.set_ion_mass_amu(opts.gkyl_ion_mass_amu());
+
+		// Gkeyll's field-aligned x is radial
+		bkg.set_radial_coord(0);
 		Zones::Zones zones {Background::single_zone(gkyl_x, gkyl_y, gkyl_z,
 			gkyl_grid_x, gkyl_grid_y, gkyl_grid_z, opts)};
 		bkg.move_into_zones(zones);

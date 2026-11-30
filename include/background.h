@@ -133,6 +133,11 @@ namespace Background
 		// (R cos z, phi_sign R sin z, Z). +1 if (R, z, Z) is right handed.
 		double m_phi_sign {1.0};
 
+		// Which computational coordinate (0 = x, 1 = y, 2 = z) labels the
+		// flux surfaces, i.e., which one's gradient (across B) is the
+		// radial direction of the anomalous diffusion. Set by each reader.
+		int m_radial_coord {0};
+
 		void check_single_zone(const std::string_view caller) const;
 
 	public:
@@ -239,6 +244,8 @@ namespace Background
 		void set_ion_mass_amu(const double ion_mass_amu);
 		double get_phi_sign() const;
 		void set_phi_sign(const double phi_sign);
+		int get_radial_coord() const;
+		void set_radial_coord(const int radial_coord);
 		int get_dim1() const;
 		int get_dim2() const;
 		int get_dim3() const;

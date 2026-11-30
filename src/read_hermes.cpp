@@ -910,6 +910,9 @@ namespace Hermes
 		}
 		auto zones {make_zones(grid, nz, zperiod, aligned)};
 		bkg.move_into_zones(zones);
+
+		// x is the grid's flux-surface index in every zone
+		bkg.set_radial_coord(0);
 		const Axisym::Mesh mesh {make_mesh(grid)};
 		Axisym::calc_geometry(mesh, bkg);
 		Axisym::calc_bfield(mesh, nframes, bkg);

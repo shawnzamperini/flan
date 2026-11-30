@@ -363,6 +363,30 @@ namespace Background
 	///@}
 
 	/**
+	* Get or set which computational coordinate labels the flux surfaces:
+	* 0 for x, 1 for y, 2 for z. The part of its gradient across B is the
+	* radial direction of the anomalous diffusion (see anom_diffusion_hd.h).
+	* Each background reader sets it: x on Gkeyll, SOLEDGE3X, HERMES and
+	* the bent slab, y on the straight slab, whose x is along B. Only the
+	* direction's line matters, not which way along it the coordinate
+	* increases, since the diffusion is symmetric.
+	*/
+	///@{
+	int Background::get_radial_coord() const {return m_radial_coord;}
+
+	void Background::set_radial_coord(const int radial_coord)
+	{
+		if (radial_coord < 0 || radial_coord > 2)
+		{
+			Errors::fatal_error("Background::set_radial_coord: radial_coord "
+				"is " + std::to_string(radial_coord) + ", but must be 0, 1 "
+				"or 2.");
+		}
+		m_radial_coord = radial_coord;
+	}
+	///@}
+
+	/**
 	* Stops the run with Errors::fatal_error if the background does not
 	* have exactly one zone.
 	*

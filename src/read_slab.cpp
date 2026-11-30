@@ -322,6 +322,12 @@ namespace Slab
 		bkg.move_into_times(times);
 		bkg.set_elec_mass_amu(opts.gkyl_elec_mass_amu());
 		bkg.set_ion_mass_amu(opts.gkyl_ion_mass_amu());
+
+		// The flux-surface label for the anomalous diffusion: R when bent
+		// (the field is toroidal), Y when straight (the field is along X,
+		// or in the X-Y plane with slab_b_angle, so the radial direction is
+		// the part of Y across it and still points into a y wall)
+		bkg.set_radial_coord(bent ? 0 : 1);
 		Zones::Zones zones {Background::single_zone(x, y, z, grid_x,
 			grid_y, grid_z, opts)};
 		if (!bent) zones.set_cartesian(0);

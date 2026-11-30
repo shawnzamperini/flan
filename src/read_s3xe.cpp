@@ -913,6 +913,9 @@ namespace S3X
 		Background::Background bkg {};
 		auto zones {mesh.zones};
 		bkg.move_into_zones(zones);
+
+		// x is the psi index in every zone, so it labels the flux surfaces
+		bkg.set_radial_coord(0);
 		{
 			const Axisym::Mesh geom {to_axisym(mesh)};
 			Axisym::calc_geometry(geom, bkg);

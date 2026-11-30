@@ -113,6 +113,11 @@ target_link_libraries(test_s3x_bkg_cpu PRIVATE flan gtest_main hdf5
 	OpenMP::OpenMP_CXX)
 add_test(NAME S3XBkgCPUTest COMMAND test_s3x_bkg_cpu)
 
+add_executable(test_anom_diffusion_cpu test_anom_diffusion_cpu.cpp)
+target_link_libraries(test_anom_diffusion_cpu PRIVATE flan gtest_main hdf5
+	netcdf-cxx4 netcdf OpenMP::OpenMP_CXX)
+add_test(NAME AnomDiffusionCPUTest COMMAND test_anom_diffusion_cpu)
+
 add_executable(test_wedge_cpu test_wedge_cpu.cpp)
 target_link_libraries(test_wedge_cpu PRIVATE flan gtest_main hdf5
 	OpenMP::OpenMP_CXX)

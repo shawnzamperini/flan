@@ -34,6 +34,10 @@ namespace Options
 											///< sub-step
 		int imp_coll_subcycle_cap;	///< Largest number of sub-steps per
 									///< collision (1 = no sub-cycling)
+		double imp_anom_diff_rad;	///< Anomalous diffusion across the
+									///< flux surfaces (m^2/s)
+		double imp_anom_diff_binorm;	///< Anomalous diffusion within the
+										///< flux surface, across B (m^2/s)
 		int imp_thermal_force;	///< 1 to skew the colliding background
 								///< particles by the heat fluxes
 

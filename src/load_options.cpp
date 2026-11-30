@@ -905,6 +905,21 @@ namespace Options
 				assign_option<int>(set_func, var, key);
 			}
 
+			else if (key == "imp_anom_diff_rad")
+			{
+				auto set_func = std::bind(&Options::set_imp_anom_diff_rad,
+					&opts, std::placeholders::_1);
+				assign_option<double>(set_func, var, key);
+			}
+
+			else if (key == "imp_anom_diff_binorm")
+			{
+				auto set_func = std::bind(
+					&Options::set_imp_anom_diff_binorm, &opts,
+					std::placeholders::_1);
+				assign_option<double>(set_func, var, key);
+			}
+
 			else if (key == "var_red_split")
 			{
 				auto set_func = std::bind(&Options::set_var_red_split, &opts,

@@ -1,6 +1,6 @@
 # Anomalous Diffusion Plan
 
-Status: decisions accepted (2026-11-30). Branch
+Status: decisions accepted (2026-11-30). D1 done (2026-11-30). Branch
 `anomalous-diffusion`.
 
 ## Why
@@ -163,6 +163,29 @@ r̂ and b̂×r̂ helpers in `anom_diffusion_hd.h` with a unit test
 (Y and -Z with the sign of b̂), the turned field of `slab_b_angle`, R̂ on
 the bent slab, and r̂ ⊥ b̂ and |r̂| = 1 on a HERMES and a SOLEDGE3X test
 grid.
+
+### D1 results (2026-11-30)
+
+- `imp_anom_diff_rad` and `imp_anom_diff_binorm` go through every option
+  file and are documented in `input-options.md`. Negative or NaN values
+  stop the run. They don't do anything yet: the step comes in D2.
+- `Background::get_radial_coord` / `set_radial_coord` (0, 1 or 2), set
+  explicitly by every reader: 0 for Gkeyll, SOLEDGE3X, HERMES (both
+  formats go through `read_hermes`) and the bent slab, 1 for the
+  straight slab. Not on the device yet; D3 adds it there.
+- `include/anom_diffusion_hd.h`: `coord_gradient` (the row of the
+  reciprocal basis, in `interp_recp`'s order) and `radial_dirs` (r̂ and
+  b̂×r̂ from B and that gradient; false where B is zero or the gradient
+  has no part across B).
+- `test_anom_diffusion_cpu` (9 tests): the helper on hand-made vectors,
+  and every cell of the straight, turned (30°) and bent slabs, the
+  SOLEDGE3X test case and the HERMES test grid. In each cell r̂ and b̂×r̂
+  are unit vectors perpendicular to B and to each other, and r̂ matches an
+  expectation worked out from the geometry alone: Y, (sin a, cos a, 0),
+  R̂, the minor-radius direction of the circular surfaces (to 1e-3), and
+  the part of R̂ across the HERMES grid's (Br, Bt, Bz) (to 1e-6).
+- `ctest` passes in `build_cpu` and `build_gpu` except `MPITest`, which
+  needs `srun` (login node).
 
 **D2. The CPU step.** The wrapper, the OpenMP loop and the timer section;
 V_geo fields at load time (unit test: V_geo = D/R R̂ on the bent slab to
