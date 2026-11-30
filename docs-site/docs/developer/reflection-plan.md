@@ -1,7 +1,7 @@
 # Wall Reflection Plan
 
 Status: decisions accepted (2026-11-30), decision 3 revised and notes
-A to C added on review of the code. Branch
+A to C added on review of the code. R0 done (2026-11-30); R1 next. Branch
 `reflection`. The "Later" item of the
 [Sheath and Self-Sputtering Plan](sheath-plan.md).
 
@@ -141,40 +141,128 @@ built when either option is on (note B).
   `imp_source_opt = "sputter"`.
 - Record the results here; settle decisions 2 to 5.
 
+### R0 results (2026-11-30)
+
+RustBCA 3.0.0 through `compound_bca_list_py`, with the materials and
+seed of `W_on_W.h5`. The check scripts were throw-away; what they found:
+
+- **Seeding.** The list call reads `LIBRUSTBCA_SEED` like
+  `sputtering_yield`: the same seed gives identical output, a run of 2N
+  ions starts with the N-ion run's reflected atoms in the same order,
+  and another seed differs. So a point comes out the same in every
+  table, and a pilot run can be extended, as for the yields. R_N from
+  the list (reflected = `incident`, ux < 0, E > 0) agrees with
+  `reflection_coefficient` within counting error (0.515 against 0.522
+  at 300 eV, 70°; 0.174 against 0.172 at 100 eV, 70°, 4000 ions each).
+- **Published values.** Not compared. Eckstein's IPP 9/117 and 9/54
+  (pure.mpg.de) couldn't be downloaded, and no SDTrimSP data was at
+  hand. A search summary of IPP 9/54 (not the report itself) says its
+  self-sputtering yields are more than ten times R_N over the whole
+  energy range; at normal incidence the table agrees (Y / R_N about 30
+  to 70 at 0° from 300 eV to 3 keV), but at oblique incidence it
+  doesn't (below), so the report's angles need checking.
+  Left open until a copy is available. BCA is weakest at low energy,
+  where binary collisions and a planar surface binding energy are poor
+  approximations, which is exactly where reflection starts.
+- **Where reflection matters.** A pass over the table's whole grid
+  (2000 ions per point): nothing is reflected below 40 eV; it starts at
+  about 40 eV at grazing and 50 eV at 45°. **R_N is larger than Y at
+  oblique angles below a few hundred eV** (at 94 eV, 0.15 against 0.11
+  at 70° and 0.29 against 0.11 at 87°; at 316 eV it passes Y from about
+  75°), and R_N + Y passes 1 from about 300 eV at 60° and over. At normal
+  incidence R_N stays below 0.05. The table's fine energies (5% apart
+  from 17 to 67 eV) also cover reflection's onset.
+- **nR (decision 2).** Percentiles and KS distances of the first nR
+  atoms against about 20000, at eight points from 50 eV to 3 keV and 0°
+  to 85°. The errors are counting errors, KS about 0.85 / sqrt(nR) at
+  every point; the mean E_r / E is off by about 4% (rms) at nR = 256 and
+  2% at 1024, the median polar angle by 1.5° and 0.6°. nR = 256: the
+  per-point errors are random, so they average out over the many points
+  a run's landings use, and they're well below BCA's own uncertainty at
+  these energies. Stored as float32, 1320 points × 256 × 3 is 4 MB
+  before compression (the tables are now 47 kB each). `--n-reflected`
+  lets a table store more.
+- **Mixing (decision 3, revised).** Six points between grid points
+  where R_N changes fast (100 eV 62.5°, 300 eV 82.5°, 86.6 eV 70°,
+  72.9 eV 77.5°, 290 eV 2.5°, 50.8 eV 87.5°), each against a direct run
+  of about 20000 reflected atoms: bilinear R_N within 2% of the direct
+  run's (within 2 sigma), and the R_N-weighted mixture's distributions
+  within KS 0.008 to 0.016, the sampling noise (0.045 at 2.5°, where
+  the direct run had only 1400 atoms). Weighting by the bilinear weight
+  alone was slightly worse where R_N varies across the cell (KS 0.016 to
+  0.020).
+- **Energy-angle correlation.** corr(E_r / E, cos θ_r) from -0.2 (0°)
+  to -0.8 (3 keV, 85°), -0.58 at 300 eV 70°: the fast atoms leave
+  close to the mirror direction. A list of atoms keeps this; separate
+  marginals wouldn't.
+- **Where it can run.** In `flan.cpp` the elements, their plasma cells
+  and the sheath drops exist only on the sputtered `Source`, built with
+  `imp_source_opt = "sputter"`, and `SelfSource` needs it. Confirmed.
+- **Cost of the tables (for R1).** Seconds per ion from 1e-5 to 4e-3
+  depending on the point. With the yields' settings (about 2000
+  reflected atoms per point, 10^4 to 2×10^6 ions), about 1.4×10^8 ions
+  and 6 core-hours, so `rustbca_yields.py` runs points in parallel
+  (`--procs`) for R1. The 2000 atoms give R_N a counting error of about
+  2%, as for Y, and the first nR of them are stored.
+
+Decisions 2 to 5 settled: nR = 256 (float32); mixing weighted by R_N as
+revised; the split of decision 4 unchanged (it matters, since R_N > Y
+over much of the range that W ions hit at); `sput_reflect_max` = 1000.
+
 **R1. Tables.**
 
 - `rustbca_yields.py --reflection`: R_N, R_E and the reflected atoms per
   point, added to a table (re-using its yields) or made with them. Root
-  attributes record the settings, as for the yields.
+  attributes record the settings, as for the yields. Per point: a pilot
+  run, then enough ions for about `--target-counts` reflected atoms
+  (10^4 to 2×10^6, as for the yields), the first `--n-reflected` (256)
+  of them stored as float32. Once an angle reflects nothing, lower
+  energies at that angle are set to 0 without running them. Points run
+  in parallel (`--procs`), since a table is about 6 core-hours.
 - Regenerate `data/sputtering/W_on_W.h5` with reflection; the yields must
   come out the same.
 - C++: the table reader (`YieldTable` or a `ReflectionTable` beside it)
   reads the new datasets if present, and says so if reflection is on and
   they're missing. A flat view for the shared code.
 - Tests (`*_cpu`): lookups against hand values; sampling from a made-up
-  table reproduces its stored atoms; bilinear point picking gives the
-  weights.
+  table reproduces its stored atoms; point picking gives the bilinear
+  weights times R_N, and never a point with R_N = 0.
+- Python check: the regenerated table's R_N at a few points against
+  `reflection_coefficient`.
 
 **R2. Reflection on the CPU.**
 
 - Options (`sput_reflect`, `sput_reflect_max`), through every file in
   "Adding an input option" (`code-structure.md`), documented in
   `input-options.md`.
+- `SelfSource` built when `sput_self` or `sput_reflect` is on, with Y = 0
+  when `sput_self` is off (note B); the start-up message says which.
 - The shared `rebirth` does the split, the tallies and the reflected
-  atom; `check_bounds_cpu` sets the slot (charge 0, reflection count).
+  atom, drawing the new random numbers only with reflection on (note C;
+  its comment lists the order). It takes w R_N back off `redeposited[e]`
+  and, for a prompt return, `prompt[e]`, so the deposition adders return
+  the prompt flag (note A). `check_bounds_cpu` sets the slot: charge 0,
+  reflection count + 1, generation unchanged, time since birth and
+  prompt window reset as for a sputtered atom (prompt redeposition is
+  measured from when it last left the wall).
+- `Slots` gets the per-slot reflection count (int, zeroed at birth).
 - Tallies and output: `reflected` per element, `reflected_total`,
   `reflected_mean_R`, mean reflected energy and angle, a `fates_reflected`
   count, and `redeposited` counting only what sticks, so `net_erosion`
   stays source plus self-sputtered minus redeposited. A summary line at
   the end of the run.
-- Tests: the split and tallies for one landing with fixed numbers; with
-  `sput_reflect = "off"` every output is the same as now.
+- Tests: the split and tallies for one landing with fixed numbers;
+  reflection on with `sput_self` off; with `sput_reflect = "off"` every
+  output is bit-identical to now (an existing case's output file,
+  compared before and after).
+- Regression: the existing self-sputtering and drift cases still pass.
 
 **R3. GPU.**
 
 - The table to the device with the self-sputtering view, the per-slot
-  reflection count, the tallies with `atomicAdd`. The same random-number
-  order as the CPU (`rebirth`'s comment lists it).
+  reflection count (on the live-slot list and in the G8 memory check),
+  the tallies with `atomicAdd`. The same random-number order as the CPU
+  (`rebirth`'s comment lists it).
 - Tests (`*_cuda`): the GPU rebirth gives the CPU's for the same
   generator state.
 
@@ -205,8 +293,12 @@ built when either option is on (note B).
 
 - `sputtering.md`: a Reflection section (the data, what a landing does,
   output), "Making a new table", and Limitations (no reflection removed;
-  BCA at low energy; reflected atoms always neutral). `code-structure.md`
-  if the view or slots change. Then merge to `main`.
+  BCA at low energy; reflected atoms always neutral; the published
+  comparison of R0 if still open), and in Output the note that
+  `generation_landed` counts landings and that the deposition histograms
+  include reflected landings. `input-options.md`: which `sput_self_*`
+  options reflection uses. `code-structure.md` if the view or slots
+  change. Then merge to `main`.
 
 ## Decisions
 
