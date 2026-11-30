@@ -1,6 +1,6 @@
 # Anomalous Diffusion Plan
 
-Status: decisions accepted (2026-11-30). D1 done (2026-11-30). Branch
+Status: decisions accepted (2026-11-30). D1, D2 done (2026-11-30). Branch
 `anomalous-diffusion`.
 
 ## Why
@@ -139,14 +139,15 @@ prints a warning when either coefficient is above 0 and `bkg_source` is
 ### Where the code goes
 
 - `include/anom_diffusion_hd.h`: the per-particle step, host and device
-  (r̂, b̂×r̂, the sample, V_geo, the mapping), shared by CPU and GPU so
-  they stay in step, like `sheath_hd.h`.
-- `src/anom_diffusion.cpp`: the OpenMP loop, the load-time V_geo fields
-  and the step-size check. `src/cuda/anom_diffusion.cu`: the kernel.
-- `impurity_transport.cpp`: `anom_diffusion_wrapper` after
-  `step_wrapper`, under a new `Timer::Section::Diffusion`.
+  (r̂, b̂×r̂, the interpolation, the sample and V_geo), shared by CPU and
+  GPU so they stay in step, like `sheath_hd.h`.
+- `include/anom_diffusion.h`, `src/anom_diffusion.cpp`: the per-cell
+  fields (worked out at the start of a run), the OpenMP loop and the
+  step-size check. `src/cuda/anom_diffusion.cu`: the kernel.
+- `impurity_transport.cpp`: the step after `step_wrapper`, under a new
+  `Timer::Section::Diffusion`.
 - `Background`: an int for which coordinate is radial, set by each
-  reader, and the V_geo fields (copied to the device like the others).
+  reader.
 - Options: the usual set of files for each new option
   (`code-structure.md`, "Adding an input option").
 
@@ -193,6 +194,66 @@ the finite-difference accuracy); the step-size printout and warning; the
 Gkeyll warning. Unit tests: with D = 0 no random numbers drawn and the
 positions unchanged; for one cell, the mean and variance of many steps
 match V_geo dt and 2 D dt along r̂ and b̂×r̂, and nothing along b̂.
+
+### D2 results (2026-11-30)
+
+How it ended up, where it differs from the outline above:
+
+- The fields belong to an `AnomDiffusion::Diffusion` object
+  (`anom_diffusion.h`, `src/anom_diffusion.cpp`), made by
+  `follow_impurities` when either coefficient is above 0 and passed to
+  `main_loop` like the sheath, rather than living on `Background`. With
+  both 0 none is made and the loop doesn't call anything, so runs that
+  don't use it are unchanged.
+- In each cell it stores r̂, b̂×r̂, div(r̂r̂) and div((b̂×r̂)(b̂×r̂)) as
+  computational components (∇x·v, ...), 12 fields of the grid's size
+  with ghost cells filled like the background's. A step only
+  interpolates them at the particle and adds them up (`step_one` in
+  `anom_diffusion_hd.h`, for the GPU too). Interpolating the components
+  rather than Cartesian vectors keeps them exact where they are constant
+  in the coordinates (r̂ = (1, 0, 0) on the bent slab), and they need no
+  rotation across a toroidal wedge's faces.
+- The interpolation uses the zones' brackets of the particle's
+  position, with clamped weights, not the cell indices it carries, since
+  the step comes after the position step and before the indices are
+  updated.
+- div(T) = Σ_c (∇c)_j ∂T_ij/∂c, with ∂T/∂c from second-order
+  three-point differences of the cell-center values along the zone
+  (one-sided at its ends, so not across zone faces). Along a toroidal
+  angle (`Zones::is_toroidal`: SOLEDGE3X and HERMES) the geometry is
+  axisymmetric and ∂T/∂φ = ±(GT − TG) exactly, G the generator of
+  rotations about Z, which also covers runs with one toroidal plane.
+  B is the first time frame's.
+- The rms step against the smallest cell width along each direction is
+  printed at the start, with a warning above a tenth, and a warning on
+  Gkeyll backgrounds. On a GPU build with `use_gpu = "cuda"` the run
+  stops until D3.
+- `Timer::Section::Diffusion` ("Anomalous diffusion") after the
+  position update.
+
+Tests (`test_anom_diffusion_cpu`, now 18):
+
+- The fields on the straight slab (r̂ = (0, 1, 0), b̂×r̂ = (0, 0, 1), no
+  drift, smallest widths the cell widths); on the bent slab, div(R̂R̂) =
+  R̂/R to the differences' error in φ, (2Δφ)²/6 = 0.16% inside and twice
+  that at the ends (the slab's φ isn't marked toroidal, so this checks
+  the differences); on the SOLEDGE3X test torus, div(ρ̂ρ̂) = (1/ρ +
+  cos θ/R) ρ̂ in every cell to 1% at worst (a 5% tolerance).
+- One step of 200 000 particles at a point of the straight slab: means
+  0, variances 2 D dt in y and z to 2%, no correlation, nothing along
+  B. Neutrals and dead particles don't move, nothing moves binormally
+  with D_b = 0, and exactly one normal is drawn per moved particle and
+  coefficient above 0. On the bent slab without the random part the
+  step is D_r dt / R outward.
+- `enabled` and the refusal of negative or NaN coefficients.
+
+A smoke run through the main loop (W⁺ at rest in the straight slab, no
+collisions or ionization, 4000 particles, D_r = 1): with the slab's
+50 µs time range, 100 of 4000 reach the y faces, as 2 erfc(25 mm /
+√(4 D t)) ≈ 2.4% gives, and none with D = 0. The step cost a third of
+the Boris push per call (0.34 ms against 1.04 ms, 8 threads), mostly the
+12 interpolations and the normals; worth a look if it matters on large
+runs.
 
 **D3. The GPU step.** Kernel using `anom_diffusion_hd.h`, the V_geo
 fields on the device, `test_anom_diffusion_cuda` comparing the GPU and

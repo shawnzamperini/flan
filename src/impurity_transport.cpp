@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <iomanip>
+#include <optional>
 #include <cmath>
 #include <chrono>
 #include <cstdlib>
@@ -19,6 +20,7 @@
 #include <tuple>
 #include <vector>
 
+#include "anom_diffusion.h"
 #include "background.h"
 #include "boris.h"
 #include "boundary.h"
@@ -872,7 +874,8 @@ namespace ImpurityTransport
 	*    imp_iz_recomb is on).
 	* 2. Applies collisions (if imp_collisions is on).
 	* 3. Updates velocities with the Boris algorithm.
-	* 4. Advances particle positions.
+	* 4. Advances particle positions, and adds the anomalous diffusion
+	*    step (if imp_anom_diff_rad or imp_anom_diff_binorm is above 0).
 	* 5. Checks the time and spatial bounds.
 	* 6. Replaces dead particles with new ones.
 	* 7. Finds the containing cell of each particle.
@@ -921,6 +924,8 @@ namespace ImpurityTransport
 	* @param dep_d Deposition tallies on the device (GPU only), or nullptr.
 	* @param sheath_d The sheath on the device (GPU only), or nullptr.
 	* @param self_d Self-sputtering on the device (GPU only), or nullptr.
+	* @param diffusion If given, the anomalous diffusion step is taken after
+	*        the position step (CPU path).
 	* @return Counts of what happened to particles at the boundaries (CPU
 	*         path only; on the GPU path they're counted on the device, in
 	*         warnings_d.fates, and this is all zeros).
@@ -944,7 +949,8 @@ namespace ImpurityTransport
 		const Sputtering::SourceDevice* source_d = nullptr,
 		const Sputtering::DepositionDevice* dep_d = nullptr,
 		const Sheath::SheathDevice* sheath_d = nullptr,
-		const Sputtering::SelfDevice* self_d = nullptr)
+		const Sputtering::SelfDevice* self_d = nullptr,
+		const AnomDiffusion::Diffusion* diffusion = nullptr)
 	{
 
 		// Rank and number of processes
@@ -1087,6 +1093,16 @@ namespace ImpurityTransport
 				Timer::ScopedTimer t(timer.acc(Timer::Section::Step));
 				step_wrapper(slots, slots_d, bkg, bkg_d, opts, opts_d, 
 					warnings_d, max_time_ctr, substep ? &nsub : nullptr);
+			}
+
+			// Anomalous diffusion across the field. After the position
+			// step, so the Boris push before it had positions that match
+			// the cell indices, and before the bounds check, which handles
+			// any face or zone the step crosses.
+			if (diffusion != nullptr)
+			{
+				Timer::ScopedTimer t(timer.acc(Timer::Section::Diffusion));
+				diffusion->step_cpu(slots, bkg, opts.imp_time_step(), rngs);
 			}
 
 #ifdef DEBUG
@@ -1341,6 +1357,22 @@ namespace ImpurityTransport
 		int nprocs {};
 		MPI_Comm_rank(MPI_COMM_WORLD, &rank);
 		MPI_Comm_size(MPI_COMM_WORLD, &nprocs);
+
+		// Anomalous diffusion, if on. CPU only for now (a CPU-only build
+		// runs on the CPU whatever use_gpu says).
+		std::optional<AnomDiffusion::Diffusion> diffusion {};
+		if (AnomDiffusion::enabled(opts))
+		{
+#ifdef USE_CUDA
+			if (opts.use_gpu_int() > 0)
+			{
+				Errors::fatal_error("Anomalous diffusion (imp_anom_diff_rad, "
+					"imp_anom_diff_binorm) isn't on the GPU yet. Run with "
+					"use_gpu = \"off\".");
+			}
+#endif
+			diffusion.emplace(bkg, opts, rank == 0);
+		}
 
 		// Initialize particle statistics vectors, all contained within a
 		// Statistics object. 
@@ -1667,7 +1699,8 @@ namespace ImpurityTransport
 			imp_stats, imp_stats_d, oa_ioniz, oa_ioniz_d, oa_recomb,
 			oa_recomb_d, opts, opts_d, timer, ioniz_warnings, recomb_warnings,
 			warnings_d, rngs, rngs_d, max_time_ctr, source, deposition,
-			sheath)};
+			sheath, nullptr, nullptr, nullptr, nullptr,
+			diffusion ? &*diffusion : nullptr)};
 
 		print_counter_warnings(opts, max_time_ctr, ioniz_warnings, 
 			recomb_warnings);

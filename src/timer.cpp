@@ -224,6 +224,7 @@ namespace Timer
 			case Section::Boris:     return "Boris algorithm";
 			case Section::IonRec:    return "Ionization/Recombination";
 			case Section::Step:      return "Position update";
+			case Section::Diffusion: return "Anomalous diffusion";
 			case Section::Coll:      return "Collisions";
 			case Section::Bounds:    return "Boundary conditions";
 			case Section::FillSlots: return "Filling slots";
@@ -253,6 +254,7 @@ namespace Timer
 			{Section::Boris,     "      "},
 			{Section::IonRec,    "      "},
 			{Section::Step,		 "      "},
+			{Section::Diffusion, "      "},
 			{Section::Coll,      "      "},
 			{Section::FindCell,  "      "},
 			{Section::FillSlots, "      "},
