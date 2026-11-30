@@ -1,7 +1,7 @@
 # Wall Reflection Plan
 
 Status: decisions accepted (2026-11-30), decision 3 revised and notes
-A to C added on review of the code. R0 to R4 done (2026-11-30); R5 next. Branch
+A to C added on review of the code. R0 to R5 done (2026-11-30); R6 next. Branch
 `reflection`. The "Later" item of the
 [Sheath and Self-Sputtering Plan](sheath-plan.md).
 
@@ -500,6 +500,52 @@ over much of the range that W ions hit at); `sput_reflect_max` = 1000.
 - HERMES and SOLEDGE3X example cases with and without reflection, on the
   GPU: net erosion, prompt redeposition, the reflected share, and the run
   time. Record here.
+
+### R5 results (2026-11-30)
+
+- **Setup.** The GPU plan's scratch end-to-end driver (not in the
+  repository), with reflection switched on by an environment variable.
+    - HERMES (TCV-X21 R1_rev, last 20 snapshots, 160 000 W) with the
+      sputtered source, the `"borodkina"` sheath, self-sputtering and the
+      thermal force.
+    - SOLEDGE3X (DIII-D wall cells, 40 000 W) with the same but no
+      thermal force.
+    - Each with and without reflection, two seeds, on one compute node's
+      4 GPUs (job 62318283).
+    - One HERMES pair (4000 W) on the CPU.
+- **Results.** Rates are over the D+ source. "Prompt" is the prompt
+  redeposited rate. "Net erosion" is `net_erosion_self` summed over the
+  elements.
+
+  | Case | Mean R_N | Reflected | Prompt | Net erosion | Self-sputtered | Reflected atoms leave with |
+  |---|---|---|---|---|---|---|
+  | HERMES, without | | | 0.6909 | 0.3250, 0.3249 | 0.0186, 0.0185 | |
+  | HERMES, with | 0.00157 | 0.00109 | 0.6917 | 0.3254, 0.3252 | 0.0186 | 24 eV, 60 degrees |
+  | SOLEDGE3X, without | | | 1.0053 | 0.0006, 0.0007 | 0.0060, 0.0061 | |
+  | SOLEDGE3X, with | 0.00032 | 0.00032 | 1.0056 | 0.0007, 0.0008 | 0.0060, 0.0062 | 34 to 40 eV, 61 to 63 degrees |
+
+    - The W lands at 60 to 80 eV, about 20 degrees from the normal,
+      where RustBCA's R_N is a few tenths of a percent. Reflection
+      changes net erosion and prompt redeposition by about 0.1%, within
+      a few times the scatter between seeds.
+    - The CPU pair agrees with the GPU: mean R_N 0.00158 and reflected
+      rate 0.00110. Its reflected atoms' mean energy, 17 eV, comes from
+      about 25 reflected particles.
+    - Reflection matters more where W lands at grazing incidence or with
+      a few hundred eV (R0's table). The slab cases show the machinery
+      at large R.
+- **Run time.** HERMES's "Following impurities" went from 27.6 s to
+  35.2 and 35.4 s with reflection, on both seeds. SOLEDGE3X was 13 to
+  15 s either way.
+    - The cost per step is the same: Boris 7.0 µs a call with and
+      without, collisions 7.6 and 7.7, filling slots 32.8. There are 18%
+      more steps (239 441 against 202 526 over the 4 GPUs).
+    - A reflected atom's clock starts again when it leaves the wall, as a
+      self-sputtered atom's does, so the last reflections keep the run
+      going for part of another `imp_max_time`. About 980 particles carry
+      on as reflected atoms, against 18 000 self-sputtered.
+    - A run whose length is set by its slowest chains gets longer with
+      either. Its cost per particle-step doesn't.
 
 **R6. Docs and merge.**
 
