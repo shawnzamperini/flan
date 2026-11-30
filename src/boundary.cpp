@@ -416,17 +416,38 @@ namespace Boundary
 		// so a chain this long means something's wrong
 		if (reflect_limit)
 		{
-			std::ostringstream msg;
-			msg << "A particle was reflected " << opts.sput_reflect_max()
-				<< " times (sput_reflect_max). Reflected atoms lose energy "
-				"each time and roulette ends light ones, so chains this long "
-				"shouldn't happen. Mean reflection coefficient of the "
-				"landings so far: " << self->mean_reflection() << ", mean "
-				"yield " << self->mean_yield() << " at a mean impact energy "
-				"of " << self->mean_energy() << " eV.";
-			Errors::fatal_error(msg.str());
+			reflect_limit_error(opts.sput_reflect_max(),
+				self->mean_reflection(), self->mean_yield(),
+				self->mean_energy());
 		}
 	}  // check_bounds_cpu
+
+	/**
+	* Stops the run after a particle was reflected sput_reflect_max
+	* times. Reflected atoms keep only part of their energy each time and
+	* roulette ends light ones, so chains this long mean something's
+	* wrong (a table or a setting). Called by check_bounds_cpu and, for the
+	* GPU, check_bounds_wrapper.
+	*
+	* @param max_reflect sput_reflect_max.
+	* @param mean_reflection Mean reflection coefficient of the landings so
+	*        far (SelfSource::mean_reflection).
+	* @param mean_yield Mean self-sputtering yield of the landings so far.
+	* @param mean_energy Their mean impact energy (eV).
+	*/
+	[[noreturn]] void reflect_limit_error(const int max_reflect,
+		const double mean_reflection, const double mean_yield,
+		const double mean_energy)
+	{
+		std::ostringstream msg;
+		msg << "A particle was reflected " << max_reflect << " times "
+			"(sput_reflect_max). Reflected atoms lose energy each time and "
+			"roulette ends light ones, so chains this long shouldn't "
+			"happen. Mean reflection coefficient of the landings so far: "
+			<< mean_reflection << ", mean yield " << mean_yield << " at a "
+			"mean impact energy of " << mean_energy << " eV.";
+		Errors::fatal_error(msg.str());
+	}
 
 	/**
 	* Stops the run after a chain of self-sputtering went on for

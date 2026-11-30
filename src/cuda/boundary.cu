@@ -67,7 +67,8 @@ namespace Boundary
 	*        (with deposit): a particle landing on an element can carry on
 	*        as an atom it sputtered.
 	* @param self_on Whether self-sputtering is on.
-	* @param avalanche Set to 1 if a chain reached sput_self_max_gen.
+	* @param avalanche Flags (Sputtering::SelfFlag) set if a chain reached
+	*        sput_self_max_gen or a particle sput_reflect_max.
 	*/
 	__global__
 	void check_bounds_kernel(Slots::SlotsDevice slots_d,
@@ -102,10 +103,11 @@ namespace Boundary
 			// any turn, as on the CPU)
 			const double v[3] {slots_d.vX[i], slots_d.vY[i], slots_d.vZ[i]};
 
-			// Self-sputtering off element e, which the particle just landed
-			// on at (pos[0], pos[1], z_wall), as check_bounds_cpu's
-			// self_sputter: if it carries on as an atom it sputtered, the
-			// slot gets that atom and true is returned
+			// Self-sputtering or reflection off element e, which the
+			// particle just landed on at (pos[0], pos[1], z_wall), as
+			// check_bounds_cpu's self_sputter: if it carries on as an atom
+			// it sputtered or a reflected one, the slot gets that atom and
+			// true is returned
 			auto self_sputter = [&](const long e, const double z_wall)
 			{
 				if (!self_on || e < 0) return false;
@@ -113,9 +115,13 @@ namespace Boundary
 				const Sputtering::Rebirth r {Sputtering::rebirth(self,
 					static_cast<std::size_t>(e), slots_d.tidx[i], hit, v,
 					slots_d.mass, slots_d.q[i], slots_d.weight[i],
-					slots_d.generation[i], 0, slots_d.pt[i],
-					slots_d.prompt_by[i], rngs_d[i], DeviceAdd {})};
-				if (r.avalanche) atomicExch(avalanche, 1);
+					slots_d.generation[i], slots_d.reflections[i],
+					slots_d.pt[i], slots_d.prompt_by[i], rngs_d[i],
+					DeviceAdd {})};
+				if (r.avalanche)
+					atomicOr(avalanche, Sputtering::self_avalanche);
+				if (r.reflect_limit)
+					atomicOr(avalanche, Sputtering::self_reflect_limit);
 				if (!r.alive) return false;
 
 				pos[0] = r.x;
@@ -134,10 +140,18 @@ namespace Boundary
 				slots_d.vz[i] = 0.0;
 				slots_d.q[i] = 0;
 				slots_d.weight[i] = r.weight;
-				slots_d.pt[i] = 0.0;	// time since its own sputtering
+				slots_d.pt[i] = 0.0;	// time since it left the wall
 				slots_d.prompt_by[i] = -1.0;
-				slots_d.generation[i] += 1;
-				++tally.n[fate_self_sputtered];
+				if (r.reflected)
+				{
+					slots_d.reflections[i] += 1;
+					++tally.n[fate_reflected];
+				}
+				else
+				{
+					slots_d.generation[i] += 1;
+					++tally.n[fate_self_sputtered];
+				}
 				return true;
 			};
 

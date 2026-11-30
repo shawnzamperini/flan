@@ -481,6 +481,7 @@ namespace Sputtering
 	void free_self(SelfDevice& self_d);
 
 	bool avalanche_on_device(const SelfDevice& self_d);
+	bool reflect_limit_on_device(const SelfDevice& self_d);
 
 	/// What the avalanche message reports of a GPU's chains
 	struct SelfStats
@@ -488,6 +489,7 @@ namespace Sputtering
 		double chain_multiplication {};
 		double mean_yield {};
 		double mean_energy {};		///< eV
+		double mean_reflection {};
 	};
 
 	SelfStats self_stats_from_device(const SelfDevice& self_d);
@@ -560,7 +562,8 @@ namespace Sputtering
 
 		SelfView view();
 
-		SelfDevice to_device(int device_id);
+		SelfDevice to_device(int device_id,
+			const DepositionDevice* dep_d = nullptr);
 
 		void add_from_device(const SelfDevice& self_d);
 

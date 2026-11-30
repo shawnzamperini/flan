@@ -244,11 +244,6 @@ R"(
 			Errors::fatal_error(which + " = \"on\" needs the impurity on "
 				"the wall's table, set with sput_self_table_file.");
 		}
-		if (reflect_on && opts.use_gpu_int() == 1)
-		{
-			Errors::fatal_error("Reflection (sput_reflect = \"on\") doesn't "
-				"run on the GPU yet. Use use_gpu = \"off\".");
-		}
 		const Sputtering::YieldTable self_table(opts.sput_self_table_file());
 		self.emplace(*source, self_table, opts, sheath.has_value());
 		deposition->set_self(&*self);

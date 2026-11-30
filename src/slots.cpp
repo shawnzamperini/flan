@@ -250,7 +250,8 @@ namespace Slots
 	* How many times each particle has been reflected off the wall: 0 when
 	* it's born, and one more each time it
 	* lands and carries on as a reflected atom (Sputtering::SelfSource),
-	* which doesn't change its generation. Host only for now.
+	* which doesn't change its generation. On the GPU too
+	* (SlotsDevice::reflections).
 	*/
 	const std::vector<int>& Slots::reflections() const noexcept
 		{return m_reflections;}
@@ -504,6 +505,7 @@ namespace Slots
 		cudaMalloc(&slots_d.state, m_N * sizeof(int));
 		cudaMalloc(&slots_d.prompt_by, m_N * sizeof(double));
 		cudaMalloc(&slots_d.generation, m_N * sizeof(int));
+		cudaMalloc(&slots_d.reflections, m_N * sizeof(int));
 		cudaMalloc(&slots_d.nsub, m_N * sizeof(int));
 		cudaMalloc(&slots_d.coll_ne, m_N * sizeof(double));
 		cudaMalloc(&slots_d.coll_te, m_N * sizeof(double));
@@ -576,6 +578,8 @@ namespace Slots
 		cudaMemcpy(slots_d.prompt_by, m_prompt_by.data(),
 			m_N * sizeof(double), cudaMemcpyHostToDevice);
 		cudaMemcpy(slots_d.generation, m_generation.data(),
+			m_N * sizeof(int), cudaMemcpyHostToDevice);
+		cudaMemcpy(slots_d.reflections, m_reflections.data(),
 			m_N * sizeof(int), cudaMemcpyHostToDevice);
 
 		// Initialize all_dead to false
@@ -654,6 +658,8 @@ namespace Slots
 			slots_d.N * sizeof(double), cudaMemcpyDeviceToHost);
 		cudaMemcpy(slots.m_generation.data(), slots_d.generation,
 			slots_d.N * sizeof(int), cudaMemcpyDeviceToHost);
+		cudaMemcpy(slots.m_reflections.data(), slots_d.reflections,
+			slots_d.N * sizeof(int), cudaMemcpyDeviceToHost);
 #endif
 		return slots;
 	}
@@ -698,6 +704,7 @@ namespace Slots
 		cudaFree(slots_d.state);
 		cudaFree(slots_d.prompt_by);
 		cudaFree(slots_d.generation);
+		cudaFree(slots_d.reflections);
 		cudaFree(slots_d.nsub);
 		cudaFree(slots_d.coll_ne);
 		cudaFree(slots_d.coll_te);
@@ -741,6 +748,7 @@ namespace Slots
 		slots_d.state = nullptr;
 		slots_d.prompt_by = nullptr;
 		slots_d.generation = nullptr;
+		slots_d.reflections = nullptr;
 		slots_d.nsub = nullptr;
 		slots_d.coll_ne = nullptr;
 		slots_d.coll_te = nullptr;

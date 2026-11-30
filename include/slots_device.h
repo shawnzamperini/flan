@@ -56,6 +56,7 @@ namespace Slots
 							///< wall is prompt, below 0 for none (see
 							///< Slots::prompt_by)
 		int* generation;	///< Times self-sputtered (Slots::generation)
+		int* reflections;	///< Times reflected (Slots::reflections)
 		int* nsub;			///< Near-wall sub-steps of each slot this step
 							///< (set when the sheath is on, see
 							///< Boris::update_velocity_gpu)

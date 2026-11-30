@@ -1,7 +1,7 @@
 # Wall Reflection Plan
 
 Status: decisions accepted (2026-11-30), decision 3 revised and notes
-A to C added on review of the code. R0, R1 and R2 done (2026-11-30); R3 next. Branch
+A to C added on review of the code. R0 to R3 done (2026-11-30); R4 next. Branch
 `reflection`. The "Later" item of the
 [Sheath and Self-Sputtering Plan](sheath-plan.md).
 
@@ -382,6 +382,43 @@ over much of the range that W ions hit at); `sput_reflect_max` = 1000.
   (`rebirth`'s comment lists it).
 - Tests (`*_cuda`): the GPU rebirth gives the CPU's for the same
   generator state.
+
+### R3 results (2026-11-30)
+
+- **Done as planned.**
+    - `SelfSource::to_device` takes that GPU's deposition tallies. With
+      reflection on, it copies the table's reflection and points the
+      view's `redeposited` and `prompt` at those tallies.
+    - `SlotsDevice` has the per-slot reflection count. It's zeroed at
+      birth and copied both ways like the generation.
+    - The kernel updates the slot and the fate count as
+      `check_bounds_cpu` does.
+    - The avalanche flag is now a set of bits, `SelfFlag`: one bit for
+      the avalanche and one for the reflection limit. The kernel sets
+      them with `atomicOr`.
+    - The GPU stops the run with the same message as the CPU, now in
+      `Boundary::reflect_limit_error`.
+    - The refusals added in R2 are gone.
+- **Nothing else needed.** The live-slot list holds slot indices, so it
+  needs no change. The memory check's 384 bytes a slot still covers one
+  more int, and the reflection table is about 2 MB.
+- **Tests (`test_self_sputter_cuda`).**
+    - The HERMES-target and SOLEDGE3X wall-cell comparisons with the CPU
+      now also run with reflection and self-sputtering on. They compare
+      each slot's reflection count, the reflected tallies, `prompt` and
+      the reflected fate count, with the same tolerances as before.
+    - With these seeds, 39 and 23 particles carry on as reflected atoms.
+    - A new `ReflectLimitFlag` checks that the flag is raised only at
+      `sput_reflect_max`, and never the avalanche flag.
+  
+  `ctest` passes in both trees, except `MPITest`.
+- **Regression.** `reg_self_sputter`'s `_gpu` variants pass
+  `check_self_sputter.py`. Whole runs with reflection on the GPU are
+  checked in R4 with the `_gpu` variants of `reg_reflection`.
+- **Note.** Run a test binary by hand with `OMP_NUM_THREADS` set, as
+  `ctest` does. Otherwise the CPU half of these tests starts a thread
+  per core of a shared login node for each one-slot boundary call, and
+  takes many minutes instead of a second.
 
 **R4. Regression case.**
 

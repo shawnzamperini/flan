@@ -3073,22 +3073,29 @@ namespace Sputtering
 	}
 
 	/**
-	* Copies self-sputtering to a GPU, with empty tallies, for the boundary
-	* kernel to self-sputter with the same routine as the CPU (rebirth in
-	* sputtering_hd.h).
+	* Copies self-sputtering and reflection to a GPU, with empty tallies,
+	* for the boundary kernel to use the same routine as the CPU (rebirth
+	* in sputtering_hd.h). With reflection on, the table's reflection is
+	* copied too, and the view takes reflected atoms back off that GPU's
+	* deposition tallies, as the host's does off the host's.
 	*
 	* @param device_id GPU to put it on.
+	* @param dep_d The deposition tallies on that GPU
+	*        (Deposition::to_device). Needed with reflection on.
 	* @return The copy, to add back with add_from_device and free with
 	*         free_self. Without CUDA, an empty one.
 	*/
-	SelfDevice SelfSource::to_device(const int device_id)
+	SelfDevice SelfSource::to_device(const int device_id,
+		const DepositionDevice* dep_d)
 	{
 		SelfDevice out {};
 #ifdef USE_CUDA
-		if (m_reflect_on)
+		if (m_reflect_on && (dep_d == nullptr || dep_d->device_id
+			!= device_id))
 		{
-			Errors::fatal_error("Reflection (sput_reflect = \"on\") doesn't "
-				"run on the GPU yet. Use use_gpu = \"off\".");
+			Errors::fatal_error("Reflection on the GPU needs that GPU's "
+				"deposition tallies (Deposition::to_device), which it takes "
+				"reflected atoms back off.");
 		}
 		Errors::check_cuda(cudaSetDevice(device_id),
 			"SelfSource::to_device");
@@ -3108,13 +3115,33 @@ namespace Sputtering
 			"self-sputtering table");
 		d.table.yield = copy_to_gpu(h.table.yield, static_cast<std::size_t>(
 			h.table.n_energy) * h.table.n_angle, "self-sputtering table");
-		// Reflection isn't run on the GPU yet, so the table's reflection
-		// (host pointers) stays behind: without it the view reflects
-		// nothing
+		// The reflection, only with it on (the view's are host pointers
+		// otherwise, which the GPU mustn't see)
+		const std::size_t points {static_cast<std::size_t>(h.table.n_energy)
+			* h.table.n_angle};
 		d.table.reflection = nullptr;
-		d.table.n_reflected = 0;
 		d.table.num_reflected = nullptr;
 		d.table.reflected = nullptr;
+		d.reflected = nullptr;
+		d.redeposited = nullptr;
+		d.prompt = nullptr;
+		if (m_reflect_on)
+		{
+			d.table.reflection = copy_to_gpu(h.table.reflection, points,
+				"reflection table");
+			d.table.num_reflected = copy_to_gpu(h.table.num_reflected,
+				points, "reflection table");
+			d.table.reflected = copy_to_gpu(h.table.reflected, points
+				* static_cast<std::size_t>(h.table.n_reflected) * 3,
+				"reflection table");
+			d.reflected = zeros_on_gpu(m_reflected.size(), "reflection");
+			d.redeposited = dep_d->view.redeposited;
+			d.prompt = dep_d->view.prompt;
+		}
+		else
+		{
+			d.table.n_reflected = 0;
+		}
 		d.self = zeros_on_gpu(m_self.size(), "self-sputtering");
 		d.gen_weight = zeros_on_gpu(m_gen_weight.size(), "self-sputtering");
 		d.gen_landed = zeros_on_gpu(m_gen_landed.size(), "self-sputtering");
@@ -3150,6 +3177,7 @@ namespace Sputtering
 			for (std::size_t n {}; n < to.size(); ++n) to[n] += v[n];
 		};
 		add(m_self, d.self);
+		if (d.reflected != nullptr) add(m_reflected, d.reflected);
 		add(m_gen_weight, d.gen_weight);
 		add(m_gen_landed, d.gen_landed);
 		const std::vector<double> scalars {copy_from_gpu(d.scalars,
@@ -3178,6 +3206,12 @@ namespace Sputtering
 		free_gpu(d.table.log_energy);
 		free_gpu(d.table.angle);
 		free_gpu(d.table.yield);
+		// Only allocated with reflection on (nullptr otherwise); the
+		// redeposited and prompt pointers are the deposition's
+		free_gpu(d.table.reflection);
+		free_gpu(d.table.num_reflected);
+		free_gpu(d.table.reflected);
+		free_gpu(d.reflected);
 		free_gpu(d.self);
 		free_gpu(d.gen_weight);
 		free_gpu(d.gen_landed);
@@ -3187,15 +3221,6 @@ namespace Sputtering
 		self_d = {};
 	}
 
-	/**
-	* Whether a chain on a GPU reached sput_self_max_gen (the boundary
-	* kernel sets the flag). Read after each boundary step, as the CPU
-	* checks after its own, so the run stops at the same point. Blocks
-	* until the GPU's kernels are done.
-	*
-	* @param self_d Self-sputtering on the GPU.
-	* @return True if there was an avalanche.
-	*/
 	/**
 	* The multiplication along the chains, mean yield and mean impact
 	* energy of a GPU's self-sputtering so far, for the avalanche message.
@@ -3222,6 +3247,7 @@ namespace Sputtering
 		{
 			out.mean_yield = sc[self_total] / sc[self_landed];
 			out.mean_energy = sc[self_energy_sum] / sc[self_landed];
+			out.mean_reflection = sc[refl_total] / sc[self_landed];
 		}
 #else
 		(void)self_d;
@@ -3229,17 +3255,44 @@ namespace Sputtering
 		return out;
 	}
 
-	bool avalanche_on_device(const SelfDevice& self_d)
+	namespace
 	{
+		/// The boundary kernel's flags (SelfDevice::avalanche), 0 for none
+		int self_flags(const SelfDevice& self_d)
+		{
+			int flag {};
 #ifdef USE_CUDA
-		if (self_d.device_id < 0 || self_d.avalanche == nullptr) return false;
-		int flag {};
-		Errors::check_cuda(cudaMemcpy(&flag, self_d.avalanche, sizeof(int),
-			cudaMemcpyDeviceToHost), "Sputtering::avalanche_on_device");
-		return flag != 0;
+			if (self_d.device_id < 0 || self_d.avalanche == nullptr)
+				return 0;
+			Errors::check_cuda(cudaMemcpy(&flag, self_d.avalanche,
+				sizeof(int), cudaMemcpyDeviceToHost),
+				"Sputtering::self_flags");
 #else
-		(void)self_d;
-		return false;
+			(void)self_d;
 #endif
+			return flag;
+		}
 	}
+
+	/**
+	* Whether a chain on a GPU reached sput_self_max_gen (the boundary
+	* kernel sets the flag). Read after each boundary step, as the CPU
+	* checks after its own, so the run stops at the same point. Blocks
+	* until the GPU's kernels are done.
+	*
+	* @param self_d Self-sputtering on the GPU.
+	* @return True if there was an avalanche.
+	*/
+	bool avalanche_on_device(const SelfDevice& self_d)
+		{return (self_flags(self_d) & self_avalanche) != 0;}
+
+	/**
+	* Whether a particle on a GPU was reflected sput_reflect_max times
+	* (the boundary kernel sets the flag), read as avalanche_on_device is.
+	*
+	* @param self_d Self-sputtering and reflection on the GPU.
+	* @return True if one was.
+	*/
+	bool reflect_limit_on_device(const SelfDevice& self_d)
+		{return (self_flags(self_d) & self_reflect_limit) != 0;}
 }

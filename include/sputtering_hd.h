@@ -1326,8 +1326,18 @@ namespace Sputtering
 	{
 		int device_id {-1};		///< GPU the arrays are on, -1 for none
 		SelfView view {};		///< Self-sputtering, with device pointers
-		int* avalanche {};		///< Set to 1 by the boundary kernel if a
-								///< chain reached sput_self_max_gen
+		int* avalanche {};		///< Flags set by the boundary kernel
+								///< (atomicOr): self_avalanche if a chain
+								///< reached sput_self_max_gen,
+								///< self_reflect_limit if a particle
+								///< reached sput_reflect_max
+	};
+
+	/// The bits of SelfDevice::avalanche
+	enum SelfFlag : int
+	{
+		self_avalanche = 1,
+		self_reflect_limit = 2
 	};
 
 	/**
