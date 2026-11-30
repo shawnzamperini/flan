@@ -1,7 +1,7 @@
 # Wall Reflection Plan
 
 Status: decisions accepted (2026-11-30), decision 3 revised and notes
-A to C added on review of the code. R0 to R5 done (2026-11-30); R6 next. Branch
+A to C added on review of the code. R0 to R6 done (2026-11-30); the merge to `main` waits for review. Branch
 `reflection`. The "Later" item of the
 [Sheath and Self-Sputtering Plan](sheath-plan.md).
 
@@ -557,6 +557,31 @@ over much of the range that W ions hit at); `sput_reflect_max` = 1000.
   include reflected landings. `input-options.md`: which `sput_self_*`
   options reflection uses. `code-structure.md` if the view or slots
   change. Then merge to `main`.
+
+### R6 results (2026-11-30)
+
+- `sputtering.md`:
+    - The table layout has the reflection datasets and the `reused_*`
+      attributes, and the repository's table list says `W_on_W.h5`
+      has reflection.
+    - A new Reflection section: why it matters, the data and how a
+      reflected atom is drawn, what a landing does, the output, and what
+      to expect.
+    - The self-sputtering output notes that `generation_landed` counts
+      landings, and that the deposition histograms include reflected
+      landings while `redeposited` counts only what sticks.
+    - "Making a new table" has `--reflection`, `--n-reflected` and
+      `--procs`, and how long `W_on_W.h5` took.
+    - Validation has the table check, `reg_reflection`, and the TRIM.SP
+      comparison as the uncertainty.
+    - Limitations no longer says there's no reflection. It has BCA at low
+      energy and the neutral reflected atoms instead.
+    - References: IPP 9/117 and 9/54.
+- `code-structure.md`: the boundary step's reflection, the slot's
+  reflection count, the deposition hand-off, the `SelfFlag` bits and
+  `reflect_limit_error`, and the shared reflection routines.
+- `input-options.md` already gives the `sput_self_*` options reflection
+  uses (R2).
 
 ## Decisions
 

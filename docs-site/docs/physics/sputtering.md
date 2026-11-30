@@ -125,11 +125,25 @@ deuterium on tungsten.
 | `/target/n` | scalar | m$^{-3}$ | Target number density |
 | `/target/Es`, `/target/Eb`, `/target/Ec` | scalar | eV | Target surface binding, bulk binding and cutoff energies |
 
+A table made with `--reflection` (see [Reflection](#reflection)) also has:
+
+| Dataset | Shape | Units | Contents |
+|---|---|---|---|
+| `/reflection` | (nE, nA) | atoms/ion | Particle reflection coefficient $R_N$ |
+| `/reflection_energy` | (nE, nA) | | Energy reflection coefficient $R_E$ |
+| `/reflection_err` | (nE, nA) | atoms/ion | Counting error of $R_N$ |
+| `/reflection_num_samples` | (nE, nA) | | Ions run for the reflection at each point |
+| `/num_reflected` | (nE, nA) | | Reflected atoms stored at each point, up to nR |
+| `/reflected` | (nE, nA, nR, 3) | | The stored reflected atoms (float32): energy over the incident energy, cosine of the angle from the normal, azimuth (degrees) from the incidence direction's part along the surface |
+
 The root group's attributes record where the table came from: the
 projectile and target names, the RustBCA version and commit, the date, the
 command that made it, the RustBCA models above, and the sampling settings
 (`seed`, `target_counts`, `n_min`, `n_max`, `refine`, `fine_step` and
-`fine_factor`). Flan only
+`fine_factor`, and `n_reflected` with reflection). A table made with
+`--reuse` keeps the reused table's RustBCA version, commit and date as
+`reused_rustbca_version`, `reused_rustbca_commit` and
+`reused_created`. Flan only
 reads datasets, so everything it needs is a dataset rather than an
 attribute.
 
@@ -147,7 +161,7 @@ with h5py.File("data/sputtering/D_on_W.h5") as f:
 | File | Projectile | Target | Energies | Angles |
 |---|---|---|---|---|
 | `D_on_W.h5` | D | W | 66: 41 from 10 eV to 10 keV, plus 25 from 197 to 672 eV | 20, 0 to 85° every 5°, 87° and 89° |
-| `W_on_W.h5` | W | W | 66: 41 from 10 eV to 10 keV, plus 25 from 17 to 60 eV | 20, as above |
+| `W_on_W.h5` | W | W | 66: 41 from 10 eV to 10 keV, plus 25 from 17 to 60 eV | 20, as above; with reflection (nR = 256) |
 
 The D on W yields, as a function of energy at a few angles and as a
 function of angle at a few energies (made with `--plot-only` and
@@ -719,7 +733,8 @@ of weight $w$ that lands sputters $wY$ atoms/s, and carries on with
 weight $wY$:
 
 1. **Tallies.** $w$ is redeposited on the element (as without
-   self-sputtering), and $wY$ is self-sputtered off it.
+   self-sputtering; less what's reflected, with
+   [reflection](#reflection)), and $wY$ is self-sputtered off it.
 2. **Russian roulette.** If $wY$ is below $w_\text{min}$,
    `sput_self_min_weight` times the weight of a source particle, the
    particle carries on with weight $w_\text{min}$ with probability
@@ -771,6 +786,12 @@ $Y = 0$, and above its highest, with the highest energy's yield). The
 `fates_self_sputtered` attribute counts the particles that carried on.
 `net_erosion` and `redeposited` count every generation, so with
 self-sputtering the redeposited rate can be more than the D$^+$ source.
+`self_landed` and `generation_landed` count landings, so with
+[reflection](#reflection) an atom that's reflected and lands again counts
+each time, in its own generation. `redeposited` counts only what sticks,
+but the deposition's histograms (`redeposited_lifetime`,
+`redeposited_charge` and the impact energy and angle) count every
+landing, reflected ones included.
 
 A summary is printed at the end of the run: $T$ and $T/S$, the
 multiplication both ways, what landed with its mean yield, energy and
@@ -778,6 +799,116 @@ angle, the deepest generation and what roulette ended.
 
 While the last chains finish, no new particles start, so the progress
 line can stay at the same "% remaining" for a while.
+
+## Reflection
+
+Tungsten landing on a tungsten wall can also bounce off it. The heavy
+projectile on an equally heavy target loses much of its energy in the
+first collisions, so at normal incidence fewer than 5% of W atoms come
+back. At oblique incidence it's another matter: from about 60° below a
+few hundred eV, more W is reflected than sputtered. A reflected atom
+leaves neutral, with a fraction of the impact energy, and close to the
+mirror direction when it's fast. Whether that matters depends on where the
+tungsten lands: where it lands near the normal, reflection hardly changes
+anything, and where it comes in at grazing angles, much of it doesn't stay.
+
+With `sput_reflect = "on"`, each impurity atom or ion landing on a wall
+element is reflected with the coefficient $R_N(E, \theta)$ from the same
+table as self-sputtering (`sput_self_table_file`, which needs the
+reflection, made with `--reflection`; `data/sputtering/W_on_W.h5` has it).
+It uses the same impact energy and angle as
+[self-sputtering](#impact-energy-and-angle), and the same
+`sput_self_min_weight` for roulette. It works with `sput_self` on or off:
+with self-sputtering off, $Y = 0$. Like self-sputtering it needs
+`imp_source_opt = "sputter"`.
+
+### The data
+
+For each point of the table's grid, RustBCA's `compound_bca_list_py` is
+run for enough ions to count about 2000 reflected atoms, which gives $R_N$
+and $R_E$ to about 2%. The first nR (256) reflected atoms are stored as
+they came out, each with its energy over the incident energy, the cosine
+of its angle from the normal and its azimuth about the normal. Storing the
+atoms rather than separate distributions keeps how they go together: the
+fast atoms leave near the mirror direction, the slow ones spread out.
+
+$R_N$ at an impact energy and angle is interpolated as the yield is,
+bilinearly in $\log_{10}E$ and $\theta$, and 0 below the lowest energy. A
+reflected atom is drawn from the four grid points around the impact: a
+point is picked with probability its bilinear weight times its $R_N$
+(so a point that hardly reflects hardly contributes), then one of its
+stored atoms at random. The 256 atoms give the distributions to about 4%
+in the mean energy at each point. These are counting errors, which
+average out over the many points a run's landings use.
+
+### What a landing does
+
+A particle of weight $w$ landing on an element with $R_N$ and $Y$ at its
+impact:
+
+1. **Tallies.** $wR_N$ is reflected off the element and $wY$
+   self-sputtered. What's reflected doesn't stick, so the redeposited rate
+   gets $w(1 - R_N)$, and the prompt rate likewise if the particle came
+   back promptly.
+2. **Russian roulette** on $w(R_N + Y)$, as for self-sputtering.
+3. **Which.** If it carries on, it's a reflected atom with probability
+   $R_N/(R_N + Y)$ and a sputtered one otherwise. Its weight is
+   $w(R_N + Y)$ either way, so the expected reflected and self-sputtered
+   rates are both kept with one particle.
+4. **A reflected atom** starts as a neutral where it hit, as a sputtered
+   one does, with one of the table's reflected atoms:
+   - its energy is that atom's share of the impact energy;
+   - its direction is at that atom's angle from the element's normal and
+     its azimuth about it, measured from the direction the particle was
+     moving along the wall (so azimuth 0 is straight on).
+   
+   Its time since birth and prompt-return time are reset, and the
+   background time goes on, as for a sputtered atom. It keeps its
+   generation, since it's the same atom. Its reflection count goes up by
+   one; a sputtered atom starts with a count of 0.
+
+A particle reflected `sput_reflect_max` times stops the run, with the
+mean reflection coefficient, yield and impact energy so far. Each
+reflection keeps only part of the energy and roulette ends light
+particles, so this means something is wrong with the table or the
+settings.
+
+### Output
+
+In the `sputtering` group, with reflection on:
+
+| Variable | Shape | Units | Contents |
+|---|---|---|---|
+| `reflected` | (element) | atoms/s | Rate reflected off the element, $\sum wR_N$ |
+| `reflection_weight` | (reflections) | atoms/s | Rate carried on as atoms reflected $k$ times ($k \ge 1$; 0 is left empty) |
+| `reflection_landed` | (reflections) | atoms/s | Rate landing on the wall from atoms reflected $k$ times |
+
+and the attributes `reflected_total`, `reflected_mean_R` (over what
+landed), `reflected_carried` (the weight carried on as reflected atoms),
+`reflected_mean_energy` and `reflected_mean_angle` (their mean energy and
+angle from the normal as they leave), and `fates_reflected`, the count of
+particles that carried on as reflected atoms. `redeposited` and
+`net_erosion_self` count only what stuck, so reflected atoms that leave
+for good add to the net erosion. Without reflection none of these is
+written.
+
+A summary is printed at the end of the run: the reflected rate and mean
+$R_N$, and the reflected atoms' rate, mean energy and angle.
+
+### What to expect
+
+- **Where the tungsten lands near the normal** at up to a hundred eV or
+  so, $R_N$ is a few tenths of a percent and reflection barely changes
+  the net erosion or prompt redeposition.
+- **Where it lands obliquely**, or with a few hundred eV, $R_N$ is tens
+  of percent and can be more than $Y$. Then much of what lands doesn't
+  stay, and the reflected atoms, leaving with a third or so of the impact
+  energy near the mirror direction, are faster than sputtered ones and
+  come back less often.
+- **Run time.** A reflected atom's time since birth starts again when it
+  leaves the wall, as a self-sputtered atom's does, so a few late
+  reflections can make the run's slowest chains longer. The cost of each
+  step doesn't change.
 
 ## Running a case and what to expect
 
@@ -903,10 +1034,28 @@ The options are:
 | `--fine-factor` | 3 | Energies are added up to this times the lowest energy that sputters anything |
 | `--reuse FILE` | | Copy points from an existing table made with the same settings instead of running them |
 | `--target-Es` | | Override the target's surface binding energy (eV) |
+| `--reflection` | | Also compute the reflection coefficients and store reflected atoms (see [Reflection](#reflection)) |
+| `--n-reflected` | 256 | Reflected atoms stored per point |
+| `--procs` | the CPUs, up to 20 | Worker processes for the reflection (one angle at a time each) |
 | `--quick` | | Coarse grid (9 energies, 4 angles) and few ions, for testing |
 | `--plot` | | Plot the table after making it |
 | `--plot-only FILE` | | Only plot an existing table |
 | `--save-plots PREFIX` | | Save the plots as `PREFIX_energy.png` and `PREFIX_angle.png` instead of showing them |
+
+For reflection, add `--reflection`. With `--reuse` and an existing
+table, only the reflection is run:
+
+```bash
+python python/rustbca_yields.py W W --reflection --procs 20 \
+    --reuse data/sputtering/W_on_W.h5
+```
+
+Each point is run in chunks of `--n-min` ions, each with its own seed,
+until `--target-counts` reflected atoms have been counted or `--n-max`
+ions run, so a table comes out the same every time. Once an angle
+reflects nothing, lower energies at that angle are set to 0 without
+running them. The reflection for `W_on_W.h5` took 68 minutes on 20 CPUs
+(11 CPU-hours), most of it at the points that reflect least.
 
 ### Adding a projectile or target
 
@@ -1011,6 +1160,35 @@ first two generations that come back. Variants with the W on W table and
 the sheath on at a few $T_e$ are printed beside a rough estimate of the
 yield, not checked.
 
+### Reflection
+
+The stored table's $R_N$ and $R_E$ agree with RustBCA's
+`reflection_coefficient` within counting error at points from 50 eV to
+10 keV and 0° to 89°. `reg_reflection` runs the self-sputtering case
+with a constant table ($R_0 = 0.5$, $Y_0 = 0.3$, every reflected atom at
+half the impact energy and cos 0.8 from the normal), alone and with
+self-sputtering. From the run's own tallies:
+
+- The weight carried by atoms reflected $k + 1$ times is $R_0$ times what
+  landed from those reflected $k$ times, exactly without roulette and
+  within its counting error with it.
+- The reflected rate is $S f_0 R_0/(1 - f_r R_0)$, with $f_0$ and $f_r$
+  the shares of the sputtered and the reflected atoms that come back.
+- The split between reflected and sputtered atoms is $R_0 : Y_0$.
+- The reflected atoms' mean angle and energy are the table's.
+
+Variants with the W on W table are printed beside the same runs without
+reflection, not checked.
+
+How far to trust the data is less certain. Against Eckstein's TRIM.SP
+values for W on W (Eckstein, 1998; see also Eckstein, 1985), RustBCA's $R_N$ agrees within about
+20% above 300 eV (10% at 1 keV). Below 200 eV RustBCA reflects much
+less: by a factor of 2 to 3 at 100 eV, and it starts reflecting at about
+35 eV at grazing incidence against 20 to 25 eV for TRIM.SP. Its yields
+are lower near threshold in the same way. There are no measurements of
+W self-reflection to decide between the two, so the factor of 2 to 3
+below 100 eV is the uncertainty to keep in mind.
+
 ### Yields
 
 !!! note "To do"
@@ -1044,9 +1222,15 @@ data/sputtering/D_on_W.h5 --save-plots ...` plus the reference data:
   divertor temperatures, so the uncertainty in the yield is largest where
   it counts.
 - **No sputtering by other impurities** in the plasma, or by the
-  followed impurity on a wall of another material, and no reflection:
-  an impurity that hits the wall either sticks or (with self-sputtering)
-  carries on as a sputtered atom.
+  followed impurity on a wall of another material. Only the followed
+  impurity is reflected, off its own wall material (W on W), and the
+  D$^+$ isn't.
+- **Reflection at low energy.** BCA is least reliable at the tens of eV
+  most W lands with, and there RustBCA and TRIM.SP differ by a factor of
+  2 to 3 in $R_N$ (see [Validation](#reflection_1)).
+- **Reflected atoms are neutral** and start where the particle hit. The
+  table's atoms are for a flat, fresh surface, and a point's distribution
+  is represented by 256 atoms.
 - **D$^+$ impacts from a one-dimensional model.** The D$^+$ energies and
   angles come from test ions in a uniform plasma and the analytic sheath
   field (see [D⁺ impacts from the sheath](#d-impacts-from-the-sheath)),
@@ -1073,6 +1257,9 @@ data/sputtering/D_on_W.h5 --save-plots ...` plus the reference data:
   Topics Appl. Phys. **110**, 33 (2007).
 - W. Eckstein, "Calculated sputtering, reflection and range values",
   IPP Report 9/132 (2002).
+- W. Eckstein, "Sputtering, reflection and range values for plasma edge
+  codes", IPP Report 9/117 (1998).
+- W. Eckstein, "Self-sputtering and reflection", IPP Report 9/54 (1985).
 - M. W. Thompson, "The energy spectrum of ejected atoms during the high
   energy sputtering of gold", *Philos. Mag.* **18**, 377 (1968).
 - G. Fussmann et al., "High-Z elements as target materials in fusion

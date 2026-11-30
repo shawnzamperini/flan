@@ -117,15 +117,21 @@ A sputtered source and the sheath hook into these steps
   element with `Sputtering::Deposition`, passing their impact energy and
   angle. `check_bounds_kernel` does the same into tallies on the device
   (`Deposition::to_device`), added to the host's after the run
-  (`Deposition::add_from_device`). With self-sputtering, `Deposition::self` gives the
-  `Sputtering::SelfSource`, whose `rebirth` turns the particle into a
-  self-sputtered atom in place, so it carries on in the same slot with a
-  new weight. A runaway chain is noted inside the parallel loop and stops
-  the run after it (`Boundary::avalanche_error`). On the GPU the kernel
-  calls the same routine on a device copy (`SelfSource::to_device`) with
-  the slot's generator, sets a device flag for a runaway chain, which
-  `check_bounds_wrapper` reads after each step, and the tallies are added
-  to the host's after the run (`SelfSource::add_from_device`).
+  (`Deposition::add_from_device`). With self-sputtering or reflection,
+  `Deposition::self` gives the `Sputtering::SelfSource`, whose `rebirth`
+  turns the particle into a self-sputtered or reflected atom in place, so
+  it carries on in the same slot with a new weight. The slot's generation
+  and reflection count (`Slots::generation`, `Slots::reflections`) go
+  with it. Reflection takes what's reflected back off the deposition
+  tallies, which `Deposition::set_self` hands to the `SelfSource`. A
+  runaway chain, or a particle reflected `sput_reflect_max` times, is
+  noted inside the parallel loop and stops the run after it
+  (`Boundary::avalanche_error`, `Boundary::reflect_limit_error`). On the
+  GPU the kernel calls the same routine on a device copy
+  (`SelfSource::to_device`, given that GPU's deposition tallies) with the
+  slot's generator. It sets bits of a device flag (`SelfFlag`) for either
+  stop, which `check_bounds_wrapper` reads after each step. The tallies
+  are added to the host's after the run (`SelfSource::add_from_device`).
 
 The physics of each step is described in
 [Impurity Transport](../physics/impurity-transport.md),
@@ -200,8 +206,9 @@ Sputtering is shared through `include/sputtering_hd.h`: flat views of
 the surface elements, the yield table, the source and the deposition
 tallies (`ElementsView`, `YieldView`, `SourceView`, `DepositionView`),
 `sample_birth`, the deposition routines `add_at_wall_face` and
-`add_into_wall_cell`, and self-sputtering's `rebirth` on a `SelfView`
-(with `self_impact` and `roulette`). The wall cells and wall faces with elements are
+`add_into_wall_cell`, and self-sputtering and reflection's `rebirth` on a
+`SelfView` (with `self_impact`, `roulette`, and for reflection
+`get_reflection`, `sample_reflected` and `reflected_direction`). The wall cells and wall faces with elements are
 sorted keys searched by bisection, rather than hash maps, so the device
 can search the same arrays. The tallies are added to through an adder
 passed in: `omp atomic` on the CPU, `atomicAdd` on the GPU.
@@ -330,8 +337,8 @@ to one core, and the workers would otherwise all share it.
 The timer's sections on a GPU run mostly time the launches, since a launch
 returns at once. The kernels' time shows up in the first section that
 copies something back from the device each step (the dead-slot count in
-"Filling slots", or the self-sputtering avalanche flag in "Boundary
-conditions"). For the time each kernel takes, use `nsys profile -t cuda`.
+"Filling slots", or the self-sputtering and reflection flags in
+"Boundary conditions"). For the time each kernel takes, use `nsys profile -t cuda`.
 
 ### Adding a feature that runs on both
 
