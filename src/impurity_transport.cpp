@@ -44,6 +44,7 @@
 
 #ifdef USE_CUDA
 #include <cuda_runtime.h>
+#include "anom_diffusion.cuh"
 #include "boris.cuh"
 #include "boundary.cuh"
 #include "collisions.cuh"
@@ -860,6 +861,47 @@ namespace ImpurityTransport
 
 
 	/**
+	* Moves every alive, charged particle by one anomalous diffusion step,
+	* on the GPU (AnomDiffusion::step_gpu) if use_gpu is on and the fields
+	* are on the device, otherwise on the CPU
+	* (AnomDiffusion::Diffusion::step_cpu).
+	*
+	* @param slots Host-side particle slots (CPU path).
+	* @param slots_d Device-side particle slots (GPU path).
+	* @param bkg Host-side background (CPU path).
+	* @param bkg_d Device-side background (GPU path).
+	* @param opts Simulation options, for use_gpu and the time step.
+	* @param rngs One generator per OpenMP thread (CPU path).
+	* @param rngs_d One generator per slot (GPU path).
+	* @param diffusion The fields on the host, or nullptr (GPU path).
+	* @param diffusion_d The fields on the device, or nullptr (CPU path).
+	*/
+	void anom_diffusion_wrapper(Slots::Slots& slots,
+		Slots::SlotsDevice& slots_d, const Background::Background& bkg,
+		const Background::BackgroundDevice& bkg_d,
+		const Options::Options& opts, std::vector<pcg32>& rngs,
+		pcg32* rngs_d, const AnomDiffusion::Diffusion* diffusion,
+		const AnomDiffusion::DiffusionDevice* diffusion_d)
+	{
+#ifdef USE_CUDA
+		if (opts.use_gpu_int() > 0 && diffusion_d != nullptr
+			&& diffusion_d->device_id >= 0)
+		{
+			AnomDiffusion::step_gpu(slots_d, bkg_d, diffusion_d->view,
+				opts.imp_time_step(), rngs_d);
+			return;
+		}
+#else
+		(void)slots_d;
+		(void)bkg_d;
+		(void)rngs_d;
+		(void)diffusion_d;
+#endif
+		if (diffusion != nullptr)
+			diffusion->step_cpu(slots, bkg, opts.imp_time_step(), rngs);
+	}
+
+	/**
 	* Runs the main particle-following loop until every particle has been
 	* launched and followed until it dies.
 	*
@@ -925,7 +967,9 @@ namespace ImpurityTransport
 	* @param sheath_d The sheath on the device (GPU only), or nullptr.
 	* @param self_d Self-sputtering on the device (GPU only), or nullptr.
 	* @param diffusion If given, the anomalous diffusion step is taken after
-	*        the position step (CPU path).
+	*        the position step (CPU path; diffusion_d on the GPU).
+	* @param diffusion_d The anomalous diffusion's fields on the device (GPU
+	*        only), or nullptr.
 	* @return Counts of what happened to particles at the boundaries (CPU
 	*         path only; on the GPU path they're counted on the device, in
 	*         warnings_d.fates, and this is all zeros).
@@ -950,7 +994,8 @@ namespace ImpurityTransport
 		const Sputtering::DepositionDevice* dep_d = nullptr,
 		const Sheath::SheathDevice* sheath_d = nullptr,
 		const Sputtering::SelfDevice* self_d = nullptr,
-		const AnomDiffusion::Diffusion* diffusion = nullptr)
+		const AnomDiffusion::Diffusion* diffusion = nullptr,
+		const AnomDiffusion::DiffusionDevice* diffusion_d = nullptr)
 	{
 
 		// Rank and number of processes
@@ -1099,10 +1144,12 @@ namespace ImpurityTransport
 			// step, so the Boris push before it had positions that match
 			// the cell indices, and before the bounds check, which handles
 			// any face or zone the step crosses.
-			if (diffusion != nullptr)
+			if (diffusion != nullptr || (diffusion_d != nullptr
+				&& diffusion_d->device_id >= 0))
 			{
 				Timer::ScopedTimer t(timer.acc(Timer::Section::Diffusion));
-				diffusion->step_cpu(slots, bkg, opts.imp_time_step(), rngs);
+				anom_diffusion_wrapper(slots, slots_d, bkg, bkg_d, opts,
+					rngs, rngs_d, diffusion, diffusion_d);
 			}
 
 #ifdef DEBUG
@@ -1248,6 +1295,8 @@ namespace ImpurityTransport
 	* @param dep_d Deposition tallies on this GPU, or nullptr.
 	* @param sheath_d The sheath on this GPU, or nullptr.
 	* @param self_d Self-sputtering on this GPU, or nullptr.
+	* @param diffusion_d The anomalous diffusion's fields on this GPU, or
+	*        nullptr.
 	*/
 	void gpu_worker(Slots::Slots& slots, Slots::SlotsDevice& slots_d,
 		const Background::Background& bkg, 
@@ -1265,7 +1314,8 @@ namespace ImpurityTransport
 		int& max_time_ctr, const Sputtering::SourceDevice* source_d,
 		const Sputtering::DepositionDevice* dep_d,
 		const Sheath::SheathDevice* sheath_d,
-		const Sputtering::SelfDevice* self_d)
+		const Sputtering::SelfDevice* self_d,
+		const AnomDiffusion::DiffusionDevice* diffusion_d)
 	{
 		// Not used, so just dummying
 		std::vector<pcg32> rngs;
@@ -1275,7 +1325,7 @@ namespace ImpurityTransport
 			oa_ioniz_d, oa_recomb, oa_recomb_d, opts, opts_d, timer, 
 			ioniz_warnings, recomb_warnings, warnings_d, rngs, rngs_d, 
 			max_time_ctr, nullptr, nullptr, nullptr, source_d, dep_d,
-			sheath_d, self_d);
+			sheath_d, self_d, nullptr, diffusion_d);
 	}
 
 #endif
@@ -1358,19 +1408,11 @@ namespace ImpurityTransport
 		MPI_Comm_rank(MPI_COMM_WORLD, &rank);
 		MPI_Comm_size(MPI_COMM_WORLD, &nprocs);
 
-		// Anomalous diffusion, if on. CPU only for now (a CPU-only build
-		// runs on the CPU whatever use_gpu says).
+		// Anomalous diffusion, if on: the fields are worked out here, on
+		// the host, and copied to each GPU below
 		std::optional<AnomDiffusion::Diffusion> diffusion {};
 		if (AnomDiffusion::enabled(opts))
 		{
-#ifdef USE_CUDA
-			if (opts.use_gpu_int() > 0)
-			{
-				Errors::fatal_error("Anomalous diffusion (imp_anom_diff_rad, "
-					"imp_anom_diff_binorm) isn't on the GPU yet. Run with "
-					"use_gpu = \"off\".");
-			}
-#endif
 			diffusion.emplace(bkg, opts, rank == 0);
 		}
 
@@ -1470,6 +1512,7 @@ namespace ImpurityTransport
 			std::vector<Sputtering::DepositionDevice> gpu_deps(num_gpus);
 			std::vector<Sheath::SheathDevice> gpu_sheaths(num_gpus);
 			std::vector<Sputtering::SelfDevice> gpu_selfs(num_gpus);
+			std::vector<AnomDiffusion::DiffusionDevice> gpu_diffs(num_gpus);
 			Sputtering::SelfSource* self {deposition != nullptr
 				? deposition->self() : nullptr};
 
@@ -1478,7 +1521,8 @@ namespace ImpurityTransport
 			// its sub-step count, a 16-byte generator and 96 bytes of
 			// plasma values for the collisions: 384 bytes is above that.
 			GpuMemoryNeed need {};
-			need.background = bkg.device_bytes();
+			need.background = bkg.device_bytes()
+				+ (diffusion ? diffusion->device_bytes() : 0);
 			need.statistics = imp_stats.device_bytes();
 			need.slots = static_cast<std::size_t>(slots.N()) * 384;
 			for (int dev = 0; dev < num_gpus; dev++)
@@ -1517,6 +1561,8 @@ namespace ImpurityTransport
 					gpu_selfs[dev] = self->to_device(dev, &gpu_deps[dev]);
 				if (sheath != nullptr)
 					gpu_sheaths[dev] = sheath->to_device(dev);
+				if (diffusion)
+					gpu_diffs[dev] = diffusion->to_device(dev);
 
 				gpu_slots.push_back(slots.to_device(dev));
 				gpu_stats.push_back(imp_stats.to_device(dev));
@@ -1586,7 +1632,8 @@ namespace ImpurityTransport
 					source != nullptr ? &gpu_sources[dev] : nullptr,
 					deposition != nullptr ? &gpu_deps[dev] : nullptr,
 					sheath != nullptr ? &gpu_sheaths[dev] : nullptr,
-					self != nullptr ? &gpu_selfs[dev] : nullptr);
+					self != nullptr ? &gpu_selfs[dev] : nullptr,
+					diffusion ? &gpu_diffs[dev] : nullptr);
 				pin_gpu_worker(threads.back(), dev, num_gpus);
 			}
 
@@ -1631,6 +1678,7 @@ namespace ImpurityTransport
 				Sputtering::free_deposition(gpu_deps[dev]);
 				Sputtering::free_source(gpu_sources[dev]);
 				Sheath::free_sheath(gpu_sheaths[dev]);
+				AnomDiffusion::free_diffusion(gpu_diffs[dev]);
 
 				// And what it self-sputtered
 				if (self != nullptr) self->add_from_device(gpu_selfs[dev]);

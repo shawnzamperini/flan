@@ -16,6 +16,10 @@
 #include "errors.h"
 #include "zones.h"
 
+#ifdef USE_CUDA
+#include <cuda_runtime.h>
+#endif
+
 namespace AnomDiffusion
 {
 	namespace
@@ -373,5 +377,56 @@ namespace AnomDiffusion
 				slots.set_z(i, slots.z()[i] + dc[2]);
 			}
 		}
+	}
+
+	std::size_t Diffusion::device_bytes() const
+	{
+		std::size_t n {};
+		for (const auto& f : m_fields) n += f.get_data().size();
+		return n * sizeof(double);
+	}
+
+	DiffusionDevice Diffusion::to_device(const int device_id) const
+	{
+		DiffusionDevice out {};
+#ifdef USE_CUDA
+		Errors::check_cuda(cudaSetDevice(device_id),
+			"AnomDiffusion::Diffusion::to_device");
+		out.view = view();
+		for (int n {}; n < num_fields; ++n)
+		{
+			const auto& data {m_fields[n].get_data()};
+			double* dst {};
+			Errors::check_cuda(cudaMalloc(&dst, data.size() * sizeof(double)),
+				"AnomDiffusion::Diffusion::to_device");
+			Errors::check_cuda(cudaMemcpy(dst, data.data(),
+				data.size() * sizeof(double), cudaMemcpyHostToDevice),
+				"AnomDiffusion::Diffusion::to_device");
+			out.view.f[n] = dst;
+		}
+		out.device_id = device_id;
+#else
+		(void)device_id;
+#endif
+		return out;
+	}
+
+	/**
+	* Frees fields copied to a GPU (Diffusion::to_device).
+	*
+	* @param diffusion_d The copy. Left empty.
+	*/
+	void free_diffusion(DiffusionDevice& diffusion_d)
+	{
+#ifdef USE_CUDA
+		if (diffusion_d.device_id < 0) return;
+		cudaSetDevice(diffusion_d.device_id);
+		for (auto& p : diffusion_d.view.f)
+		{
+			cudaFree(const_cast<double*>(p));
+			p = nullptr;
+		}
+#endif
+		diffusion_d = {};
 	}
 }

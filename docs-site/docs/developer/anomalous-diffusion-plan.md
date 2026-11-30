@@ -1,6 +1,6 @@
 # Anomalous Diffusion Plan
 
-Status: decisions accepted (2026-11-30). D1, D2 done (2026-11-30). Branch
+Status: decisions accepted (2026-11-30). D1 to D3 done (2026-11-30). Branch
 `anomalous-diffusion`.
 
 ## Why
@@ -258,6 +258,30 @@ runs.
 **D3. The GPU step.** Kernel using `anom_diffusion_hd.h`, the V_geo
 fields on the device, `test_anom_diffusion_cuda` comparing the GPU and
 CPU means and variances.
+
+### D3 results (2026-11-30)
+
+- `Diffusion::to_device` copies the 12 fields to a GPU
+  (`DiffusionDevice`, freed with `free_diffusion`), and their size is
+  added to the background's in the GPU memory check.
+- `src/cuda/anom_diffusion.cu`: `step_kernel`, one thread per live slot,
+  draws the normals from the slot's generator (radial first, each only
+  for a coefficient above 0, as on the CPU) and calls the same
+  `step_one`. `anom_diffusion_wrapper` in `impurity_transport.cpp` picks
+  the GPU or CPU step; `gpu_worker` and `main_loop` carry the device
+  copy. The refusal on the GPU is gone.
+- `test_anom_diffusion_cuda` (4 tests): 20 000 particles at random
+  points of the straight, turned and bent slabs and the SOLEDGE3X test
+  case, with neutrals and dead slots among them, each with its own
+  generator. The host replays each slot's draws from a copy of its
+  generator and calls `step_one`; the GPU's positions match to rounding,
+  neutrals and dead slots don't move, and every generator drew exactly as
+  many numbers as the replay. Swapping the order of the two draws in the
+  kernel makes the two tests with both coefficients fail, so the check
+  is sharp.
+- The smoke case with 40 000 particles: 986 absorbed on the CPU, 980 on
+  the GPU (counting noise about 31, analytic about 960). The GPU step
+  took 3.3 µs per call against 2.2 ms on 8 CPU threads.
 
 **D4. Regression case.** `reg_anom_diffusion.cpp` on the slab, with
 `check_anom_diffusion.py`. W⁺ (`imp_init_charge = 1`,

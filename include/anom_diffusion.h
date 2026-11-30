@@ -2,17 +2,19 @@
 /**
 * @file anom_diffusion.h
 *
-* @brief Anomalous cross-field diffusion of the impurities (CPU side).
+* @brief Anomalous cross-field diffusion of the impurities (host side).
 *
 * On a steady background, Flan stands in for the turbulent transport
 * across the field with a random walk (imp_anom_diff_rad and
 * imp_anom_diff_binorm). Diffusion holds what the walk needs in every
 * cell, worked out once at the start of a run, and steps the particles on
-* the CPU. The per-particle code is in anom_diffusion_hd.h, shared with the
-* GPU.
+* the CPU, and copies them to a GPU (to_device) for the kernel in
+* cuda/anom_diffusion.cu. The per-particle code is in anom_diffusion_hd.h,
+* shared by the two.
 */
 
 #include <array>
+#include <cstddef>
 #include <vector>
 
 #include "anom_diffusion_hd.h"
@@ -33,6 +35,19 @@ namespace AnomDiffusion
 	* @return True if imp_anom_diff_rad or imp_anom_diff_binorm is above 0.
 	*/
 	bool enabled(const Options::Options& opts);
+
+	/**
+	* A Diffusion's fields on a GPU (Diffusion::to_device): the view's
+	* pointers are device pointers. device_id is -1 for none (e.g., when
+	* the diffusion is off), so a default one means "no diffusion".
+	*/
+	struct DiffusionDevice
+	{
+		DiffusionView view {};	///< Fields on the device, and coefficients
+		int device_id {-1};		///< GPU holding them, -1 for none
+	};
+
+	void free_diffusion(DiffusionDevice& diffusion_d);
 
 	/**
 	* The per-cell fields of the anomalous diffusion and the CPU step.
@@ -107,5 +122,16 @@ namespace AnomDiffusion
 		*/
 		void step_cpu(Slots::Slots& slots, const Background::Background& bkg,
 			double dt, std::vector<pcg32>& rngs) const;
+
+		/**
+		* Copies the fields to a GPU. Free with free_diffusion.
+		*
+		* @param device_id GPU to copy to.
+		* @return The copy (device_id -1 in a build without CUDA).
+		*/
+		DiffusionDevice to_device(int device_id) const;
+
+		/// Bytes the fields take on a GPU
+		std::size_t device_bytes() const;
 	};
 }
