@@ -26,6 +26,8 @@
 #include <string>
 #include <unistd.h>
 #include <vector>
+#include <map>
+#include <algorithm>
 
 #include "background.h"
 #include "boundary.h"
@@ -66,11 +68,44 @@ namespace
 		H5Pclose(lcpl);
 	}
 
+	// Writes a dataset of floats or ints with the given shape
+	template <typename T>
+	void write_values(hid_t file, const std::string& name,
+		const std::vector<hsize_t>& shape, const std::vector<T>& data)
+	{
+		const hid_t type {std::is_same_v<T, float> ? H5T_NATIVE_FLOAT
+			: H5T_NATIVE_INT};
+		const hid_t space {H5Screate_simple(static_cast<int>(shape.size()),
+			shape.data(), nullptr)};
+		const hid_t dset {H5Dcreate2(file, name.c_str(), type, space,
+			H5P_DEFAULT, H5P_DEFAULT, H5P_DEFAULT)};
+		H5Dwrite(dset, type, H5S_ALL, H5S_ALL, H5P_DEFAULT, data.data());
+		H5Dclose(dset);
+		H5Sclose(space);
+	}
+
 	// The test table's yield above its lowest energy. Linear in log10(E)
 	// and angle, so bilinear interpolation gives it exactly.
 	double linear_yield(double energy, double angle)
 	{
 		return 0.01 + 0.02 * std::log10(energy) + 0.001 * angle;
+	}
+
+	// The test table's R_N above its lowest energy, linear the same way
+	double linear_reflection(double energy, double angle)
+	{
+		return 0.05 * std::log10(energy) + 0.002 * angle;
+	}
+
+	// Reflected atom k of point p (energy index * 4 + angle index) of the
+	// test table: E_r / E and the azimuth tell which point it's from, the
+	// cosine which atom. Sums of powers of 2, exact as floats, so they
+	// compare equal however the compiler rounds.
+	std::array<float, 3> test_atom(int p, int k)
+	{
+		return {static_cast<float>(p + 1) / 64.0f + static_cast<float>(k)
+			/ 1024.0f, static_cast<float>(k + 1) / 8.0f,
+			static_cast<float>(p) - 90.0f};
 	}
 
 	// What goes in a test table. The defaults are a good table: 4 energies
@@ -86,6 +121,18 @@ namespace
 		double projectile_Z {1.0};
 		double projectile_mass_amu {2.014};
 
+		// Reflection, written if reflection is set: R_N is 0 at the lowest
+		// energy and linear_reflection above it, and point p stores
+		// 1 + p % n_r atoms, test_atom(p, k)
+		bool reflection {false};
+		int n_r {4};
+		std::vector<double> refl {};
+		std::vector<int> num {};
+		std::vector<float> atoms {};
+		std::vector<hsize_t> refl_shape {};		// Default (nE, nA)
+		std::vector<hsize_t> atoms_shape {};	// Default (nE, nA, n_r, 3)
+		bool write_atoms {true};				// Write /reflected
+
 		Table()
 		{
 			for (const double e : energy)
@@ -93,6 +140,25 @@ namespace
 				for (const double a : angle)
 				{
 					yield.push_back(e == 10.0 ? 0.0 : linear_yield(e, a));
+				}
+			}
+
+			atoms.assign(energy.size() * angle.size() * n_r * 3, 0.0f);
+			for (std::size_t i {}; i < energy.size(); ++i)
+			{
+				for (std::size_t j {}; j < angle.size(); ++j)
+				{
+					const int p {static_cast<int>(i * angle.size() + j)};
+					const bool zero {energy[i] == 10.0};
+					refl.push_back(zero ? 0.0 : linear_reflection(energy[i],
+						angle[j]));
+					num.push_back(zero ? 0 : 1 + p % n_r);
+					for (int k {}; k < num.back(); ++k)
+					{
+						const auto a {test_atom(p, k)};
+						for (int c {}; c < 3; ++c)
+							atoms[(p * n_r + k) * 3 + c] = a[c];
+					}
 				}
 			}
 		}
@@ -128,6 +194,21 @@ namespace
 			write_doubles(file, "/target/Z", {}, {74.0});
 			write_doubles(file, "/target/mass_amu", {}, {183.84});
 			if (t.target_Es) write_doubles(file, "/target/Es", {}, {8.79});
+			if (t.reflection)
+			{
+				const std::vector<hsize_t> shape {t.energy.size(),
+					t.angle.size()};
+				write_doubles(file, "/reflection", t.refl_shape.empty()
+					? shape : t.refl_shape, t.refl);
+				write_values(file, "/num_reflected", shape, t.num);
+				if (t.write_atoms)
+				{
+					write_values(file, "/reflected", t.atoms_shape.empty()
+						? std::vector<hsize_t> {t.energy.size(),
+						t.angle.size(), static_cast<hsize_t>(t.n_r), 3}
+						: t.atoms_shape, t.atoms);
+				}
+			}
 			H5Fclose(file);
 		}
 
@@ -258,6 +339,222 @@ TEST_F(SputteringTable, BadTables)
 		testing::ExitedWithCode(EXIT_FAILURE), "negative or non-finite");
 }
 
+// A table without reflection has none; one with it gives R_N back at its
+// grid points, linear in log10(E) and angle between them, 0 below the
+// table, and the highest energy's above it
+TEST_F(SputteringTable, Reflection)
+{
+	write(Table {});
+	{
+		const Sputtering::YieldTable table(m_path);
+		EXPECT_FALSE(table.has_reflection());
+		EXPECT_EQ(table.n_reflected(), 0);
+		EXPECT_EQ(table.get_reflection(1000.0, 30.0), 0.0);
+		EXPECT_FALSE(table.sample_reflected(1000.0, 30.0, 0.5, 0.5).ok);
+	}
+
+	Table t {};
+	t.reflection = true;
+	write(t);
+	const Sputtering::YieldTable table(m_path);
+	EXPECT_TRUE(table.has_reflection());
+	EXPECT_EQ(table.n_reflected(), 4);
+
+	for (std::size_t i {}; i < t.energy.size(); ++i)
+	{
+		for (std::size_t j {}; j < t.angle.size(); ++j)
+		{
+			EXPECT_NEAR(table.get_reflection(t.energy[i], t.angle[j]),
+				t.refl[i * t.angle.size() + j], 1e-15);
+		}
+	}
+	for (const double e : {150.0, 316.2, 2500.0})
+	{
+		for (const double a : {0.0, 12.5, 61.0, 88.0})
+		{
+			EXPECT_NEAR(table.get_reflection(e, a), linear_reflection(e, a),
+				1e-14) << "E = " << e << ", angle = " << a;
+		}
+	}
+	EXPECT_EQ(table.get_reflection(9.99, 30.0), 0.0);
+	EXPECT_EQ(table.get_reflection(NAN, 30.0), 0.0);
+	EXPECT_NEAR(table.get_reflection(1e6, 30.0),
+		linear_reflection(10000.0, 30.0), 1e-14);
+	EXPECT_NEAR(table.get_reflection(1000.0, 90.0),
+		linear_reflection(1000.0, 89.0), 1e-14);
+
+	// The yields are read as before
+	EXPECT_NEAR(table.get_yield(316.2, 45.0), linear_yield(316.2, 45.0),
+		1e-14);
+}
+
+// At a grid point every atom it stores comes back, each for its share of
+// u_atom, and points with R_N = 0 give none
+TEST_F(SputteringTable, ReflectionStoredAtoms)
+{
+	Table t {};
+	t.reflection = true;
+	write(t);
+	const Sputtering::YieldTable table(m_path);
+
+	for (std::size_t i {}; i < t.energy.size(); ++i)
+	{
+		for (std::size_t j {}; j < t.angle.size(); ++j)
+		{
+			const int p {static_cast<int>(i * t.angle.size() + j)};
+			const int n {t.num[p]};
+			if (n == 0)
+			{
+				EXPECT_FALSE(table.sample_reflected(t.energy[i], t.angle[j],
+					0.3, 0.3).ok);
+				continue;
+			}
+			for (int k {}; k < n; ++k)
+			{
+				for (const double f : {0.001, 0.5, 0.999})
+				{
+					const Sputtering::ReflectedAtom a {
+						table.sample_reflected(t.energy[i], t.angle[j], 0.7,
+						(k + f) / n)};
+					const auto want {test_atom(p, k)};
+					ASSERT_TRUE(a.ok);
+					EXPECT_EQ(a.energy_share, static_cast<double>(want[0]))
+						<< "point " << p << ", atom " << k;
+					EXPECT_EQ(a.cos_polar, static_cast<double>(want[1]));
+					EXPECT_EQ(a.azimuth, static_cast<double>(want[2]));
+				}
+			}
+		}
+	}
+}
+
+// Between grid points, each of the four is picked with probability
+// proportional to its bilinear weight times its R_N, so one with R_N = 0
+// never is
+TEST_F(SputteringTable, ReflectionPointWeights)
+{
+	Table t {};
+	t.reflection = true;
+	write(t);
+	const Sputtering::YieldTable table(m_path);
+	const std::size_t na {t.angle.size()};
+
+	// (energy, angle) in three cells: one with the zero row as its lower
+	// energies, and two above threshold, one off the cell's middle
+	for (const auto& [e, a] : std::vector<std::pair<double, double>> {
+		{std::sqrt(10.0 * 100.0), 15.0}, {std::sqrt(100.0 * 1000.0), 45.0},
+		{200.0, 40.0}})
+	{
+		const double le {std::log10(e)};
+		std::size_t i {};
+		while (std::log10(t.energy[i + 1]) < le) ++i;
+		std::size_t j {};
+		while (t.angle[j + 1] < a) ++j;
+		const double fe {(le - std::log10(t.energy[i]))
+			/ (std::log10(t.energy[i + 1]) - std::log10(t.energy[i]))};
+		const double fa {(a - t.angle[j]) / (t.angle[j + 1] - t.angle[j])};
+
+		// Expected share of each corner, by its point index
+		std::map<int, double> want {};
+		double total {};
+		for (int c {}; c < 4; ++c)
+		{
+			const std::size_t di {static_cast<std::size_t>(c >> 1)};
+			const std::size_t dj {static_cast<std::size_t>(c & 1)};
+			const int p {static_cast<int>((i + di) * na + j + dj)};
+			want[p] = (di ? fe : 1.0 - fe) * (dj ? fa : 1.0 - fa)
+				* t.refl[p];
+			total += want[p];
+		}
+
+		// u_point on an even grid, so the shares are exact to 1 / m
+		constexpr int m {100000};
+		std::map<int, int> count {};
+		for (int u {}; u < m; ++u)
+		{
+			const Sputtering::ReflectedAtom r {table.sample_reflected(e, a,
+				(u + 0.5) / m, 0.0)};
+			ASSERT_TRUE(r.ok);
+			// The azimuth is the point index - 90
+			++count[static_cast<int>(std::lround(r.azimuth + 90.0))];
+		}
+		// Only the corners with weight were picked
+		for (const auto& [p, n] : count)
+		{
+			ASSERT_TRUE(want.contains(p)) << "point " << p;
+			EXPECT_GT(want.at(p), 0.0) << "point " << p;
+		}
+		for (const auto& [p, w] : want)
+		{
+			const int n {count.contains(p) ? count.at(p) : 0};
+			EXPECT_NEAR(static_cast<double>(n) / m, w / total, 2.0 / m)
+				<< "E = " << e << ", angle = " << a << ", point " << p;
+		}
+	}
+}
+
+// Bad reflection in a table stops the run with a message saying what's
+// wrong
+TEST_F(SputteringTable, ReflectionBadTables)
+{
+	Table missing {};
+	missing.reflection = true;
+	missing.write_atoms = false;
+	write(missing);
+	EXPECT_EXIT(Sputtering::YieldTable {m_path},
+		testing::ExitedWithCode(EXIT_FAILURE), "not /reflected");
+
+	Table shape {};
+	shape.reflection = true;
+	shape.refl_shape = {2, 8};
+	write(shape);
+	EXPECT_EXIT(Sputtering::YieldTable {m_path},
+		testing::ExitedWithCode(EXIT_FAILURE), "wrong shape");
+
+	Table atoms_shape {};
+	atoms_shape.reflection = true;
+	atoms_shape.atoms_shape = {4, 4, 6, 2};
+	write(atoms_shape);
+	EXPECT_EXIT(Sputtering::YieldTable {m_path},
+		testing::ExitedWithCode(EXIT_FAILURE), "/reflected with the wrong");
+
+	Table negative {};
+	negative.reflection = true;
+	negative.refl[6] = -0.1;
+	write(negative);
+	EXPECT_EXIT(Sputtering::YieldTable {m_path},
+		testing::ExitedWithCode(EXIT_FAILURE), "negative or non-finite "
+		"reflection");
+
+	Table too_many {};
+	too_many.reflection = true;
+	too_many.num[6] = 5;
+	write(too_many);
+	EXPECT_EXIT(Sputtering::YieldTable {m_path},
+		testing::ExitedWithCode(EXIT_FAILURE), "outside 0 to 4");
+
+	Table no_atoms {};
+	no_atoms.reflection = true;
+	no_atoms.num[6] = 0;
+	write(no_atoms);
+	EXPECT_EXIT(Sputtering::YieldTable {m_path},
+		testing::ExitedWithCode(EXIT_FAILURE), "R_N > 0 but no reflected");
+
+	Table no_r {};
+	no_r.reflection = true;
+	no_r.refl[6] = 0.0;
+	write(no_r);
+	EXPECT_EXIT(Sputtering::YieldTable {m_path},
+		testing::ExitedWithCode(EXIT_FAILURE), "reflected atoms but R_N = 0");
+
+	Table bad_atom {};
+	bad_atom.reflection = true;
+	bad_atom.atoms[(6 * bad_atom.n_r) * 3 + 1] = 1.2f;
+	write(bad_atom);
+	EXPECT_EXIT(Sputtering::YieldTable {m_path},
+		testing::ExitedWithCode(EXIT_FAILURE), "isn't one");
+}
+
 // The D on W table in the repository reads, and gives its own values back
 // at its grid points
 TEST(SputteringData, DOnW)
@@ -287,6 +584,56 @@ TEST(SputteringData, DOnW)
 				<< "E = " << energy[i] << ", angle = " << angle[j];
 		}
 	}
+}
+
+// The W on W table in the repository has the reflection of W, which gives
+// its own R_N back at its grid points, and reflected atoms like those
+// found in making it (reflection-plan.md, R0): R_N about 0.51 at 300 eV
+// and 70 degrees, with a median energy share of about 0.36, and almost
+// nothing reflected below 30 eV
+TEST(SputteringData, WOnWReflection)
+{
+	const std::string path {std::string {FLAN_SOURCE_DIR}
+		+ "/data/sputtering/W_on_W.h5"};
+	if (!std::filesystem::exists(path))
+	{
+		GTEST_SKIP() << path << " doesn't exist yet.";
+	}
+
+	const Sputtering::YieldTable table(path);
+	ASSERT_TRUE(table.has_reflection());
+	EXPECT_EQ(table.n_reflected(), 256);
+
+	const Hdf5::File file(path);
+	const auto energy {Hdf5::read_dataset<double>(file, "/energy").data};
+	const auto angle {Hdf5::read_dataset<double>(file, "/angle").data};
+	const auto refl {Hdf5::read_dataset<double>(file, "/reflection").data};
+	for (std::size_t i {}; i < energy.size(); ++i)
+	{
+		for (std::size_t j {}; j < angle.size(); ++j)
+		{
+			const double r {refl[i * angle.size() + j]};
+			EXPECT_NEAR(table.get_reflection(energy[i], angle[j]), r,
+				1e-12 * r) << "E = " << energy[i] << ", angle = "
+				<< angle[j];
+			if (energy[i] < 30.0) EXPECT_LT(r, 1e-4);
+		}
+	}
+
+	EXPECT_NEAR(table.get_reflection(300.0, 70.0), 0.51, 0.04);
+	std::vector<double> shares {};
+	pcg32 rng {12345u, 7u};
+	for (int n {}; n < 4000; ++n)
+	{
+		const Sputtering::ReflectedAtom a {table.sample_reflected(300.0,
+			70.0, rng.next_double(), rng.next_double())};
+		ASSERT_TRUE(a.ok);
+		shares.push_back(a.energy_share);
+		EXPECT_GT(a.cos_polar, 0.0);
+		EXPECT_LE(a.cos_polar, 1.0);
+	}
+	std::nth_element(shares.begin(), shares.begin() + 2000, shares.end());
+	EXPECT_NEAR(shares[2000], 0.36, 0.05);
 }
 
 

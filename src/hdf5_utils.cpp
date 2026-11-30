@@ -97,7 +97,7 @@ namespace Hdf5
 	* HDF5 stores them in, along with the dataset's shape. A dataset that
 	* doesn't exist or can't be read stops the run.
 	*
-	* @tparam T Type to read the values as: double or int.
+	* @tparam T Type to read the values as: double, float or int.
 	* @param file File to read from.
 	* @param name Absolute path of the dataset in the file.
 	* @return The values and the shape.
@@ -105,8 +105,9 @@ namespace Hdf5
 	template <typename T>
 	Dataset<T> read_dataset(const File& file, const std::string& name)
 	{
-		static_assert(std::is_same_v<T, double> || std::is_same_v<T, int>,
-			"Hdf5::read_dataset only reads double or int.");
+		static_assert(std::is_same_v<T, double> || std::is_same_v<T, float>
+			|| std::is_same_v<T, int>,
+			"Hdf5::read_dataset only reads double, float or int.");
 		const std::string where {name + " in " + file.path()};
 
 		if (!file.exists(name))
@@ -131,7 +132,7 @@ namespace Hdf5
 
 		// Read, converting to T
 		const hid_t mem_type {std::is_same_v<T, double> ? H5T_NATIVE_DOUBLE
-			: H5T_NATIVE_INT};
+			: (std::is_same_v<T, float> ? H5T_NATIVE_FLOAT : H5T_NATIVE_INT)};
 		const herr_t status {H5Dread(dset, mem_type, H5S_ALL, H5S_ALL,
 			H5P_DEFAULT, out.data.data())};
 		H5Dclose(dset);
@@ -167,6 +168,8 @@ namespace Hdf5
 
 // Instantiate the templates since the definitions are in this file
 template Hdf5::Dataset<double> Hdf5::read_dataset<double>(
+	const Hdf5::File& file, const std::string& name);
+template Hdf5::Dataset<float> Hdf5::read_dataset<float>(
 	const Hdf5::File& file, const std::string& name);
 template Hdf5::Dataset<int> Hdf5::read_dataset<int>(
 	const Hdf5::File& file, const std::string& name);

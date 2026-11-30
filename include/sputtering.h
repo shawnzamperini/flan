@@ -19,6 +19,12 @@
 #include "background.h"
 #include "options.h"
 
+// Only YieldTable::read_reflection takes a file
+namespace Hdf5
+{
+	class File;
+}
+
 // sheath.h includes this file, so only what Source needs is declared
 namespace Sheath
 {
@@ -52,6 +58,18 @@ namespace Sputtering
 		double m_target_mass_amu {};	///< Target mass (amu)
 		double m_target_Es {};			///< Target surface binding energy (eV)
 
+		/// Reflection of the projectile, if the table has it (made with
+		/// rustbca_yields.py --reflection): R_N per point, and up to
+		/// m_n_reflected reflected atoms per point (E_r / E, cos of the
+		/// angle from the normal, azimuth in degrees)
+		bool m_has_reflection {};
+		std::vector<double> m_reflection {};
+		int m_n_reflected {};
+		std::vector<int> m_num_reflected {};
+		std::vector<float> m_reflected {};
+
+		void read_reflection(const Hdf5::File& file, std::size_t n_energy);
+
 	public:
 
 		YieldTable() = default;
@@ -59,6 +77,11 @@ namespace Sputtering
 		explicit YieldTable(const std::string& path);
 
 		double get_yield(double energy, double angle) const;
+
+		double get_reflection(double energy, double angle) const;
+
+		ReflectedAtom sample_reflected(double energy, double angle,
+			double u_point, double u_atom) const;
 
 		YieldView view() const;
 
@@ -70,6 +93,8 @@ namespace Sputtering
 		double target_Z() const;
 		double target_mass_amu() const;
 		double target_Es() const;
+		bool has_reflection() const;
+		int n_reflected() const;
 	};
 
 	/**

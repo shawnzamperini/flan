@@ -271,7 +271,8 @@ namespace Sputtering
 	* the yield has the wrong shape, there are fewer than two energies or
 	* angles, the energies aren't positive and strictly increasing, the
 	* angles aren't strictly increasing between 0 and 90, or a yield is
-	* negative or not finite.
+	* negative or not finite. If the table has /reflection, its reflection
+	* is read too (read_reflection).
 	*
 	* @param path Path to the table.
 	*/
@@ -329,6 +330,110 @@ namespace Sputtering
 		m_target_mass_amu = Hdf5::read_scalar<double>(file,
 			"/target/mass_amu");
 		m_target_Es = Hdf5::read_scalar<double>(file, "/target/Es");
+
+		if (file.exists("/reflection")) read_reflection(file, energy.size());
+	}
+
+	/**
+	* Reads the reflection of the projectile, made by rustbca_yields.py
+	* --reflection: /reflection (R_N, shape (energy, angle)),
+	* /num_reflected (int, the same shape) and /reflected (float, shape
+	* (energy, angle, nR, 3): E_r / E, cos of the angle from the normal,
+	* azimuth in degrees). /reflection_energy and the others are only for
+	* reference. The run stops if one of the three is missing or has the
+	* wrong shape, if R_N is negative or not finite, if a count is
+	* negative or more than nR, if a point has R_N > 0 but no atoms (or
+	* atoms but R_N = 0), or if a stored atom isn't a reflected one (E_r /
+	* E not in (0, 1.5], cos not in [0, 1], azimuth not in [-180, 180]),
+	* since sample_reflected relies on all of these.
+	*
+	* @param file The table.
+	* @param n_energy Number of energies.
+	*/
+	void YieldTable::read_reflection(const Hdf5::File& file,
+		const std::size_t n_energy)
+	{
+		const std::string where {"The sputtering yield table " + m_path};
+		const std::size_t n_angle {m_angle.size()};
+		const std::vector<hsize_t> shape {n_energy, n_angle};
+
+		for (const std::string name : {"/num_reflected", "/reflected"})
+		{
+			if (!file.exists(name))
+			{
+				Errors::fatal_error(where + " has /reflection but not "
+					+ name + ". Make it again with rustbca_yields.py "
+					"--reflection.");
+			}
+		}
+
+		const Hdf5::Dataset<double> reflection {
+			Hdf5::read_dataset<double>(file, "/reflection")};
+		const Hdf5::Dataset<int> num {Hdf5::read_dataset<int>(file,
+			"/num_reflected")};
+		const Hdf5::Dataset<float> atoms {Hdf5::read_dataset<float>(file,
+			"/reflected")};
+
+		if (reflection.shape != shape || num.shape != shape)
+		{
+			Errors::fatal_error(where + " has /reflection or "
+				"/num_reflected with the wrong shape. Both should be ("
+				+ std::to_string(n_energy) + ", " + std::to_string(n_angle)
+				+ "), the number of energies and angles.");
+		}
+		if (atoms.shape.size() != 4 || atoms.shape[0] != n_energy
+			|| atoms.shape[1] != n_angle || atoms.shape[2] < 1
+			|| atoms.shape[3] != 3)
+		{
+			Errors::fatal_error(where + " has /reflected with the wrong "
+				"shape. It should be (" + std::to_string(n_energy) + ", "
+				+ std::to_string(n_angle) + ", nR, 3).");
+		}
+		const int n_r {static_cast<int>(atoms.shape[2])};
+
+		for (std::size_t p {}; p < reflection.data.size(); ++p)
+		{
+			const double r {reflection.data[p]};
+			const int n {num.data[p]};
+			if (!std::isfinite(r) || r < 0.0)
+			{
+				Errors::fatal_error(where + " has a negative or non-finite "
+					"reflection coefficient.");
+			}
+			if (n < 0 || n > n_r)
+			{
+				Errors::fatal_error(where + " has a /num_reflected outside "
+					"0 to " + std::to_string(n_r) + ".");
+			}
+			if ((r > 0.0) != (n > 0))
+			{
+				Errors::fatal_error(where + " has a point with "
+					+ (r > 0.0 ? std::string {"R_N > 0 but no reflected "
+					"atoms"} : std::string {"reflected atoms but R_N = 0"})
+					+ " (energy index " + std::to_string(p / n_angle)
+					+ ", angle index " + std::to_string(p % n_angle) + ").");
+			}
+			for (int k {}; k < n; ++k)
+			{
+				const float* a {&atoms.data[(p * n_r + k) * 3]};
+				if (!(a[0] > 0.0f && a[0] <= 1.5f && a[1] >= 0.0f
+					&& a[1] <= 1.0f && a[2] >= -180.0f && a[2] <= 180.0f))
+				{
+					Errors::fatal_error(where + " has a reflected atom "
+						"that isn't one: E_r / E should be in (0, 1.5], "
+						"the cosine in [0, 1] and the azimuth in [-180, "
+						"180] (energy index " + std::to_string(p / n_angle)
+						+ ", angle index " + std::to_string(p % n_angle)
+						+ ").");
+				}
+			}
+		}
+
+		m_reflection = reflection.data;
+		m_num_reflected = num.data;
+		m_reflected = atoms.data;
+		m_n_reflected = n_r;
+		m_has_reflection = true;
 	}
 
 	/**
@@ -351,6 +456,37 @@ namespace Sputtering
 	}
 
 	/**
+	* Returns the particle reflection coefficient R_N at an incident
+	* energy and angle, interpolated as the yield is (get_yield). 0 if the
+	* table has no reflection.
+	*
+	* @param energy Incident energy (eV).
+	* @param angle Incident angle from the surface normal (degrees).
+	* @return R_N (reflected atoms per ion).
+	*/
+	double YieldTable::get_reflection(double energy, double angle) const
+	{
+		return Sputtering::get_reflection(view(), energy, angle);
+	}
+
+	/**
+	* Picks a reflected atom for an impact (see Sputtering::sample_reflected
+	* for how).
+	*
+	* @param energy Impact energy (eV).
+	* @param angle Impact angle from the normal (degrees).
+	* @param u_point Uniform random number in [0, 1) for the grid point.
+	* @param u_atom Uniform random number in [0, 1) for the atom.
+	* @return The atom, ok false if there's none (no reflection there).
+	*/
+	ReflectedAtom YieldTable::sample_reflected(double energy, double angle,
+		double u_point, double u_atom) const
+	{
+		return Sputtering::sample_reflected(view(), energy, angle, u_point,
+			u_atom);
+	}
+
+	/**
 	* The table as flat arrays, for the routines shared with the GPU
 	* (sputtering_hd.h). The pointers are into this table's own vectors.
 	*
@@ -366,14 +502,23 @@ namespace Sputtering
 		v.yield = m_yield.data();
 		v.energy_min = m_energy_min;
 		v.target_Es = m_target_Es;
+		if (m_has_reflection)
+		{
+			v.reflection = m_reflection.data();
+			v.n_reflected = m_n_reflected;
+			v.num_reflected = m_num_reflected.data();
+			v.reflected = m_reflected.data();
+		}
 		return v;
 	}
 
 	/**
 	* @name Accessors
-	* The file the table was read from, its energy range (eV), and the
+	* The file the table was read from, its energy range (eV), the
 	* projectile and target it's for: atomic numbers, masses (amu) and the
-	* target's surface binding energy (eV).
+	* target's surface binding energy (eV), whether it has the reflection
+	* of the projectile, and how many reflected atoms it stores per point
+	* at most (0 without reflection).
 	*/
 	///@{
 	const std::string& YieldTable::path() const {return m_path;}
@@ -385,6 +530,8 @@ namespace Sputtering
 	double YieldTable::target_Z() const {return m_target_Z;}
 	double YieldTable::target_mass_amu() const {return m_target_mass_amu;}
 	double YieldTable::target_Es() const {return m_target_Es;}
+	bool YieldTable::has_reflection() const {return m_has_reflection;}
+	int YieldTable::n_reflected() const {return m_n_reflected;}
 	///@}
 
 	namespace
@@ -2836,6 +2983,13 @@ namespace Sputtering
 			"self-sputtering table");
 		d.table.yield = copy_to_gpu(h.table.yield, static_cast<std::size_t>(
 			h.table.n_energy) * h.table.n_angle, "self-sputtering table");
+		// Reflection isn't run on the GPU yet, so the table's reflection
+		// (host pointers) stays behind: without it the view reflects
+		// nothing
+		d.table.reflection = nullptr;
+		d.table.n_reflected = 0;
+		d.table.num_reflected = nullptr;
+		d.table.reflected = nullptr;
 		d.self = zeros_on_gpu(m_self.size(), "self-sputtering");
 		d.gen_weight = zeros_on_gpu(m_gen_weight.size(), "self-sputtering");
 		d.gen_landed = zeros_on_gpu(m_gen_landed.size(), "self-sputtering");

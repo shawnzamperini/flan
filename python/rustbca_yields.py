@@ -40,6 +40,38 @@ The file holds:
  - /target/{Z, mass_amu, n, Es, Eb, Ec} : Target parameters. n is in m^-3,
    the energies in eV.
 
+and with --reflection:
+
+ - /reflection [nE, nA] : Particle reflection coefficient R_N.
+ - /reflection_energy [nE, nA] : Energy reflection coefficient R_E.
+ - /reflection_err [nE, nA] : Counting error of R_N.
+ - /reflection_num_samples [nE, nA] : Ions run for the reflection.
+ - /num_reflected [nE, nA] : How many reflected atoms are stored.
+ - /reflected [nE, nA, nR, 3] : Up to nR reflected atoms per point
+   (float32): E_r / E, cos of the angle from the normal, azimuth (deg).
+
+With --reflection, the projectiles reflected off the target are counted
+too, at every point of the yield table's grid, with RustBCA's
+compound_bca_list_py: a reflected atom is an output row that was an
+incident ion (its incident flag), moving out of the target (ux < 0) with
+E > 0. Rows with ux < 0 and E = 0 are projectiles that stopped. The ions
+are run in chunks of n_min, chunk k with seed seed * 1000000 + k, until
+about target_counts reflected atoms have been counted or n_max ions run.
+compound_bca_list_py returns every particle it followed (implanted,
+sputtered and reflected), so running a point in one call of up to n_max
+ions could need gigabytes; the chunks keep that to n_min ions at a time,
+and a point still comes out the same every time. As for the yields, once
+an angle reflects nothing, lower energies at that angle are set to 0
+without running them. Angles are run in parallel (--procs), since a table
+takes hours of CPU time (most of it at the few points that reflect
+little). The first --n-reflected reflected atoms of each point are kept,
+for Flan to start reflected atoms from: their energy as a share of the
+incident energy, the cosine of their angle from the normal, and their
+azimuth about the normal, from the incidence direction's part along the
+surface (degrees, so 0 is forward). The reflected atoms of one point are
+correlated in energy and angle (the fast ones leave near the mirror
+direction), which a list keeps.
+
 Provenance (RustBCA version and commit, seed, date, command line and the
 physics models RustBCA uses) is stored as attributes of the root group.
 
@@ -48,6 +80,8 @@ Usage from the command line (the flan conda environment has RustBCA):
 	python rustbca_yields.py D W
 	python rustbca_yields.py D W --quick --plot
 	python rustbca_yields.py --plot-only ../data/sputtering/D_on_W.h5
+	python rustbca_yields.py W W --reflection --procs 20 \
+		--reuse ../data/sputtering/W_on_W.h5
 
 The default output is ../data/sputtering/{projectile}_on_{target}.h5,
 relative to this script.
@@ -56,6 +90,7 @@ relative to this script.
 import argparse
 import datetime
 import importlib.metadata
+import multiprocessing
 import os
 import pathlib
 import subprocess
@@ -300,6 +335,221 @@ def load_reuse(path, projectile, target, seed, target_counts, n_min,
 	return reuse
 
 
+# Chunk k of a reflection point is run with seed seed * SEED_STRIDE + k.
+# n_max / n_min chunks must stay below it.
+SEED_STRIDE = 1000000
+
+
+def reflected_atoms(projectile, target, energy, angle, n, seed):
+	"""
+	Runs n ions with compound_bca_list_py and returns the reflected ones.
+
+	The ions come in along x, the depth, tilted towards y by the angle, so
+	the incidence direction's part along the surface is +y.
+
+	Inputs
+	 - projectile (dict) : Projectile parameters (Z, m, Es, Ec).
+	 - target (dict)     : Target parameters (Z, m, Es, Ec, Eb, n).
+	 - energy (float)    : Incident energy (eV).
+	 - angle (float)     : Incident angle from the normal (degrees).
+	 - n (int)           : Number of ions.
+	 - seed (int)        : RustBCA seed for this call.
+
+	Returns an array (number reflected, 3): E_r / E, cos of the angle from
+	the normal, and the azimuth from +y (degrees, in (-180, 180]).
+	"""
+	# RustBCA reads the seed from the environment on every call
+	os.environ["LIBRUSTBCA_SEED"] = str(seed)
+	from libRustBCA import compound_bca_list_py
+
+	a = np.radians(angle)
+	# The arguments are (energies, ux, uy, uz, ...), whatever the first
+	# line of the docstring says. n2 is in atoms per cubic angstrom.
+	out, incident = compound_bca_list_py([float(energy)] * n,
+		[np.cos(a)] * n, [np.sin(a)] * n, [0.0] * n,
+		[projectile["Z"]] * n, [projectile["m"]] * n,
+		[projectile["Ec"]] * n, [projectile["Es"]] * n,
+		[target["Z"]], [target["m"]], [target["Ec"]], [target["Es"]],
+		[target["n"] / 1e30], [target["Eb"]])
+	out = np.asarray(out, dtype=float).reshape(-1, 9)
+	incident = np.asarray(incident, dtype=bool)
+	e_out, ux, uy, uz = out[:, 2], out[:, 6], out[:, 7], out[:, 8]
+	keep = incident & (ux < 0.0) & (e_out > 0.0)
+	norm = np.sqrt(ux[keep]**2 + uy[keep]**2 + uz[keep]**2)
+	return np.column_stack([e_out[keep] / energy, -ux[keep] / norm,
+		np.degrees(np.arctan2(uz[keep], uy[keep]))])
+
+
+def reflection_point(projectile, target, energy, angle, target_counts,
+	n_min, n_max, n_reflected, seed):
+	"""
+	Computes the reflection at one energy and angle.
+
+	Ions are run in chunks of n_min (chunk k with seed
+	seed * SEED_STRIDE + k) until target_counts reflected atoms have been
+	counted or n_max ions run, so the point is the same every time and no
+	more than n_min ions' output is held at once.
+
+	Inputs
+	 - projectile (dict)  : Projectile parameters (Z, m, Es, Ec).
+	 - target (dict)      : Target parameters (Z, m, Es, Ec, Eb, n).
+	 - energy (float)     : Incident energy (eV).
+	 - angle (float)      : Incident angle from the normal (degrees).
+	 - target_counts (int): Reflected atoms to aim for.
+	 - n_min (int)        : Ions per chunk, and the fewest run.
+	 - n_max (int)        : Most ions run.
+	 - n_reflected (int)  : Reflected atoms to keep.
+	 - seed (int)         : RustBCA seed.
+
+	Returns R_N, R_E, the counting error of R_N, the number of ions run,
+	and the first n_reflected reflected atoms (see reflected_atoms).
+	"""
+	count = 0
+	energy_sum = 0.0
+	n = 0
+	kept = []
+	num_kept = 0
+	k = 0
+	while count < target_counts and n < n_max:
+		chunk = min(n_min, n_max - n)
+		atoms = reflected_atoms(projectile, target, energy, angle, chunk,
+			seed * SEED_STRIDE + k)
+		count += len(atoms)
+		energy_sum += atoms[:, 0].sum()
+		if num_kept < n_reflected and len(atoms):
+			kept.append(atoms[:n_reflected - num_kept])
+			num_kept += len(kept[-1])
+		n += chunk
+		k += 1
+	atoms = np.concatenate(kept) if kept else np.zeros((0, 3))
+	return count / n, energy_sum / n, np.sqrt(count) / n, n, atoms
+
+
+def reflection_angle(job):
+	"""
+	Computes the reflection at every energy of one angle (one worker's
+	job), from the highest energy down. Once a point reflects nothing, the
+	lower energies are below threshold and left out.
+
+	Inputs
+	 - job (tuple) : (projectile, target, energies, angle, target_counts,
+	                 n_min, n_max, n_reflected, seed, reuse), with reuse a
+	                 dictionary from point_key to a point's results.
+
+	Returns a dictionary from each energy run or reused to (R_N, R_E,
+	error, ions, atoms), and the number of points reused.
+	"""
+	(projectile, target, energies, angle, target_counts, n_min, n_max,
+		n_reflected, seed, reuse) = job
+	rows = {}
+	reused = 0
+	for energy in sorted(energies, reverse=True):
+		key = point_key(energy, angle)
+		if key in reuse:
+			rows[energy] = reuse[key]
+			reused += 1
+		else:
+			rows[energy] = reflection_point(projectile, target,
+				float(energy), float(angle), target_counts, n_min, n_max,
+				n_reflected, seed)
+		if rows[energy][0] == 0.0:
+			break
+	return rows, reused
+
+
+def load_reflection_reuse(path, n_reflected):
+	"""
+	Loads the reflection points of an existing table, if it has them and
+	kept the same number of reflected atoms (load_reuse has already
+	checked the materials and the other settings).
+
+	Inputs
+	 - path (str)        : Existing table.
+	 - n_reflected (int) : Reflected atoms kept per point.
+
+	Returns a dictionary from point_key to (R_N, R_E, error, ions, atoms).
+	"""
+	with h5py.File(path, "r") as f:
+		if "reflection" not in f:
+			return {}
+		if f.attrs.get("n_reflected") != n_reflected:
+			print("Not reusing the reflection of {}: its n_reflected is {}, "
+				"not {}".format(path, f.attrs.get("n_reflected"),
+				n_reflected))
+			return {}
+		energies = f["energy"][:]
+		angles = f["angle"][:]
+		r_n = f["reflection"][:]
+		r_e = f["reflection_energy"][:]
+		err = f["reflection_err"][:]
+		nums = f["reflection_num_samples"][:]
+		num_atoms = f["num_reflected"][:]
+		atoms = f["reflected"][:]
+	reuse = {}
+	for i, energy in enumerate(energies):
+		for j, angle in enumerate(angles):
+			if nums[i, j] > 0:
+				reuse[point_key(energy, angle)] = (r_n[i, j], r_e[i, j],
+					err[i, j], nums[i, j],
+					atoms[i, j, :num_atoms[i, j]].astype(float))
+	print("Reusing the reflection of {} points from {}".format(len(reuse),
+		path))
+	return reuse
+
+
+def make_reflection(projectile, target, energies, angles, target_counts,
+	n_min, n_max, n_reflected, seed, procs, reuse=None):
+	"""
+	Computes the reflection on a table's grid, one angle per worker.
+
+	Inputs
+	 - projectile, target (dict) : Materials, as for make_table.
+	 - energies, angles (array)  : The table's grid.
+	 - target_counts (int)       : Reflected atoms to aim for per point.
+	 - n_min, n_max (int)        : Ions per chunk, and most per point.
+	 - n_reflected (int)         : Reflected atoms kept per point.
+	 - seed (int)                : RustBCA seed.
+	 - procs (int)               : Worker processes.
+	 - reuse (dict)              : Points already computed, from
+	                               load_reflection_reuse, or None.
+
+	Returns a dictionary of arrays: reflection, reflection_energy,
+	reflection_err, reflection_num_samples and num_reflected, shape (nE,
+	nA), and reflected, shape (nE, nA, n_reflected, 3), float32.
+	Points left out (below threshold) are 0.
+	"""
+	reuse = reuse or {}
+	ne, na = len(energies), len(angles)
+	out = {"reflection": np.zeros((ne, na)),
+		"reflection_energy": np.zeros((ne, na)),
+		"reflection_err": np.zeros((ne, na)),
+		"reflection_num_samples": np.zeros((ne, na), dtype=np.int64),
+		"num_reflected": np.zeros((ne, na), dtype=np.int32),
+		"reflected": np.zeros((ne, na, n_reflected, 3), dtype=np.float32)}
+	jobs = [(projectile, target, list(energies), float(a), target_counts,
+		n_min, n_max, n_reflected, seed, reuse) for a in angles]
+
+	start = time.time()
+	index = {e: i for i, e in enumerate(energies)}
+	with multiprocessing.Pool(procs) as pool:
+		for j, (rows, reused) in enumerate(pool.imap(reflection_angle,
+			jobs)):
+			for energy, (r_n, r_e, err, n, atoms) in rows.items():
+				i = index[energy]
+				out["reflection"][i, j] = r_n
+				out["reflection_energy"][i, j] = r_e
+				out["reflection_err"][i, j] = err
+				out["reflection_num_samples"][i, j] = n
+				out["num_reflected"][i, j] = len(atoms)
+				out["reflected"][i, j, :len(atoms)] = atoms
+			print("Angle {:5.1f}: max R_N = {:.3f}, {} energies run{}, "
+				"{:6.0f} s elapsed".format(angles[j],
+				out["reflection"][:, j].max(), len(rows) - reused,
+				", {} reused".format(reused) if reused else "",
+				time.time() - start), flush=True)
+	return out
+
+
 def make_table(projectile, target, energies, angles, target_counts,
 	n_min, n_max, seed, refine=True, fine_step=0.05, fine_factor=3.0,
 	reuse=None):
@@ -364,7 +614,7 @@ def make_table(projectile, target, energies, angles, target_counts,
 
 
 def save_table(path, energies, angles, yields, errs, nums, projectile,
-	target, projectile_name, target_name, settings):
+	target, projectile_name, target_name, settings, reflection=None):
 	"""
 	Saves the yield table and its provenance to an HDF5 file.
 
@@ -381,9 +631,11 @@ def save_table(path, energies, angles, yields, errs, nums, projectile,
 	 - target_name (str)     : Target name, e.g. "W".
 	 - settings (dict)       : How the table was made (seed,
 	                           target_counts, n_min, n_max, refine,
-	                           fine_step, fine_factor), saved as root
+	                           fine_step, fine_factor, and n_reflected
+	                           with reflection), saved as root
 	                           attributes. load_reuse checks the first
 	                           four.
+	 - reflection (dict)     : From make_reflection, or None.
 	"""
 	pathlib.Path(path).parent.mkdir(parents=True, exist_ok=True)
 	with h5py.File(path, "w") as f:
@@ -423,6 +675,20 @@ def save_table(path, energies, angles, yields, errs, nums, projectile,
 		f.attrs["command"] = " ".join(sys.argv)
 		for key, val in RUSTBCA_MODELS.items():
 			f.attrs[key] = val
+
+		if reflection is not None:
+			for key, val in reflection.items():
+				if key == "reflected":
+					f.create_dataset(key, data=val, compression="gzip",
+						shuffle=True)
+				else:
+					f.create_dataset(key, data=val)
+			f["reflection"].attrs["units"] = "reflected atoms per incident ion"
+			f["reflection_energy"].attrs["units"] = ("reflected energy per "
+				"incident energy")
+			f["reflected"].attrs["columns"] = ("E_r / E, cos of the angle "
+				"from the normal, azimuth from the incidence direction "
+				"(degrees)")
 
 
 def plot_table(path, save_prefix=None):
@@ -533,6 +799,15 @@ def main():
 		"of running them again")
 	parser.add_argument("--target-Es", type=float,
 		help="Override the target's surface binding energy, eV")
+	parser.add_argument("--reflection", action="store_true",
+		help="Also compute the reflection coefficients and keep reflected "
+		"atoms (see the module docstring)")
+	parser.add_argument("--n-reflected", type=int, default=256,
+		help="Reflected atoms kept per point (default 256)")
+	parser.add_argument("--procs", type=int,
+		default=min(20, os.cpu_count() or 1),
+		help="Worker processes for the reflection (default the number of "
+		"angles or CPUs, whichever is fewer, up to 20)")
 	parser.add_argument("--quick", action="store_true",
 		help="Coarse grid and few ions, for testing")
 	parser.add_argument("--plot", action="store_true",
@@ -569,10 +844,18 @@ def main():
 			/ "sputtering" / "{}_on_{}.h5".format(args.projectile,
 			args.target))
 
+	if n_max // n_min >= SEED_STRIDE:
+		parser.error("--n-max / --n-min must be below {}.".format(
+			SEED_STRIDE))
+
 	reuse = None
+	reflection_reuse = None
 	if args.reuse:
 		reuse = load_reuse(args.reuse, projectile, target, args.seed,
 			target_counts, n_min, n_max)
+		if args.reflection:
+			reflection_reuse = load_reflection_reuse(args.reuse,
+				args.n_reflected)
 
 	print("{} on {}: {} energies x {} angles, saving to {}".format(
 		args.projectile, args.target, len(energies), len(angles), out))
@@ -583,8 +866,27 @@ def main():
 	settings = {"seed": args.seed, "target_counts": target_counts,
 		"n_min": n_min, "n_max": n_max, "refine": int(not args.no_refine),
 		"fine_step": args.fine_step, "fine_factor": args.fine_factor}
+
+	# Points copied from another table were made with its RustBCA, which
+	# may not be the one recorded for this run (e.g. no clone to read the
+	# commit from), so say where they came from
+	if args.reuse:
+		with h5py.File(args.reuse, "r") as f:
+			for key in ("rustbca_version", "rustbca_commit", "created"):
+				if key in f.attrs:
+					settings["reused_" + key] = f.attrs[key]
+
+	reflection = None
+	if args.reflection:
+		print("Reflection on {} angles with {} processes".format(
+			len(angles), min(args.procs, len(angles))), flush=True)
+		reflection = make_reflection(projectile, target, energies, angles,
+			target_counts, n_min, n_max, args.n_reflected, args.seed,
+			min(args.procs, len(angles)), reflection_reuse)
+		settings["n_reflected"] = args.n_reflected
+
 	save_table(out, energies, angles, yields, errs, nums, projectile,
-		target, args.projectile, args.target, settings)
+		target, args.projectile, args.target, settings, reflection)
 	print("Saved {}".format(out))
 
 	if args.plot:

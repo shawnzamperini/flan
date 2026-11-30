@@ -1,7 +1,7 @@
 # Wall Reflection Plan
 
 Status: decisions accepted (2026-11-30), decision 3 revised and notes
-A to C added on review of the code. R0 done (2026-11-30); R1 next. Branch
+A to C added on review of the code. R0 and R1 done (2026-11-30); R2 next. Branch
 `reflection`. The "Later" item of the
 [Sheath and Self-Sputtering Plan](sheath-plan.md).
 
@@ -261,6 +261,47 @@ over much of the range that W ions hit at); `sput_reflect_max` = 1000.
   weights times R_N, and never a point with R_N = 0.
 - Python check: the regenerated table's R_N at a few points against
   `reflection_coefficient`.
+
+### R1 results (2026-11-30)
+
+- **Chunks instead of a pilot run.** `compound_bca_list_py` returns
+  every particle it followed, so one call of up to 2×10^6 ions could
+  need gigabytes per worker. Each point is run in chunks of `n_min`
+  ions, chunk k seeded `seed` × 10^6 + k, until `target_counts`
+  reflected atoms have been counted or `n_max` ions run. A fresh run
+  reproduces a table bit for bit, and `--reuse` copies reflection points
+  as well as yields. Reused tables' RustBCA version, commit and date are
+  kept as `reused_*` attributes (there's no RustBCA clone here, so the
+  run's own `rustbca_commit` is "unknown").
+- **The table.** `data/sputtering/W_on_W.h5` regenerated with
+  `--reflection --reuse` on a shared CPU node (20 CPUs): 68 minutes,
+  11 CPU-hours. Every yield dataset, the grid and the materials are
+  identical to the old table. 827 of 1320 points reflect; 97 of them
+  (normal incidence, low energy) store fewer than 256 atoms. R_N is
+  below 2×10^-5 under 30 eV. The file is 2.1 MB (47 kB before).
+- **Check against `reflection_coefficient`** (40000 ions) at seven
+  points from 52 eV to 10 keV and 0° to 89°: R_N and R_E agree within
+  counting error (largest 2.5 sigma, 0.179 against 0.170 at 1059 eV,
+  45°). R_E agrees with R_N times the stored atoms' mean energy share
+  (median ratio 0.998).
+- **C++.** `YieldTable` reads the reflection if the file has
+  `/reflection`, and stops on missing or inconsistent datasets
+  (shapes, counts, R_N > 0 without atoms or the reverse, atoms that
+  aren't reflected ones). `YieldView` carries it; `bilinear_cell` and
+  `interpolate` are shared by `get_yield` and the new `get_reflection`;
+  `sample_reflected` picks the point by bilinear weight times R_N, then
+  an atom. `Hdf5::read_dataset` reads floats. Until R3 the GPU copy of
+  the view leaves the reflection out (null pointers).
+- **Tests** (`test_sputtering_cpu`): reading and interpolating R_N,
+  every stored atom returned at the grid points, point picking against
+  the expected weights (to 2 / 10^5, never a point with R_N = 0), bad
+  tables, and the repository's W on W table. CPU and GPU suites pass
+  except `MPITest` (needs `srun`).
+- **Nothing else changed.** `get_yield` now goes through the shared
+  bilinear helper; against the old code it gives the same bits at 10^6
+  random points of the W on W table (same compiler and flags as
+  `build_cpu`). `reg_self_sputter` (y05, y125, w_te20, w_te50 and the
+  `_gpu` variants) passes `check_self_sputter.py`.
 
 **R2. Reflection on the CPU.**
 

@@ -103,7 +103,9 @@ namespace Sputtering
 	}
 
 	/**
-	* A sputtering yield table as flat arrays (see YieldTable).
+	* A sputtering yield table as flat arrays (see YieldTable), with the
+	* reflection of the projectile if the table has it (reflection is
+	* nullptr if not).
 	*/
 	struct YieldView
 	{
@@ -114,7 +116,84 @@ namespace Sputtering
 		const double* yield {};			///< (energy, angle), row major
 		double energy_min {};			///< Lowest energy (eV)
 		double target_Es {};			///< Surface binding energy (eV)
+
+		const double* reflection {};	///< R_N, (energy, angle), or
+										///< nullptr without reflection
+		int n_reflected {};				///< Reflected atoms stored per
+										///< point at most (nR)
+		const int* num_reflected {};	///< How many are stored per point
+		const float* reflected {};		///< (energy, angle, nR, 3): E_r / E,
+										///< cos of the angle from the
+										///< normal, azimuth (deg)
 	};
+
+	/**
+	* Where an energy and angle fall in a table's grid: the lower corner
+	* (i, j) of the cell and the fractions fe and fa across it, linear in
+	* log10(energy) and angle. below is set under the table's lowest
+	* energy, where the yield and reflection are 0 (the table starts
+	* below threshold). Above the highest energy the highest is used, and
+	* the angle is held to the table's.
+	*/
+	struct Bilinear
+	{
+		bool below {};	///< Below the lowest energy
+		int i {};		///< Energy index of the lower corner
+		int j {};		///< Angle index of the lower corner
+		double fe {};	///< Fraction across the cell in log10(energy)
+		double fa {};	///< Fraction across the cell in angle
+	};
+
+	/**
+	* Finds the cell of a table that an energy and angle fall in (see
+	* Bilinear).
+	*
+	* @param y The table.
+	* @param energy Energy of the projectile (eV).
+	* @param angle Angle from the normal (degrees).
+	* @return The cell and the fractions across it.
+	*/
+	FLAN_HD inline Bilinear bilinear_cell(const YieldView& y,
+		const double energy, double angle)
+	{
+		Bilinear b {};
+		if (!(energy >= y.energy_min))
+		{
+			b.below = true;
+			return b;
+		}
+
+		const double log_energy {std::fmin(std::log10(energy),
+			y.log_energy[y.n_energy - 1])};
+		angle = std::fmin(std::fmax(angle, y.angle[0]),
+			y.angle[y.n_angle - 1]);
+
+		b.i = lower_index(y.log_energy, y.n_energy, log_energy);
+		b.j = lower_index(y.angle, y.n_angle, angle);
+		b.fe = (log_energy - y.log_energy[b.i])
+			/ (y.log_energy[b.i + 1] - y.log_energy[b.i]);
+		b.fa = (angle - y.angle[b.j]) / (y.angle[b.j + 1] - y.angle[b.j]);
+		return b;
+	}
+
+	/**
+	* Bilinear interpolation of a (energy, angle) array in a cell.
+	*
+	* @param b The cell (not below the table).
+	* @param values The array, row major.
+	* @param n_angle Number of angles.
+	* @return The interpolated value.
+	*/
+	FLAN_HD inline double interpolate(const Bilinear& b,
+		const double* values, const int n_angle)
+	{
+		const double v00 {values[b.i * n_angle + b.j]};
+		const double v01 {values[b.i * n_angle + b.j + 1]};
+		const double v10 {values[(b.i + 1) * n_angle + b.j]};
+		const double v11 {values[(b.i + 1) * n_angle + b.j + 1]};
+		return (1.0 - b.fe) * ((1.0 - b.fa) * v00 + b.fa * v01)
+			+ b.fe * ((1.0 - b.fa) * v10 + b.fa * v11);
+	}
 
 	/**
 	* Yield at an energy and angle (YieldTable::get_yield): bilinear in
@@ -127,30 +206,116 @@ namespace Sputtering
 	* @return The yield.
 	*/
 	FLAN_HD inline double get_yield(const YieldView& y, const double energy,
-		double angle)
+		const double angle)
 	{
-		if (!(energy >= y.energy_min)) return 0.0;
+		const Bilinear b {bilinear_cell(y, energy, angle)};
+		if (b.below) return 0.0;
+		return interpolate(b, y.yield, y.n_angle);
+	}
 
-		const double log_energy {std::fmin(std::log10(energy),
-			y.log_energy[y.n_energy - 1])};
-		angle = std::fmin(std::fmax(angle, y.angle[0]),
-			y.angle[y.n_angle - 1]);
+	/**
+	* Particle reflection coefficient R_N at an energy and angle
+	* (YieldTable::get_reflection), interpolated as the yield is. 0 if the
+	* table has no reflection.
+	*
+	* @param y The table.
+	* @param energy Energy of the projectile (eV).
+	* @param angle Angle from the normal (degrees).
+	* @return R_N.
+	*/
+	FLAN_HD inline double get_reflection(const YieldView& y,
+		const double energy, const double angle)
+	{
+		if (y.reflection == nullptr) return 0.0;
+		const Bilinear b {bilinear_cell(y, energy, angle)};
+		if (b.below) return 0.0;
+		return interpolate(b, y.reflection, y.n_angle);
+	}
 
-		const int i {lower_index(y.log_energy, y.n_energy, log_energy)};
-		const int j {lower_index(y.angle, y.n_angle, angle)};
-		const double fe {(log_energy - y.log_energy[i])
-			/ (y.log_energy[i + 1] - y.log_energy[i])};
-		const double fa {(angle - y.angle[j])
-			/ (y.angle[j + 1] - y.angle[j])};
+	/**
+	* One reflected atom from a table: its energy as a share of the
+	* impact energy, the cosine of its angle from the normal, and its
+	* azimuth about the normal from the impact direction's part along the
+	* wall. ok is false if there was none to pick (R_N = 0 there).
+	*/
+	struct ReflectedAtom
+	{
+		bool ok {};				///< An atom was picked
+		double energy_share {};	///< E_r / E
+		double cos_polar {};	///< Cosine of the angle from the normal
+		double azimuth {};		///< Azimuth (degrees), 0 forward
+	};
 
+	/**
+	* Picks a reflected atom for an impact at an energy and angle.
+	*
+	* One of the four grid points around it is picked with probability
+	* proportional to its bilinear weight times its R_N, then one of that
+	* point's stored atoms, each equally likely. So the atoms come from
+	* the bilinear mix of R_N times each point's distribution, which is
+	* what the interpolated R_N reflects, and a point with R_N = 0 (no
+	* atoms) is never picked. A point with R_N > 0 but no atoms stored
+	* (not made by rustbca_yields.py) is skipped too.
+	*
+	* @param y The table, with reflection.
+	* @param energy Impact energy (eV).
+	* @param angle Impact angle from the normal (degrees).
+	* @param u_point Uniform random number in [0, 1) for the point.
+	* @param u_atom Uniform random number in [0, 1) for the atom.
+	* @return The atom, ok false if none could be picked.
+	*/
+	FLAN_HD inline ReflectedAtom sample_reflected(const YieldView& y,
+		const double energy, const double angle, const double u_point,
+		const double u_atom)
+	{
+		ReflectedAtom a {};
+		if (y.reflection == nullptr) return a;
+		const Bilinear b {bilinear_cell(y, energy, angle)};
+		if (b.below) return a;
+
+		// The four corners, (i, j), (i, j + 1), (i + 1, j), (i + 1, j + 1),
+		// weighted by bilinear weight times R_N
 		const int na {y.n_angle};
-		const double y00 {y.yield[i * na + j]};
-		const double y01 {y.yield[i * na + j + 1]};
-		const double y10 {y.yield[(i + 1) * na + j]};
-		const double y11 {y.yield[(i + 1) * na + j + 1]};
+		int point[4];
+		double weight[4];
+		double total {};
+		for (int c {}; c < 4; ++c)
+		{
+			const int di {c >> 1};
+			const int dj {c & 1};
+			point[c] = (b.i + di) * na + b.j + dj;
+			const double w {(di ? b.fe : 1.0 - b.fe)
+				* (dj ? b.fa : 1.0 - b.fa)};
+			weight[c] = y.num_reflected[point[c]] > 0
+				? w * y.reflection[point[c]] : 0.0;
+			total += weight[c];
+		}
+		if (!(total > 0.0)) return a;
 
-		return (1.0 - fe) * ((1.0 - fa) * y00 + fa * y01)
-			+ fe * ((1.0 - fa) * y10 + fa * y11);
+		// The corner: the first whose running sum passes u_point * total,
+		// and the last with weight if rounding leaves none
+		const double target {u_point * total};
+		int pick {-1};
+		double sum {};
+		for (int c {}; c < 4; ++c)
+		{
+			if (!(weight[c] > 0.0)) continue;
+			pick = c;
+			sum += weight[c];
+			if (target < sum) break;
+		}
+
+		// The atom
+		const int n {y.num_reflected[point[pick]]};
+		int k {static_cast<int>(u_atom * n)};
+		k = k < n - 1 ? k : n - 1;
+		const float* atom {y.reflected + (static_cast<std::size_t>(
+			point[pick]) * y.n_reflected + k) * 3};
+		a.ok = true;
+		a.energy_share = atom[0];
+		a.cos_polar = atom[1];
+		a.azimuth = atom[2];
+		return a;
 	}
 
 	/**
