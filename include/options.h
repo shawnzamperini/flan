@@ -93,6 +93,8 @@ namespace Options
 		std::string m_sput_self_table_file    {"undefined"};
 		double m_sput_self_min_weight               {0.1};
 		int m_sput_self_max_gen                     {1000};
+		std::string m_sput_reflect                  {"off"};
+		int m_sput_reflect_max                      {1000};
 		double m_sput_angle_val                     {60.0};
 		std::string m_sput_impact_opt               {"sheath"};
 		double m_sput_max_wall_dist                  {2.0};
@@ -226,6 +228,7 @@ namespace Options
 		int m_sput_bohm_floor_int                     {-1};
 		int m_sheath_model_int                        {-1};
 		int m_sput_self_int                           {-1};
+		int m_sput_reflect_int                        {-1};
 		int m_sput_impact_opt_int                     {-1};
 
 		template <typename T>
@@ -294,6 +297,8 @@ namespace Options
 		void set_sput_self_table_file(std::string sput_self_table_file);
 		void set_sput_self_min_weight(double sput_self_min_weight);
 		void set_sput_self_max_gen(int sput_self_max_gen);
+		void set_sput_reflect(std::string sput_reflect);
+		void set_sput_reflect_max(int sput_reflect_max);
 		void set_sput_angle_val(double sput_angle_val);
 		void set_sput_max_wall_dist(double sput_max_wall_dist);
 		void set_min_ne(double min_ne);
@@ -430,6 +435,8 @@ namespace Options
 		const std::string& sput_self_table_file() const;
 		double sput_self_min_weight() const;
 		int sput_self_max_gen() const;
+		const std::string& sput_reflect() const;
+		int sput_reflect_max() const;
 		double sput_angle_val() const;
 		double sput_max_wall_dist() const;
 		double min_ne() const;
@@ -551,6 +558,7 @@ namespace Options
 		int sput_bohm_floor_int() const;
 		int sheath_model_int() const;
 		int sput_self_int() const;
+		int sput_reflect_int() const;
 		int sput_impact_opt_int() const;
 
 		// Setter declarations for internal control variables. Added as needed.

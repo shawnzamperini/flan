@@ -559,6 +559,11 @@ namespace SaveResults
 		save_scalar(input_group, opts.sput_self_max_gen(),
 			"sput_self_max_gen", dim_scalar, "most self-sputtering "
 			"generations before the run stops as an avalanche", "");
+		save_string(input_group, opts.sput_reflect(), "sput_reflect",
+			dim_str, "reflection option");
+		save_scalar(input_group, opts.sput_reflect_max(),
+			"sput_reflect_max", dim_scalar, "most reflections of one "
+			"particle before the run stops", "");
 		save_scalar(input_group, opts.sput_angle_val(), "sput_angle_val",
 			dim_scalar, "angle of incidence of ions on the wall from the "
 			"normal", "(degrees)");
@@ -1669,6 +1674,25 @@ namespace SaveResults
 			self->num_below_threshold());
 		group.putAtt("self_num_above_table", netCDF::ncInt64,
 			self->num_above_table());
+
+		// Reflection, only if on, so a run without it has the same output
+		// as before it existed. redeposited counts only what stuck.
+		if (!self->reflect_on()) return;
+		save_vector_1d(group, self->reflected(), "reflected", dim_elem,
+			"rate reflected off the element (sum of weight * reflection "
+			"coefficient); not counted in redeposited", "(atoms/s)");
+		group.putAtt("reflected_total", netCDF::ncDouble,
+			self->reflected_total());
+		group.putAtt("reflected_mean_R", netCDF::ncDouble,
+			self->mean_reflection());
+		group.putAtt("reflected_carried", netCDF::ncDouble,
+			self->reflected_carried());
+		group.putAtt("reflected_mean_energy", netCDF::ncDouble,
+			self->reflected_mean_energy());
+		group.putAtt("reflected_mean_angle", netCDF::ncDouble,
+			self->reflected_mean_angle());
+		if (fates != nullptr)
+			group.putAtt("fates_reflected", netCDF::ncInt64, fates->reflected);
 	}
 
 	/**

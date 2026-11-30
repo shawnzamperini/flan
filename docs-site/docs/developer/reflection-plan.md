@@ -1,7 +1,7 @@
 # Wall Reflection Plan
 
 Status: decisions accepted (2026-11-30), decision 3 revised and notes
-A to C added on review of the code. R0 and R1 done (2026-11-30); R2 next. Branch
+A to C added on review of the code. R0, R1 and R2 done (2026-11-30); R3 next. Branch
 `reflection`. The "Later" item of the
 [Sheath and Self-Sputtering Plan](sheath-plan.md).
 
@@ -329,6 +329,50 @@ over much of the range that W ions hit at); `sput_reflect_max` = 1000.
   output is bit-identical to now (an existing case's output file,
   compared before and after).
 - Regression: the existing self-sputtering and drift cases still pass.
+
+### R2 results (2026-11-30)
+
+- **Done as planned**, with these details:
+    - `SelfSource` has self-sputtering on unless `sput_reflect` is on
+      without `sput_self`. A `SelfSource` built only for self-sputtering
+      (as the existing tests and the GPU tests do) needn't set
+      `sput_self`.
+    - `rebirth` decides prompt with a shared `is_prompt`, the same test
+      the deposition tallies use. The deposition adders didn't have to
+      return the flag.
+    - `SelfSource` gets the deposition tallies through
+      `Deposition::set_self`. With reflection on, `view()` stops the run
+      if they aren't set.
+    - With reflection on, `flan.cpp` and `SelfSource::to_device` stop
+      the run if `use_gpu` is on, until R3.
+    - Reflection's output (`reflected`, the `reflected_*` attributes,
+      `fates_reflected`) is written only with reflection on, so a run
+      without it has the same file as before plus the two input options.
+- **Tests.** Four new ones in `test_sputtering_cpu`:
+    - `ReflectRebirth`: the split, within 4σ over 6000 landings, and
+      every tally, including `redeposited` and `prompt` taken back off.
+      Each reflected atom's energy and direction matches one of the
+      table's two stored atoms.
+    - `ReflectOnly`: with `sput_self` off, every landing reflects and the
+      generation doesn't change. `sput_reflect_max` sets reflect_limit.
+    - `ReflectBoundary`: the slot after `check_bounds_cpu`, and the fate
+      count.
+    - `ReflectChecks`: a table without reflection, and no deposition
+      tallies.
+  
+  `ctest` passes in `build_cpu` and `build_gpu`, except `MPITest`, which
+  needs `srun`.
+- **Bit-identical with reflection off.** I built the R1 commit (30d8dec)
+  and this one and ran `reg_self_sputter` y125 and w_te50 with each, at
+  one thread with a fixed seed. The case now takes `FLAN_SEED`; by
+  default the seed comes from the clock. Every output variable and
+  result attribute is the same bit for bit. The only differences are the
+  two new input options and the table paths.
+- **Regression.** These all pass:
+    - `reg_self_sputter` (y05, y125, w_te20, w_te50) through
+      `check_self_sputter.py`.
+    - Its `_gpu` variants, since the kernel's call changed.
+    - `reg_drifts`, all six variants, 24 of 24 checks.
 
 **R3. GPU.**
 

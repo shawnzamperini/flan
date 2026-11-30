@@ -88,6 +88,7 @@ namespace Options
 		set_sput_bohm_floor(m_sput_bohm_floor);
 		set_sheath_model(m_sheath_model);
 		set_sput_self(m_sput_self);
+		set_sput_reflect(m_sput_reflect);
 		set_sput_impact_opt(m_sput_impact_opt);
 	}
 
@@ -2725,6 +2726,62 @@ namespace Options
 	}
 
 	/**
+	* Sets the sput_reflect option.
+	*
+	* Whether impurities that land on a wall element are reflected. A
+	* landing of weight w stands for w R_N reflected atoms, R_N from the
+	* reflection in sput_self_table_file (rustbca_yields.py --reflection),
+	* and w Y self-sputtered ones if sput_self is on. The particle carries
+	* on with weight w (R_N + Y), as a reflected atom with probability
+	* R_N / (R_N + Y) and as a sputtered one otherwise (see
+	* Sputtering::SelfSource::rebirth). Needs imp_source_opt = "sputter",
+	* not sput_self; sput_self_min_weight and sput_self_max_gen apply to
+	* it too.
+	*
+	* Valid values are "off" and "on"; anything else stops the run
+	* (check_input). Also sets the control integer returned by
+	* sput_reflect_int() to 0 for "off", 1 for "on".
+	*
+	* @param sput_reflect New value of the sput_reflect option.
+	*/
+	void Options::set_sput_reflect(std::string sput_reflect)
+	{
+		if (check_input<std::string>("sput_reflect", sput_reflect,
+			{"off", "on"}))
+		{
+			m_sput_reflect = sput_reflect;
+		}
+
+		if (sput_reflect == "off") m_sput_reflect_int = 0;
+		else if (sput_reflect == "on") m_sput_reflect_int = 1;
+	}
+
+	/**
+	* Sets the sput_reflect_max option.
+	*
+	* The most times a particle can be reflected. A particle reaching it
+	* stops the run: each reflection keeps only part of the energy, and
+	* roulette ends particles of little weight, so long chains of
+	* reflections mean something is wrong (e.g. R_N + Y near 1 or above
+	* for every landing).
+	*
+	* Valid values are 1 and above. An invalid value prints an error and
+	* leaves the option unchanged.
+	*
+	* @param sput_reflect_max New value of the sput_reflect_max option.
+	*/
+	void Options::set_sput_reflect_max(int sput_reflect_max)
+	{
+		if (sput_reflect_max >= 1) m_sput_reflect_max = sput_reflect_max;
+		else
+		{
+			std::cerr << "Error! sput_reflect_max must be 1 or above, not "
+				<< sput_reflect_max << ". Leaving it at "
+				<< m_sput_reflect_max << ".\n";
+		}
+	}
+
+	/**
 	* @name Self-sputtering option getters
 	* See the setters for what each option means.
 	*/
@@ -2743,6 +2800,8 @@ namespace Options
 	double Options::sput_self_min_weight() const
 		{return m_sput_self_min_weight;}
 	int Options::sput_self_max_gen() const {return m_sput_self_max_gen;}
+	const std::string& Options::sput_reflect() const {return m_sput_reflect;}
+	int Options::sput_reflect_max() const {return m_sput_reflect_max;}
 	///@}
 
 	/**
@@ -3910,6 +3969,15 @@ namespace Options
 	*/
 	int Options::sput_self_int() const
 		{return get_control_int("sput_self", m_sput_self_int);}
+
+	/**
+	* Returns the control integer for sput_reflect: 0 for "off", 1 for
+	* "on".
+	*
+	* @return Control integer of the sput_reflect option.
+	*/
+	int Options::sput_reflect_int() const
+		{return get_control_int("sput_reflect", m_sput_reflect_int);}
 
 	/**
 	* Returns the control integer for sput_impact_opt: 0 for "formula", 1

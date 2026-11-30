@@ -524,8 +524,14 @@ namespace Sputtering
 		double m_phi_sign {1.0};		///< Background's toroidal handedness
 		double m_min_weight {};			///< Roulette below this (atoms/s)
 		int m_max_gen {};				///< Generation that stops the run
+		bool m_self_on {true};			///< Self-sputtering on (else Y = 0)
+		bool m_reflect_on {};			///< Reflection on
+		int m_max_reflect {};			///< Reflections that stop the run
+		Deposition* m_deposition {nullptr};	///< Tallies reflection takes
+											///< back off (set_deposition)
 
 		std::vector<double> m_self {};	///< Self-sputtered rate per element
+		std::vector<double> m_reflected {};	///< Reflected rate per element
 		std::vector<double> m_gen_weight {};	///< Weight carried on into
 												///< each generation
 		std::vector<double> m_gen_landed {};	///< Weight landing on
@@ -545,7 +551,10 @@ namespace Sputtering
 
 		Rebirth rebirth(std::size_t e, int frame,
 			const std::array<double, 3>& pos, const Impact& impact, int q,
-			double weight, int generation, pcg32& rng);
+			double weight, int generation, pcg32& rng, int reflections = 0,
+			double pt = 0.0, double prompt_by = -1.0);
+
+		void set_deposition(Deposition* deposition);
 
 		void reduce(int root);
 
@@ -570,6 +579,15 @@ namespace Sputtering
 		double chain_multiplication() const;
 		long long num_below_threshold() const;
 		long long num_above_table() const;
+		bool self_on() const;
+		bool reflect_on() const;
+		int max_reflect() const;
+		const std::vector<double>& reflected() const;
+		double reflected_total() const;
+		double mean_reflection() const;
+		double reflected_carried() const;
+		double reflected_mean_energy() const;
+		double reflected_mean_angle() const;
 
 		void print_summary(std::ostream& os, double source_rate) const;
 	};

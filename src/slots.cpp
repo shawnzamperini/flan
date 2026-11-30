@@ -63,6 +63,7 @@ namespace Slots
 		m_weight.resize(N);
 		m_prompt_by.resize(N, -1.0);
 		m_generation.resize(N, 0);
+		m_reflections.resize(N, 0);
 		m_q.resize(N);
 		m_state.resize(N);
 	}
@@ -246,6 +247,15 @@ namespace Slots
 		{return m_generation;}
 
 	/**
+	* How many times each particle has been reflected off the wall: 0 when
+	* it's born, and one more each time it
+	* lands and carries on as a reflected atom (Sputtering::SelfSource),
+	* which doesn't change its generation. Host only for now.
+	*/
+	const std::vector<int>& Slots::reflections() const noexcept
+		{return m_reflections;}
+
+	/**
 	* Returns the charge state of each particle.
 	*
 	* @return Vector of length N() with one entry per slot.
@@ -420,6 +430,7 @@ namespace Slots
 	void Slots::set_weight(int i, double val) {m_weight[i] = val;}
 	void Slots::set_prompt_by(int i, double val) {m_prompt_by[i] = val;}
 	void Slots::set_generation(int i, int val) {m_generation[i] = val;}
+	void Slots::set_reflections(int i, int val) {m_reflections[i] = val;}
 
 	/**
 	* Sets the q value of a single slot.
@@ -1079,6 +1090,7 @@ namespace Slots
 					slots.set_weight(i, p.weight);
 					slots.set_prompt_by(i, -1.0);
 					slots.set_generation(i, 0);
+					slots.set_reflections(i, 0);
 					slots.set_state(i, 0);
 				}
 			}  // i loop

@@ -113,7 +113,8 @@ namespace Boundary
 				const Sputtering::Rebirth r {Sputtering::rebirth(self,
 					static_cast<std::size_t>(e), slots_d.tidx[i], hit, v,
 					slots_d.mass, slots_d.q[i], slots_d.weight[i],
-					slots_d.generation[i], rngs_d[i], DeviceAdd {})};
+					slots_d.generation[i], 0, slots_d.pt[i],
+					slots_d.prompt_by[i], rngs_d[i], DeviceAdd {})};
 				if (r.avalanche) atomicExch(avalanche, 1);
 				if (!r.alive) return false;
 
@@ -281,6 +282,7 @@ namespace Boundary
 		fates.runaway += static_cast<long long>(n[fate_runaway]);
 		fates.self_sputtered += static_cast<long long>(
 			n[fate_self_sputtered]);
+		fates.reflected += static_cast<long long>(n[fate_reflected]);
 	}
 
 }  // namespace Boundary

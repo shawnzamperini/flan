@@ -2319,6 +2319,281 @@ TEST_F(SputteringTable, SelfRoulette)
 }
 
 // The self-sputtering table has to be the impurity on the D+ table's wall
+namespace
+{
+	// A W on W table with a constant yield y and reflection coefficient r
+	// from 1 eV, every point storing the same two reflected atoms: half
+	// the impact energy at cos 0.6 from the normal, azimuth 0 (forward),
+	// and a quarter of it at cos 0.8, azimuth 90
+	Table reflect_table(const double y, const double r)
+	{
+		Table t {self_table(y)};
+		t.reflection = true;
+		const std::size_t points {t.energy.size() * t.angle.size()};
+		t.refl.assign(points, r);
+		t.num.assign(points, 2);
+		t.atoms.assign(points * t.n_r * 3, 0.0f);
+		for (std::size_t p {}; p < points; ++p)
+		{
+			float* a {&t.atoms[p * t.n_r * 3]};
+			a[0] = 0.5f;
+			a[1] = 0.6f;
+			a[2] = 0.0f;
+			a[3] = 0.25f;
+			a[4] = 0.8f;
+			a[5] = 90.0f;
+		}
+		return t;
+	}
+
+	// The element at (i = 2, k = 5) on the slab's y min wall
+	std::size_t slab_element(const Sputtering::Surface& surface)
+	{
+		for (std::size_t k {}; k < surface.size(); ++k)
+		{
+			const auto& el {surface.elements()[k]};
+			if (el.i == 2 && el.k == 5) return k;
+		}
+		return surface.size();
+	}
+}
+
+// With reflection and self-sputtering on, a landing of weight w carries
+// on with w (R + Y), as a reflected atom R / (R + Y) of the time. The
+// tallies get their expected values: w R reflected (and taken back off
+// the redeposited rate), w Y self-sputtered. A reflected atom is one of
+// the table's, its energy that atom's share of the impact energy, its
+// direction from that atom's angle and azimuth about the wall's normal
+// (+y), measured from the impact velocity's part along the wall (+x).
+TEST_F(SputteringTable, ReflectRebirth)
+{
+	write(constant_table(0.02));
+	write(reflect_table(0.5, 0.25), m_self_path);
+	auto opts {self_options()};
+	opts.set_sput_reflect("on");
+	const auto bkg {Background::read_bkg(opts)};
+	const Sputtering::Surface surface(bkg);
+	const Sputtering::Source source(surface, bkg,
+		Sputtering::YieldTable {m_path}, opts);
+	Sputtering::Deposition dep(surface, 74);
+	Sputtering::SelfSource self(source, Sputtering::YieldTable {m_self_path},
+		opts, true);
+	dep.set_self(&self);
+	EXPECT_TRUE(self.self_on());
+	EXPECT_TRUE(self.reflect_on());
+	const double w0 {source.source_rate() / 100.0};
+
+	const double side {0.05 / 8.0};
+	const std::array<double, 3> pos {2.3 * side, -0.0251, -0.025
+		+ 5.6 * side};
+	const std::size_t e {slab_element(surface)};
+	ASSERT_LT(e, surface.size());
+
+	// 60 degrees from the normal, moving along +x
+	const double mass {183.84 * Constants::amu_to_kg};
+	const double v {2e4};
+	const Sputtering::Impact impact {{v * std::sqrt(0.75), -0.5 * v, 0.0},
+		mass};
+	const double energy {0.5 * mass * v * v / Constants::ev_to_j};
+
+	pcg32 rng(7, 3);
+	constexpr int n {6000};
+	int reflected {};
+	double carried_refl {};
+	double energy_sum {};
+	for (int k {}; k < n; ++k)
+	{
+		const auto r {self.rebirth(e, 0, pos, impact, 2, w0, 0, rng, 0)};
+		ASSERT_TRUE(r.alive);
+		EXPECT_FALSE(r.avalanche);
+		EXPECT_FALSE(r.reflect_limit);
+		EXPECT_DOUBLE_EQ(r.weight, 0.75 * w0);
+		if (!r.reflected) continue;
+		++reflected;
+		carried_refl += r.weight;
+
+		// One of the two stored atoms, by its energy
+		const double speed2 {r.vX * r.vX + r.vY * r.vY + r.vZ * r.vZ};
+		const double e_atom {0.5 * mass * speed2 / Constants::ev_to_j};
+		energy_sum += r.weight * e_atom;
+		const double speed {std::sqrt(speed2)};
+		const double d[3] {r.vX / speed, r.vY / speed, r.vZ / speed};
+		if (std::abs(e_atom / energy - 0.5) < 1e-9)
+		{
+			EXPECT_NEAR(d[1], 0.6f, 1e-7);
+			EXPECT_NEAR(d[0], std::sqrt(1.0 - 0.6f * 0.6f), 1e-7);
+			EXPECT_NEAR(d[2], 0.0, 1e-12);
+		}
+		else
+		{
+			EXPECT_NEAR(e_atom / energy, 0.25, 1e-9);
+			EXPECT_NEAR(d[1], 0.8f, 1e-7);
+			EXPECT_NEAR(d[0], 0.0, 1e-7);
+			EXPECT_NEAR(std::abs(d[2]), std::sqrt(1.0 - 0.8f * 0.8f), 1e-7);
+		}
+	}
+
+	// A third reflected, within 4 sigma
+	const double sigma {std::sqrt(n * (1.0 / 3.0) * (2.0 / 3.0))};
+	EXPECT_NEAR(reflected, n / 3.0, 4.0 * sigma);
+
+	EXPECT_NEAR(self.reflected()[e], n * 0.25 * w0, 1e-9 * n * w0);
+	EXPECT_NEAR(self.reflected_total(), n * 0.25 * w0, 1e-9 * n * w0);
+	EXPECT_NEAR(self.mean_reflection(), 0.25, 1e-12);
+	EXPECT_NEAR(self.self_total(), n * 0.5 * w0, 1e-9 * n * w0);
+	EXPECT_NEAR(dep.redeposited()[e], -n * 0.25 * w0, 1e-9 * n * w0);
+	EXPECT_EQ(dep.prompt()[e], 0.0);
+	EXPECT_NEAR(self.reflected_carried(), carried_refl, 1e-9 * n * w0);
+	EXPECT_NEAR(self.reflected_mean_energy(), energy_sum / carried_refl,
+		1e-9 * energy);
+	EXPECT_NEAR(self.generation_weight()[1], (n - reflected) * 0.75 * w0,
+		1e-9 * n * w0);
+	EXPECT_NEAR(self.generation_landed()[0], n * w0, 1e-9 * n * w0);
+
+	// A prompt return has the reflected part taken off the prompt rate
+	// too; a later one doesn't
+	self.rebirth(e, 0, pos, impact, 2, w0, 0, rng, 0, 1e-6, 2e-6);
+	EXPECT_NEAR(dep.prompt()[e], -0.25 * w0, 1e-12 * w0);
+	self.rebirth(e, 0, pos, impact, 2, w0, 0, rng, 0, 3e-6, 2e-6);
+	EXPECT_NEAR(dep.prompt()[e], -0.25 * w0, 1e-12 * w0);
+}
+
+// With reflection on and self-sputtering off, Y is 0: every particle
+// that carries on is reflected, with weight w R, and its generation stays
+// the same. Past sput_reflect_max it ends with reflect_limit set.
+TEST_F(SputteringTable, ReflectOnly)
+{
+	write(constant_table(0.02));
+	write(reflect_table(0.5, 0.25), m_self_path);
+	auto opts {self_options()};
+	opts.set_sput_self("off");
+	opts.set_sput_reflect("on");
+	opts.set_sput_reflect_max(3);
+	const auto bkg {Background::read_bkg(opts)};
+	const Sputtering::Surface surface(bkg);
+	const Sputtering::Source source(surface, bkg,
+		Sputtering::YieldTable {m_path}, opts);
+	Sputtering::Deposition dep(surface, 74);
+	Sputtering::SelfSource self(source, Sputtering::YieldTable {m_self_path},
+		opts, true);
+	dep.set_self(&self);
+	EXPECT_FALSE(self.self_on());
+	const double w0 {source.source_rate() / 100.0};
+
+	const double side {0.05 / 8.0};
+	const std::array<double, 3> pos {2.3 * side, -0.0251, -0.025
+		+ 5.6 * side};
+	const std::size_t e {slab_element(surface)};
+	const Sputtering::Impact impact {{0.0, -2e4, 0.0},
+		183.84 * Constants::amu_to_kg};
+
+	pcg32 rng(9, 1);
+	for (int k {}; k < 100; ++k)
+	{
+		const auto r {self.rebirth(e, 0, pos, impact, 2, w0, 0, rng, 2)};
+		ASSERT_TRUE(r.alive);
+		EXPECT_TRUE(r.reflected);
+		EXPECT_DOUBLE_EQ(r.weight, 0.25 * w0);
+		// Normal incidence: the direction is still at the atom's angle
+		const double speed {std::sqrt(r.vX * r.vX + r.vY * r.vY
+			+ r.vZ * r.vZ)};
+		EXPECT_TRUE(std::abs(r.vY / speed - 0.6f) < 1e-7
+			|| std::abs(r.vY / speed - 0.8f) < 1e-7);
+	}
+	EXPECT_EQ(self.self_total(), 0.0);
+	EXPECT_EQ(self.num_below_threshold(), 0);
+	EXPECT_EQ(self.generation_weight()[1], 0.0);
+	EXPECT_NEAR(self.reflected_total(), 100 * 0.25 * w0, 1e-9 * w0);
+
+	const auto over {self.rebirth(e, 0, pos, impact, 2, w0, 0, rng, 3)};
+	EXPECT_FALSE(over.alive);
+	EXPECT_TRUE(over.reflect_limit);
+}
+
+// On the boundary, a particle reflected off the wall carries on as a
+// neutral with its generation unchanged and its reflection count up by
+// one, counted in fates.reflected; what it landed with less what was
+// reflected stays redeposited
+TEST_F(SputteringTable, ReflectBoundary)
+{
+	write(constant_table(0.02));
+	write(reflect_table(0.5, 0.25), m_self_path);
+	auto opts {self_options()};
+	opts.set_sput_self("off");
+	opts.set_sput_reflect("on");
+	const auto bkg {Background::read_bkg(opts)};
+	const Sputtering::Surface surface(bkg);
+	const Sputtering::Source source(surface, bkg,
+		Sputtering::YieldTable {m_path}, opts);
+	Sputtering::Deposition dep(surface, 74);
+	Sputtering::SelfSource self(source, Sputtering::YieldTable {m_self_path},
+		opts, false);
+	dep.set_self(&self);
+
+	Slots::Slots slots(1);
+	slots.set_mass(183.84 * Constants::amu_to_kg);
+	slots.set_Z(74);
+	const double side {0.05 / 8.0};
+	slots.set_x(0, 0.5 * side);
+	slots.set_y(0, -0.0251);
+	slots.set_z(0, -0.025 + 0.5 * side);
+	slots.set_vY(0, -1e4);
+	slots.set_q(0, 2);
+	const double w0 {source.source_rate() / 100.0};
+	slots.set_weight(0, w0);
+	slots.set_pt(0, 3e-6);
+	slots.set_t(0, 1e-6);
+	slots.set_generation(0, 4);
+	slots.set_reflections(0, 1);
+	slots.set_state(0, 0);
+
+	std::vector<pcg32> rngs {};
+	for (int k {}; k < omp_get_max_threads(); ++k) rngs.emplace_back(k + 1, 1);
+	Boundary::Fates fates {};
+	Boundary::check_bounds_cpu(slots, bkg, opts, rngs, fates, &dep);
+
+	EXPECT_EQ(slots.state()[0], 0);
+	EXPECT_EQ(slots.q()[0], 0);
+	EXPECT_EQ(slots.generation()[0], 4);
+	EXPECT_EQ(slots.reflections()[0], 2);
+	EXPECT_DOUBLE_EQ(slots.weight()[0], 0.25 * w0);
+	EXPECT_DOUBLE_EQ(slots.pt()[0], 0.0);
+	EXPECT_GT(slots.vY()[0], 0.0);
+	EXPECT_EQ(fates.wall, 1);
+	EXPECT_EQ(fates.reflected, 1);
+	EXPECT_EQ(fates.self_sputtered, 0);
+	EXPECT_NEAR(dep.total(), 0.75 * w0, 1e-12 * w0);
+	EXPECT_NEAR(self.reflected_total(), 0.25 * w0, 1e-12 * w0);
+}
+
+// Reflection needs a table with it, and the deposition tallies to take
+// reflected atoms back off
+TEST_F(SputteringTable, ReflectChecks)
+{
+	write(constant_table(0.02));
+	auto opts {self_options()};
+	opts.set_sput_reflect("on");
+	const auto bkg {Background::read_bkg(opts)};
+	const Sputtering::Surface surface(bkg);
+	const Sputtering::Source source(surface, bkg,
+		Sputtering::YieldTable {m_path}, opts);
+
+	write(self_table(0.5), m_self_path);
+	EXPECT_EXIT(Sputtering::SelfSource(source,
+		Sputtering::YieldTable {m_self_path}, opts, false),
+		testing::ExitedWithCode(EXIT_FAILURE), "--reflection");
+
+	write(reflect_table(0.5, 0.25), m_self_path);
+	Sputtering::SelfSource self(source, Sputtering::YieldTable {m_self_path},
+		opts, false);
+	pcg32 rng(1, 1);
+	const Sputtering::Impact impact {{0.0, -2e4, 0.0},
+		183.84 * Constants::amu_to_kg};
+	EXPECT_EXIT(self.rebirth(0, 0, {0.5 * 0.05 / 8.0, -0.0251, -0.0247},
+		impact, 2, 1.0, 0, rng), testing::ExitedWithCode(EXIT_FAILURE),
+		"set_self");
+}
+
 TEST_F(SputteringTable, SelfChecks)
 {
 	write(constant_table(0.02));
