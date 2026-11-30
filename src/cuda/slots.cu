@@ -388,10 +388,11 @@ namespace Slots
 		slots_d.yidx[i] = p.yidx;
 		slots_d.zidx[i] = p.zidx;
 
-		// Not yet ionized (no prompt window) and not self-sputtered, as
-		// fill_slots_cpu
+		// Not yet ionized (no prompt window), self-sputtered or
+		// reflected, as fill_slots_cpu
 		slots_d.prompt_by[i] = -1.0;
 		slots_d.generation[i] = 0;
+		slots_d.reflections[i] = 0;
 
 		// Mark slot alive
 		slots_d.state[i] = 0;

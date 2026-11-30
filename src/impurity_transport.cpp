@@ -634,6 +634,14 @@ namespace ImpurityTransport
 				Boundary::avalanche_error(opts.sput_self_max_gen(),
 					st.chain_multiplication, st.mean_yield, st.mean_energy);
 			}
+			if (self_d != nullptr
+				&& Sputtering::reflect_limit_on_device(*self_d))
+			{
+				const Sputtering::SelfStats st {
+					Sputtering::self_stats_from_device(*self_d)};
+				Boundary::reflect_limit_error(opts.sput_reflect_max(),
+					st.mean_reflection, st.mean_yield, st.mean_energy);
+			}
 			return;
 		}
 #else
@@ -1473,7 +1481,8 @@ namespace ImpurityTransport
 					gpu_sources[dev] = source->to_device(dev, opts.imp_num());
 				if (deposition != nullptr)
 					gpu_deps[dev] = deposition->to_device(dev);
-				if (self != nullptr) gpu_selfs[dev] = self->to_device(dev);
+				if (self != nullptr)
+					gpu_selfs[dev] = self->to_device(dev, &gpu_deps[dev]);
 				if (sheath != nullptr)
 					gpu_sheaths[dev] = sheath->to_device(dev);
 

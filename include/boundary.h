@@ -43,4 +43,7 @@ namespace Boundary
 
 	[[noreturn]] void avalanche_error(int max_gen,
 		double chain_multiplication, double mean_yield, double mean_energy);
+
+	[[noreturn]] void reflect_limit_error(int max_reflect,
+		double mean_reflection, double mean_yield, double mean_energy);
 }

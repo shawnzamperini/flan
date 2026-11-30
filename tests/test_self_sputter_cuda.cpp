@@ -18,8 +18,13 @@
 * the same random numbers, so the slots must agree to rounding and the
 * tallies, added in a different order, to 1e-12.
 *
-* A last test puts every particle at the generation limit and checks
-* that the GPU raises the avalanche flag, which stops the run, only then.
+* Each is run without reflection and with it (and self-sputtering), when
+* the reflection counts, the reflected tallies and the prompt rate it
+* takes reflected atoms back off are compared too.
+*
+* The last tests put every particle at the generation limit, or the
+* reflection limit, and check that the GPU raises the flag that stops the
+* run only then.
 */
 
 #include <algorithm>
@@ -30,6 +35,7 @@
 #include <omp.h>
 #include <string>
 #include <unistd.h>
+#include <utility>
 #include <vector>
 
 #include "background.h"
@@ -51,6 +57,7 @@ namespace
 {
 	constexpr std::uint64_t seed {31};
 	constexpr int max_gen {6};
+	constexpr int max_reflect {4};
 	constexpr int imp_num {1000};
 
 	const std::string d_on_w {std::string {FLAN_SOURCE_DIR}
@@ -64,7 +71,10 @@ namespace
 			+ name + "_" + std::to_string(getpid()));
 	}
 
-	Options::Options self_options()
+	/// Self-sputtering, and reflection if reflect (with sput_self on too,
+	/// or alone if !self_on)
+	Options::Options self_options(const bool reflect = false,
+		const bool self_on = true)
 	{
 		Options::Options opts {};
 		opts.set_imp_atom_num(74);
@@ -72,6 +82,12 @@ namespace
 		opts.set_imp_num(imp_num);
 		opts.set_sput_self_min_weight(0.5);
 		opts.set_sput_self_max_gen(max_gen);
+		if (reflect)
+		{
+			opts.set_sput_self(self_on ? "on" : "off");
+			opts.set_sput_reflect("on");
+			opts.set_sput_reflect_max(max_reflect);
+		}
 		return opts;
 	}
 
@@ -110,6 +126,9 @@ namespace
 			slots.set_weight(i, w0 * (0.1 + 1.9 * rng.next_double()));
 			slots.set_generation(i, at_limit ? max_gen
 				: static_cast<int>(max_gen * rng.next_double()) % max_gen);
+			slots.set_reflections(i, at_limit ? max_reflect
+				: static_cast<int>(max_reflect * rng.next_double())
+				% max_reflect);
 			// From a fifth to 4 times spread_particles' 1e4 m/s, so some
 			// neutrals land below the W on W threshold and some above
 			const double f {0.2 + 3.8 * rng.next_double()};
@@ -148,19 +167,22 @@ namespace
 		one.set_prompt_by(0, slots.prompt_by()[i]);
 		one.set_weight(0, slots.weight()[i]);
 		one.set_generation(0, slots.generation()[i]);
+		one.set_reflections(0, slots.reflections()[i]);
 		return one;
 	}
 
 	/**
-	* Runs the boundary step with self-sputtering on both and compares
-	* them.
+	* Runs the boundary step with self-sputtering, and reflection if
+	* reflect, on both and compares them.
 	*
-	* @return How many particles carried on as self-sputtered atoms (CPU).
+	* @return How many particles carried on as self-sputtered atoms, and
+	*         as reflected ones (CPU).
 	*/
-	long long self_sputter_matches_cpu(Background::Background& bkg,
-		const bool sheath_on)
+	std::pair<long long, long long> self_sputter_matches_cpu(
+		Background::Background& bkg, const bool sheath_on,
+		const bool reflect)
 	{
-		const Options::Options opts {self_options()};
+		const Options::Options opts {self_options(reflect)};
 		const Sputtering::Surface surface(bkg);
 		const Sputtering::YieldTable table(d_on_w);
 		const Sputtering::YieldTable self_table(w_on_w);
@@ -187,12 +209,13 @@ namespace
 		// GPU
 		Sputtering::Deposition gpu_dep(surface, 74, bkg.get_phi_sign());
 		Sputtering::SelfSource gpu_self(source, self_table, opts, sheath_on);
+		gpu_dep.set_self(&gpu_self);
 		Background::BackgroundDevice bkg_d {bkg.to_device()};
 		Slots::Slots copy {slots};
 		Slots::SlotsDevice slots_d {copy.to_device()};
 		pcg32* rngs_d {init_rngs_cuda(slots_d, seed)};
 		Sputtering::DepositionDevice dep_d {gpu_dep.to_device(0)};
-		Sputtering::SelfDevice self_d {gpu_self.to_device(0)};
+		Sputtering::SelfDevice self_d {gpu_self.to_device(0, &dep_d)};
 		unsigned long long* fates_d {};
 		cudaMalloc(&fates_d, Boundary::num_fate_indices
 			* sizeof(unsigned long long));
@@ -203,6 +226,7 @@ namespace
 			&dep_d, &self_d);
 		EXPECT_EQ(cudaDeviceSynchronize(), cudaSuccess);
 		EXPECT_FALSE(Sputtering::avalanche_on_device(self_d));
+		EXPECT_FALSE(Sputtering::reflect_limit_on_device(self_d));
 		const Slots::Slots gpu {copy.to_host(slots_d)};
 		gpu_dep.add_from_device(dep_d);
 		gpu_self.add_from_device(self_d);
@@ -229,6 +253,7 @@ namespace
 			ok &= gpu.zidx()[i] == c.zidx()[0];
 			ok &= gpu.q()[i] == c.q()[0];
 			ok &= gpu.generation()[i] == c.generation()[0];
+			ok &= gpu.reflections()[i] == c.reflections()[0];
 			ok &= rel(gpu.x()[i], c.x()[0], 1e-6) < 1e-12;
 			ok &= rel(gpu.y()[i], c.y()[0], 1e-6) < 1e-12;
 			ok &= rel(gpu.z()[i], c.z()[0], 1e-6) < 1e-12;
@@ -243,6 +268,8 @@ namespace
 			{
 				ADD_FAILURE() << "slot " << i << ": GPU state "
 					<< gpu.state()[i] << " gen " << gpu.generation()[i]
+					<< " refl " << gpu.reflections()[i] << " (CPU "
+					<< c.reflections()[0] << ")"
 					<< " w " << gpu.weight()[i] << " x (" << gpu.x()[i]
 					<< ", " << gpu.y()[i] << ", " << gpu.z()[i] << ") v ("
 					<< gpu.vX()[i] << ", " << gpu.vY()[i] << ", "
@@ -278,6 +305,21 @@ namespace
 			"generation_landed");
 		same(gpu_dep.redeposited(), cpu_dep.redeposited(), "redeposited");
 		same(gpu_dep.charge(), cpu_dep.charge(), "charge");
+		same(gpu_dep.prompt(), cpu_dep.prompt(), "prompt");
+		same(gpu_self.reflected(), cpu_self.reflected(), "reflected");
+		same(gpu_self.reflection_weight(), cpu_self.reflection_weight(),
+			"reflection_weight");
+		same(gpu_self.reflection_landed(), cpu_self.reflection_landed(),
+			"reflection_landed");
+		EXPECT_LT(rel(gpu_self.reflected_total(), cpu_self.reflected_total(),
+			1e-300), 1e-12);
+		EXPECT_LT(rel(gpu_self.reflected_carried(),
+			cpu_self.reflected_carried(), 1e-300), 1e-12);
+		EXPECT_LT(rel(gpu_self.reflected_mean_energy(),
+			cpu_self.reflected_mean_energy(), 1e-300), 1e-12);
+		EXPECT_LT(rel(gpu_self.reflected_mean_angle(),
+			cpu_self.reflected_mean_angle(), 1e-300), 1e-12);
+		EXPECT_EQ(gpu_fates.reflected, fates.reflected);
 		EXPECT_LT(rel(gpu_self.self_total(), cpu_self.self_total(), 1e-300),
 			1e-12);
 		EXPECT_LT(rel(gpu_self.landed(), cpu_self.landed(), 1e-300), 1e-12);
@@ -298,7 +340,9 @@ namespace
 		EXPECT_GT(cpu_self.landed(), 0.0);
 		EXPECT_GT(cpu_self.roulette_lost(), 0.0);
 		EXPECT_GT(cpu_self.num_below_threshold(), 0);
-		return fates.self_sputtered;
+		if (reflect) EXPECT_GT(cpu_self.reflected_total(), 0.0);
+		else EXPECT_EQ(fates.reflected, 0);
+		return {fates.self_sputtered, fates.reflected};
 	}
 }
 
@@ -309,7 +353,10 @@ TEST(SelfSputterCUDA, MatchesCPUAtHermesTargets)
 	const auto dir {temp_dir("self_hermes")};
 	Background::Background bkg {MultiZone::hermes_background(dir)};
 	std::filesystem::remove_all(dir);
-	EXPECT_GT(self_sputter_matches_cpu(bkg, false), 50);
+	EXPECT_GT(self_sputter_matches_cpu(bkg, false, false).first, 50);
+	const auto [n_self, n_refl] {self_sputter_matches_cpu(bkg, false, true)};
+	EXPECT_GT(n_self, 50);
+	EXPECT_GT(n_refl, 10);
 }
 
 // SOLEDGE3X staircase, absorbed in wall cells, sheath field on
@@ -319,7 +366,10 @@ TEST(SelfSputterCUDA, MatchesCPUInS3XWallCells)
 	const auto dir {temp_dir("self_s3x")};
 	Background::Background bkg {MultiZone::s3x_background(dir)};
 	std::filesystem::remove_all(dir);
-	EXPECT_GT(self_sputter_matches_cpu(bkg, true), 50);
+	EXPECT_GT(self_sputter_matches_cpu(bkg, true, false).first, 50);
+	const auto [n_self, n_refl] {self_sputter_matches_cpu(bkg, true, true)};
+	EXPECT_GT(n_self, 50);
+	EXPECT_GT(n_refl, 10);
 }
 
 // Particles at sput_self_max_gen that would carry on raise the avalanche
@@ -359,6 +409,55 @@ TEST(SelfSputterCUDA, AvalancheFlag)
 		EXPECT_EQ(Sputtering::avalanche_on_device(self_d), at_limit);
 		const auto st {Sputtering::self_stats_from_device(self_d)};
 		EXPECT_GT(st.mean_energy, 0.0);
+		Sputtering::free_self(self_d);
+		Sputtering::free_deposition(dep_d);
+		free_rngs(rngs_d, slots_d.device_id);
+		Slots::free_slots(slots_d);
+		Background::free_bkg(bkg_d);
+	}
+}
+
+// With reflection alone, particles at sput_reflect_max that would be
+// reflected again raise the reflection limit flag; the same particles a
+// reflection lower don't, and neither raises the avalanche flag
+TEST(SelfSputterCUDA, ReflectLimitFlag)
+{
+	if (!std::filesystem::exists(w_on_w)) GTEST_SKIP() << w_on_w;
+	const auto dir {temp_dir("self_reflect_limit")};
+	Background::Background bkg {MultiZone::hermes_background(dir)};
+	std::filesystem::remove_all(dir);
+	const Options::Options opts {self_options(true, false)};
+	const Sputtering::Surface surface(bkg);
+	const Sputtering::Source source(surface, bkg,
+		Sputtering::YieldTable {d_on_w}, opts);
+	const double w0 {source.source_rate() / imp_num};
+
+	for (const bool at_limit : {false, true})
+	{
+		Sputtering::Deposition dep(surface, 74, bkg.get_phi_sign());
+		Sputtering::SelfSource self(source, Sputtering::YieldTable {w_on_w},
+			opts, false);
+		dep.set_self(&self);
+		Slots::Slots slots {landing_particles(bkg, 500, w0, at_limit)};
+		for (int i {}; i < slots.N(); ++i)
+		{
+			slots.set_generation(i, max_gen);
+			if (!at_limit) slots.set_reflections(i, max_reflect - 1);
+		}
+		Background::BackgroundDevice bkg_d {bkg.to_device()};
+		Slots::SlotsDevice slots_d {slots.to_device()};
+		pcg32* rngs_d {init_rngs_cuda(slots_d, seed)};
+		Sputtering::DepositionDevice dep_d {dep.to_device(0)};
+		Sputtering::SelfDevice self_d {self.to_device(0, &dep_d)};
+		Boundary::check_bounds_gpu(slots_d, bkg_d,
+			Boundary::make_params(bkg, opts, bkg_d.chi), rngs_d, nullptr,
+			&dep_d, &self_d);
+		EXPECT_EQ(cudaDeviceSynchronize(), cudaSuccess);
+		EXPECT_EQ(Sputtering::reflect_limit_on_device(self_d), at_limit);
+		EXPECT_FALSE(Sputtering::avalanche_on_device(self_d));
+		const auto st {Sputtering::self_stats_from_device(self_d)};
+		EXPECT_GT(st.mean_reflection, 0.0);
+		EXPECT_EQ(st.mean_yield, 0.0);
 		Sputtering::free_self(self_d);
 		Sputtering::free_deposition(dep_d);
 		free_rngs(rngs_d, slots_d.device_id);

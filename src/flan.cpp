@@ -222,35 +222,52 @@ R"(
 		if (rank == 0) sheath->print_summary(std::cout);
 	}
 
-	// Self-sputtering: impurities landing on the wall sputter more atoms
-	// and carry on as one of them. With the sheath field on, they've been
-	// accelerated through it already; without, the drop is added to their
-	// impact energy.
+	// Self-sputtering and reflection: impurities landing on the wall
+	// sputter more atoms and are reflected, and carry on as one of those.
+	// With the sheath field on, they've been accelerated through it
+	// already; without, the drop is added to their impact energy. Both
+	// use the impurity-on-wall table, so reflection alone (Y = 0) is the
+	// same object.
 	std::optional<Sputtering::SelfSource> self {};
-	if (opts.sput_self_int() == 1)
+	const bool self_on {opts.sput_self_int() == 1};
+	const bool reflect_on {opts.sput_reflect_int() == 1};
+	if (self_on || reflect_on)
 	{
+		const std::string which {self_on ? "sput_self" : "sput_reflect"};
 		if (!source)
 		{
-			Errors::fatal_error("sput_self = \"on\" needs the sputtered "
+			Errors::fatal_error(which + " = \"on\" needs the sputtered "
 				"source (imp_source_opt = \"sputter\").");
 		}
 		if (opts.sput_self_table_file() == "undefined")
 		{
-			Errors::fatal_error("sput_self = \"on\" needs a "
-				"self-sputtering yield table, set with "
-				"sput_self_table_file.");
+			Errors::fatal_error(which + " = \"on\" needs the impurity on "
+				"the wall's table, set with sput_self_table_file.");
 		}
 		const Sputtering::YieldTable self_table(opts.sput_self_table_file());
 		self.emplace(*source, self_table, opts, sheath.has_value());
 		deposition->set_self(&*self);
 		if (rank == 0)
 		{
-			std::cout << "Self-sputtering on, yields from "
-				<< opts.sput_self_table_file() << " (" << self_table
-				.energy_min() << " to " << self_table.energy_max()
-				<< " eV). Roulette below " << self->min_weight()
+			if (self_on)
+			{
+				std::cout << "Self-sputtering on, yields from "
+					<< opts.sput_self_table_file() << " (" << self_table
+					.energy_min() << " to " << self_table.energy_max()
+					<< " eV).";
+			}
+			if (reflect_on)
+			{
+				std::cout << (self_on ? " " : "") << "Reflection on, from "
+					<< opts.sput_self_table_file() << " (" << self_table
+					.n_reflected() << " reflected atoms per point at most).";
+			}
+			std::cout << " Roulette below " << self->min_weight()
 				<< " atoms/s; the run stops at generation "
-				<< opts.sput_self_max_gen() << ".\n";
+				<< opts.sput_self_max_gen();
+			if (reflect_on)
+				std::cout << " or " << opts.sput_reflect_max() << " reflections";
+			std::cout << ".\n";
 		}
 	}
 

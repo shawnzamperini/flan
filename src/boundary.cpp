@@ -51,6 +51,7 @@ namespace Boundary
 		time_end += other.time_end;
 		runaway += other.runaway;
 		self_sputtered += other.self_sputtered;
+		reflected += other.reflected;
 		max_time += other.max_time;
 		return *this;
 	}
@@ -66,10 +67,11 @@ namespace Boundary
 	*/
 	Fates print_fates(const Fates& fates)
 	{
-		std::array<long long, 9> local {fates.crossings, fates.absorbed,
+		std::array<long long, 10> local {fates.crossings, fates.absorbed,
 			fates.wall, fates.chi, fates.core, fates.time_end,
-			fates.runaway, fates.max_time, fates.self_sputtered};
-		std::array<long long, 9> total {};
+			fates.runaway, fates.max_time, fates.self_sputtered,
+			fates.reflected};
+		std::array<long long, 10> total {};
 		MPI_Reduce(local.data(), total.data(),
 			static_cast<int>(local.size()), MPI_LONG_LONG, MPI_SUM, 0,
 			MPI_COMM_WORLD);
@@ -96,6 +98,11 @@ namespace Boundary
 			std::cout << "  " << total[8] << " of those absorbed at a wall "
 				"carried on as self-sputtered atoms\n";
 		}
+		if (total[9])
+		{
+			std::cout << "  " << total[9] << " of those absorbed at a wall "
+				"carried on as reflected atoms\n";
+		}
 
 		Fates sum {};
 		sum.crossings = total[0];
@@ -107,6 +114,7 @@ namespace Boundary
 		sum.runaway = total[6];
 		sum.max_time = total[7];
 		sum.self_sputtered = total[8];
+		sum.reflected = total[9];
 		return sum;
 	}
 
@@ -209,8 +217,10 @@ namespace Boundary
 		Sputtering::SelfSource* self {deposition != nullptr
 			? deposition->self() : nullptr};
 
-		// Set if a particle reached sput_self_max_gen (an avalanche)
+		// Set if a particle reached sput_self_max_gen (an avalanche) or
+		// sput_reflect_max
 		bool avalanche {false};
+		bool reflect_limit {false};
 
 		#pragma omp parallel
 		{
@@ -252,10 +262,10 @@ namespace Boundary
 			// across z faces, which its velocity is turned by at the end
 			double turn {};
 
-			// Self-sputtering off element e, which the particle just landed
-			// on at (pos[0], pos[1], z_wall). If it carries on as an atom it
-			// sputtered, the slot gets that atom (its time goes on) and
-			// true is returned.
+			// Self-sputtering or reflection off element e, which the
+			// particle just landed on at (pos[0], pos[1], z_wall). If it
+			// carries on as an atom it sputtered or a reflected one, the
+			// slot gets that atom (its time goes on) and true is returned.
 			auto self_sputter = [&](const long e,
 				const Sputtering::Impact& impact, const double z_wall)
 			{
@@ -263,11 +273,18 @@ namespace Boundary
 				const Sputtering::Rebirth r {self->rebirth(
 					static_cast<std::size_t>(e), slots.tidx()[i],
 					{pos[0], pos[1], z_wall}, impact, slots.q()[i],
-					slots.weight()[i], slots.generation()[i], rng)};
+					slots.weight()[i], slots.generation()[i], rng,
+					slots.reflections()[i], slots.pt()[i],
+					slots.prompt_by()[i])};
 				if (r.avalanche)
 				{
 					#pragma omp atomic write
 					avalanche = true;
+				}
+				if (r.reflect_limit)
+				{
+					#pragma omp atomic write
+					reflect_limit = true;
 				}
 				if (!r.alive) return false;
 
@@ -287,10 +304,20 @@ namespace Boundary
 				slots.set_vz(i, 0.0);
 				slots.set_q(i, 0);
 				slots.set_weight(i, r.weight);
-				slots.set_pt(i, 0.0);	// time since its own sputtering
+				slots.set_pt(i, 0.0);	// time since it left the wall
 				slots.set_prompt_by(i, -1.0);
-				slots.set_generation(i, slots.generation()[i] + 1);
-				++local.self_sputtered;
+				if (r.reflected)
+				{
+					slots.set_reflections(i, slots.reflections()[i] + 1);
+					++local.reflected;
+				}
+				else
+				{
+					// A new atom: one generation on, not yet reflected
+					slots.set_generation(i, slots.generation()[i] + 1);
+					slots.set_reflections(i, 0);
+					++local.self_sputtered;
+				}
 				return true;
 			};
 
@@ -385,7 +412,44 @@ namespace Boundary
 				self->chain_multiplication(), self->mean_yield(),
 				self->mean_energy());
 		}
+
+		// A particle reflected sput_reflect_max times: each reflection
+		// keeps only part of the energy and roulette ends light particles,
+		// so a chain this long means something's wrong
+		if (reflect_limit)
+		{
+			reflect_limit_error(opts.sput_reflect_max(),
+				self->mean_reflection(), self->mean_yield(),
+				self->mean_energy());
+		}
 	}  // check_bounds_cpu
+
+	/**
+	* Stops the run after a particle was reflected sput_reflect_max
+	* times. Reflected atoms keep only part of their energy each time and
+	* roulette ends light ones, so chains this long mean something's
+	* wrong (a table or a setting). Called by check_bounds_cpu and, for the
+	* GPU, check_bounds_wrapper.
+	*
+	* @param max_reflect sput_reflect_max.
+	* @param mean_reflection Mean reflection coefficient of the landings so
+	*        far (SelfSource::mean_reflection).
+	* @param mean_yield Mean self-sputtering yield of the landings so far.
+	* @param mean_energy Their mean impact energy (eV).
+	*/
+	[[noreturn]] void reflect_limit_error(const int max_reflect,
+		const double mean_reflection, const double mean_yield,
+		const double mean_energy)
+	{
+		std::ostringstream msg;
+		msg << "A particle was reflected " << max_reflect << " times "
+			"(sput_reflect_max). Reflected atoms lose energy each time and "
+			"roulette ends light ones, so chains this long shouldn't "
+			"happen. Mean reflection coefficient of the landings so far: "
+			<< mean_reflection << ", mean yield " << mean_yield << " at a "
+			"mean impact energy of " << mean_energy << " eV.";
+		Errors::fatal_error(msg.str());
+	}
 
 	/**
 	* Stops the run after a chain of self-sputtering went on for

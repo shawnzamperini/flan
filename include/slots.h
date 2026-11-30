@@ -40,6 +40,8 @@ namespace Slots
 	*     (-1 until then; host only)
 	*   generation: How many times the particle has been self-sputtered
 	*     (0 for an atom from the source; host only)
+	*   reflections: How many times the particle has been reflected off
+	*     the wall
 	*   q: Current charge of the particle
 	*   Z: Atomic number
 	*   mass: The mass of the particle (kg)
@@ -73,6 +75,7 @@ namespace Slots
         std::vector<double> m_weight;
         std::vector<double> m_prompt_by;  // host only, see prompt_by()
         std::vector<int> m_generation;  // host only, see generation()
+        std::vector<int> m_reflections;  // see reflections()
         std::vector<int> m_q;
         std::vector<int> m_state;
 
@@ -105,6 +108,7 @@ namespace Slots
         const std::vector<double>& weight() const noexcept;
         const std::vector<double>& prompt_by() const noexcept;
         const std::vector<int>& generation() const noexcept;
+        const std::vector<int>& reflections() const noexcept;
         const std::vector<int>& q() const noexcept;
         const std::vector<int>& state() const noexcept;
 
@@ -133,6 +137,7 @@ namespace Slots
         void set_weight(int i, double val);
         void set_prompt_by(int i, double val);
         void set_generation(int i, int val);
+        void set_reflections(int i, int val);
         void set_q(int i, int val);
         void set_state(int i, int val);
 

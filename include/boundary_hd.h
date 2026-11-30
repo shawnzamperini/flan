@@ -45,6 +45,8 @@ namespace Boundary
 		long long runaway {};	///< Absorbed after too many crossings
 		long long self_sputtered {};	///< Landed on the wall and carried
 										///< on as a self-sputtered atom
+		long long reflected {};	///< Landed on the wall and carried on as
+								///< a reflected atom
 		long long max_time {};	///< Followed longer than imp_max_time (set
 								///< by follow_impurities, not here)
 
@@ -59,8 +61,8 @@ namespace Boundary
 	* What can happen to a particle at the boundaries in one step, as
 	* indices into FateTally::n and the GPU's counters (the fields of
 	* Fates, without max_time, which is counted while stepping).
-	* self_sputtered is counted here only by the GPU; the CPU counts it in
-	* check_bounds_cpu.
+	* self_sputtered and reflected are counted here only by the GPU; the
+	* CPU counts them in check_bounds_cpu.
 	*/
 	enum FateIndex : int
 	{
@@ -72,6 +74,7 @@ namespace Boundary
 		fate_time_end,		///< Reached the end of the background time
 		fate_runaway,		///< Absorbed after too many crossings
 		fate_self_sputtered,	///< Carried on as a self-sputtered atom
+		fate_reflected,		///< Carried on as a reflected atom
 		num_fate_indices
 	};
 

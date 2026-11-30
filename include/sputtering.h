@@ -19,6 +19,12 @@
 #include "background.h"
 #include "options.h"
 
+// Only YieldTable::read_reflection takes a file
+namespace Hdf5
+{
+	class File;
+}
+
 // sheath.h includes this file, so only what Source needs is declared
 namespace Sheath
 {
@@ -52,6 +58,18 @@ namespace Sputtering
 		double m_target_mass_amu {};	///< Target mass (amu)
 		double m_target_Es {};			///< Target surface binding energy (eV)
 
+		/// Reflection of the projectile, if the table has it (made with
+		/// rustbca_yields.py --reflection): R_N per point, and up to
+		/// m_n_reflected reflected atoms per point (E_r / E, cos of the
+		/// angle from the normal, azimuth in degrees)
+		bool m_has_reflection {};
+		std::vector<double> m_reflection {};
+		int m_n_reflected {};
+		std::vector<int> m_num_reflected {};
+		std::vector<float> m_reflected {};
+
+		void read_reflection(const Hdf5::File& file, std::size_t n_energy);
+
 	public:
 
 		YieldTable() = default;
@@ -59,6 +77,11 @@ namespace Sputtering
 		explicit YieldTable(const std::string& path);
 
 		double get_yield(double energy, double angle) const;
+
+		double get_reflection(double energy, double angle) const;
+
+		ReflectedAtom sample_reflected(double energy, double angle,
+			double u_point, double u_atom) const;
 
 		YieldView view() const;
 
@@ -70,6 +93,8 @@ namespace Sputtering
 		double target_Z() const;
 		double target_mass_amu() const;
 		double target_Es() const;
+		bool has_reflection() const;
+		int n_reflected() const;
 	};
 
 	/**
@@ -456,6 +481,7 @@ namespace Sputtering
 	void free_self(SelfDevice& self_d);
 
 	bool avalanche_on_device(const SelfDevice& self_d);
+	bool reflect_limit_on_device(const SelfDevice& self_d);
 
 	/// What the avalanche message reports of a GPU's chains
 	struct SelfStats
@@ -463,6 +489,7 @@ namespace Sputtering
 		double chain_multiplication {};
 		double mean_yield {};
 		double mean_energy {};		///< eV
+		double mean_reflection {};
 	};
 
 	SelfStats self_stats_from_device(const SelfDevice& self_d);
@@ -499,13 +526,23 @@ namespace Sputtering
 		double m_phi_sign {1.0};		///< Background's toroidal handedness
 		double m_min_weight {};			///< Roulette below this (atoms/s)
 		int m_max_gen {};				///< Generation that stops the run
+		bool m_self_on {true};			///< Self-sputtering on (else Y = 0)
+		bool m_reflect_on {};			///< Reflection on
+		int m_max_reflect {};			///< Reflections that stop the run
+		Deposition* m_deposition {nullptr};	///< Tallies reflection takes
+											///< back off (set_deposition)
 
 		std::vector<double> m_self {};	///< Self-sputtered rate per element
+		std::vector<double> m_reflected {};	///< Reflected rate per element
 		std::vector<double> m_gen_weight {};	///< Weight carried on into
 												///< each generation
 		std::vector<double> m_gen_landed {};	///< Weight landing on
 												///< elements from each
 												///< generation
+		std::vector<double> m_refl_weight {};	///< Weight carried on as
+												///< atoms reflected k times
+		std::vector<double> m_refl_landed {};	///< Weight landing from
+												///< atoms reflected k times
 		/// The rates, sums and counts (SelfScalar), in one array so the
 		/// routine shared with the GPU (rebirth in sputtering_hd.h) adds
 		/// to them the same way
@@ -520,13 +557,17 @@ namespace Sputtering
 
 		Rebirth rebirth(std::size_t e, int frame,
 			const std::array<double, 3>& pos, const Impact& impact, int q,
-			double weight, int generation, pcg32& rng);
+			double weight, int generation, pcg32& rng, int reflections = 0,
+			double pt = 0.0, double prompt_by = -1.0);
+
+		void set_deposition(Deposition* deposition);
 
 		void reduce(int root);
 
 		SelfView view();
 
-		SelfDevice to_device(int device_id);
+		SelfDevice to_device(int device_id,
+			const DepositionDevice* dep_d = nullptr);
 
 		void add_from_device(const SelfDevice& self_d);
 
@@ -545,6 +586,17 @@ namespace Sputtering
 		double chain_multiplication() const;
 		long long num_below_threshold() const;
 		long long num_above_table() const;
+		bool self_on() const;
+		bool reflect_on() const;
+		int max_reflect() const;
+		const std::vector<double>& reflected() const;
+		const std::vector<double>& reflection_weight() const;
+		const std::vector<double>& reflection_landed() const;
+		double reflected_total() const;
+		double mean_reflection() const;
+		double reflected_carried() const;
+		double reflected_mean_energy() const;
+		double reflected_mean_angle() const;
 
 		void print_summary(std::ostream& os, double source_rate) const;
 	};

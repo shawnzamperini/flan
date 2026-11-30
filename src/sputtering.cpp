@@ -271,7 +271,8 @@ namespace Sputtering
 	* the yield has the wrong shape, there are fewer than two energies or
 	* angles, the energies aren't positive and strictly increasing, the
 	* angles aren't strictly increasing between 0 and 90, or a yield is
-	* negative or not finite.
+	* negative or not finite. If the table has /reflection, its reflection
+	* is read too (read_reflection).
 	*
 	* @param path Path to the table.
 	*/
@@ -329,6 +330,110 @@ namespace Sputtering
 		m_target_mass_amu = Hdf5::read_scalar<double>(file,
 			"/target/mass_amu");
 		m_target_Es = Hdf5::read_scalar<double>(file, "/target/Es");
+
+		if (file.exists("/reflection")) read_reflection(file, energy.size());
+	}
+
+	/**
+	* Reads the reflection of the projectile, made by rustbca_yields.py
+	* --reflection: /reflection (R_N, shape (energy, angle)),
+	* /num_reflected (int, the same shape) and /reflected (float, shape
+	* (energy, angle, nR, 3): E_r / E, cos of the angle from the normal,
+	* azimuth in degrees). /reflection_energy and the others are only for
+	* reference. The run stops if one of the three is missing or has the
+	* wrong shape, if R_N is negative or not finite, if a count is
+	* negative or more than nR, if a point has R_N > 0 but no atoms (or
+	* atoms but R_N = 0), or if a stored atom isn't a reflected one (E_r /
+	* E not in (0, 1.5], cos not in [0, 1], azimuth not in [-180, 180]),
+	* since sample_reflected relies on all of these.
+	*
+	* @param file The table.
+	* @param n_energy Number of energies.
+	*/
+	void YieldTable::read_reflection(const Hdf5::File& file,
+		const std::size_t n_energy)
+	{
+		const std::string where {"The sputtering yield table " + m_path};
+		const std::size_t n_angle {m_angle.size()};
+		const std::vector<hsize_t> shape {n_energy, n_angle};
+
+		for (const std::string name : {"/num_reflected", "/reflected"})
+		{
+			if (!file.exists(name))
+			{
+				Errors::fatal_error(where + " has /reflection but not "
+					+ name + ". Make it again with rustbca_yields.py "
+					"--reflection.");
+			}
+		}
+
+		const Hdf5::Dataset<double> reflection {
+			Hdf5::read_dataset<double>(file, "/reflection")};
+		const Hdf5::Dataset<int> num {Hdf5::read_dataset<int>(file,
+			"/num_reflected")};
+		const Hdf5::Dataset<float> atoms {Hdf5::read_dataset<float>(file,
+			"/reflected")};
+
+		if (reflection.shape != shape || num.shape != shape)
+		{
+			Errors::fatal_error(where + " has /reflection or "
+				"/num_reflected with the wrong shape. Both should be ("
+				+ std::to_string(n_energy) + ", " + std::to_string(n_angle)
+				+ "), the number of energies and angles.");
+		}
+		if (atoms.shape.size() != 4 || atoms.shape[0] != n_energy
+			|| atoms.shape[1] != n_angle || atoms.shape[2] < 1
+			|| atoms.shape[3] != 3)
+		{
+			Errors::fatal_error(where + " has /reflected with the wrong "
+				"shape. It should be (" + std::to_string(n_energy) + ", "
+				+ std::to_string(n_angle) + ", nR, 3).");
+		}
+		const int n_r {static_cast<int>(atoms.shape[2])};
+
+		for (std::size_t p {}; p < reflection.data.size(); ++p)
+		{
+			const double r {reflection.data[p]};
+			const int n {num.data[p]};
+			if (!std::isfinite(r) || r < 0.0)
+			{
+				Errors::fatal_error(where + " has a negative or non-finite "
+					"reflection coefficient.");
+			}
+			if (n < 0 || n > n_r)
+			{
+				Errors::fatal_error(where + " has a /num_reflected outside "
+					"0 to " + std::to_string(n_r) + ".");
+			}
+			if ((r > 0.0) != (n > 0))
+			{
+				Errors::fatal_error(where + " has a point with "
+					+ (r > 0.0 ? std::string {"R_N > 0 but no reflected "
+					"atoms"} : std::string {"reflected atoms but R_N = 0"})
+					+ " (energy index " + std::to_string(p / n_angle)
+					+ ", angle index " + std::to_string(p % n_angle) + ").");
+			}
+			for (int k {}; k < n; ++k)
+			{
+				const float* a {&atoms.data[(p * n_r + k) * 3]};
+				if (!(a[0] > 0.0f && a[0] <= 1.5f && a[1] >= 0.0f
+					&& a[1] <= 1.0f && a[2] >= -180.0f && a[2] <= 180.0f))
+				{
+					Errors::fatal_error(where + " has a reflected atom "
+						"that isn't one: E_r / E should be in (0, 1.5], "
+						"the cosine in [0, 1] and the azimuth in [-180, "
+						"180] (energy index " + std::to_string(p / n_angle)
+						+ ", angle index " + std::to_string(p % n_angle)
+						+ ").");
+				}
+			}
+		}
+
+		m_reflection = reflection.data;
+		m_num_reflected = num.data;
+		m_reflected = atoms.data;
+		m_n_reflected = n_r;
+		m_has_reflection = true;
 	}
 
 	/**
@@ -351,6 +456,37 @@ namespace Sputtering
 	}
 
 	/**
+	* Returns the particle reflection coefficient R_N at an incident
+	* energy and angle, interpolated as the yield is (get_yield). 0 if the
+	* table has no reflection.
+	*
+	* @param energy Incident energy (eV).
+	* @param angle Incident angle from the surface normal (degrees).
+	* @return R_N (reflected atoms per ion).
+	*/
+	double YieldTable::get_reflection(double energy, double angle) const
+	{
+		return Sputtering::get_reflection(view(), energy, angle);
+	}
+
+	/**
+	* Picks a reflected atom for an impact (see Sputtering::sample_reflected
+	* for how).
+	*
+	* @param energy Impact energy (eV).
+	* @param angle Impact angle from the normal (degrees).
+	* @param u_point Uniform random number in [0, 1) for the grid point.
+	* @param u_atom Uniform random number in [0, 1) for the atom.
+	* @return The atom, ok false if there's none (no reflection there).
+	*/
+	ReflectedAtom YieldTable::sample_reflected(double energy, double angle,
+		double u_point, double u_atom) const
+	{
+		return Sputtering::sample_reflected(view(), energy, angle, u_point,
+			u_atom);
+	}
+
+	/**
 	* The table as flat arrays, for the routines shared with the GPU
 	* (sputtering_hd.h). The pointers are into this table's own vectors.
 	*
@@ -366,14 +502,23 @@ namespace Sputtering
 		v.yield = m_yield.data();
 		v.energy_min = m_energy_min;
 		v.target_Es = m_target_Es;
+		if (m_has_reflection)
+		{
+			v.reflection = m_reflection.data();
+			v.n_reflected = m_n_reflected;
+			v.num_reflected = m_num_reflected.data();
+			v.reflected = m_reflected.data();
+		}
 		return v;
 	}
 
 	/**
 	* @name Accessors
-	* The file the table was read from, its energy range (eV), and the
+	* The file the table was read from, its energy range (eV), the
 	* projectile and target it's for: atomic numbers, masses (amu) and the
-	* target's surface binding energy (eV).
+	* target's surface binding energy (eV), whether it has the reflection
+	* of the projectile, and how many reflected atoms it stores per point
+	* at most (0 without reflection).
 	*/
 	///@{
 	const std::string& YieldTable::path() const {return m_path;}
@@ -385,6 +530,8 @@ namespace Sputtering
 	double YieldTable::target_Z() const {return m_target_Z;}
 	double YieldTable::target_mass_amu() const {return m_target_mass_amu;}
 	double YieldTable::target_Es() const {return m_target_Es;}
+	bool YieldTable::has_reflection() const {return m_has_reflection;}
+	int YieldTable::n_reflected() const {return m_n_reflected;}
 	///@}
 
 	namespace
@@ -2024,7 +2171,11 @@ namespace Sputtering
 	* @param self The self-sputtering source, which has to outlive this
 	*        object, or nullptr to turn it off.
 	*/
-	void Deposition::set_self(SelfSource* self) {m_self = self;}
+	void Deposition::set_self(SelfSource* self)
+	{
+		m_self = self;
+		if (self != nullptr) self->set_deposition(this);
+	}
 
 	/**
 	* The self-sputtering source, or nullptr if self-sputtering is off.
@@ -2224,12 +2375,21 @@ namespace Sputtering
 	* below sput_self_min_weight times the source particles' weight,
 	* source_rate / imp_num.
 	*
+	* It's made when sput_self or sput_reflect is on. Self-sputtering is on
+	* unless sput_reflect is on without sput_self, when the yield is taken
+	* as 0 (so a SelfSource made only for self-sputtering needn't set
+	* sput_self). With sput_reflect on the table has to have the
+	* reflection (rustbca_yields.py --reflection), and the deposition
+	* tallies it takes reflected atoms back off are set by
+	* Deposition::set_self.
+	*
 	* @param source The sputtered source: its elements, their plasma cells,
 	*        and the sheath drop in front of them. It has to outlive this
 	*        object.
 	* @param table Yield table of the impurity on the wall material.
-	* @param opts Options (imp_atom_num, imp_mass_amu, imp_num,
-	*        sput_self_min_weight, sput_self_max_gen).
+	* @param opts Options (imp_atom_num, imp_mass_amu, imp_num, sput_self,
+	*        sput_self_min_weight, sput_self_max_gen, sput_reflect,
+	*        sput_reflect_max).
 	* @param sheath_on Whether the push has the sheath field. If not, an
 	*        ion's impact energy gets the sheath drop added (self_impact).
 	*/
@@ -2240,9 +2400,16 @@ namespace Sputtering
 		m_sheath_on {sheath_on},
 		m_imp_mass_kg {opts.imp_mass_amu() * Constants::amu_to_kg},
 		m_max_gen {opts.sput_self_max_gen()},
+		m_self_on {opts.sput_reflect() != "on" || opts.sput_self() == "on"},
+		m_reflect_on {opts.sput_reflect() == "on"},
+		m_max_reflect {opts.sput_reflect_max()},
 		m_self(source.size(), 0.0),
+		m_reflected(source.size(), 0.0),
 		m_gen_weight(opts.sput_self_max_gen() + 1, 0.0),
-		m_gen_landed(opts.sput_self_max_gen() + 1, 0.0)
+		m_gen_landed(opts.sput_self_max_gen() + 1, 0.0),
+		m_refl_weight(opts.sput_reflect() == "on"
+			? opts.sput_reflect_max() + 1 : 0, 0.0),
+		m_refl_landed(m_refl_weight.size(), 0.0)
 	{
 		if (std::lround(table.projectile_Z()) != opts.imp_atom_num())
 		{
@@ -2271,6 +2438,14 @@ namespace Sputtering
 				source.table().target_Z()) + ". They need the same wall.");
 		}
 
+		if (m_reflect_on && !table.has_reflection())
+		{
+			Errors::fatal_error("sput_reflect = \"on\" needs the reflection "
+				"of the impurity in " + table.path() + " (sput_self_table_file), "
+				"which it doesn't have. Make the table with "
+				"python/rustbca_yields.py --reflection.");
+		}
+
 		const double m1 {table.projectile_mass_amu()};
 		const double m2 {table.target_mass_amu()};
 		m_lambda = 4.0 * m1 * m2 / ((m1 + m2) * (m1 + m2));
@@ -2280,22 +2455,39 @@ namespace Sputtering
 	}
 
 	/**
-	* What a particle that landed on element e does next: sputters more
-	* atoms and carries on as one of them, or ends.
+	* What a particle that landed on element e does next: carries on as a
+	* reflected atom or one of the atoms it sputtered, or ends.
 	*
 	* 1. Its impact energy and angle (self_impact), with the sheath drop
 	*    added if the push has no sheath field, from the element's plasma
 	*    cell at the particle's frame.
-	* 2. The yield Y at those from the table. The self-sputtered rate off
-	*    the element goes up by w Y, its expected value.
-	* 3. Its new weight w Y, through roulette (roulette).
+	* 2. The yield Y and the reflection coefficient R_N at those from the
+	*    table (Y = 0 with self-sputtering off, R_N = 0 with reflection
+	*    off). The self-sputtered rate off the element goes up by w Y and
+	*    the reflected rate by w R_N, their expected values. What's
+	*    reflected doesn't stick, so w R_N is taken back off the
+	*    element's redeposited rate, and its prompt rate if the particle
+	*    came back promptly (the deposition tallies added all of w).
+	* 3. Its new weight w (R_N + Y), through roulette (roulette). It
+	*    carries on as a reflected atom with probability R_N / (R_N + Y),
+	*    and as a sputtered one otherwise, so both expected rates are
+	*    kept.
 	* 4. If it carries on, it's a neutral atom at the place it hit, moved
-	*    a thousandth of a cell back into the element's plasma cell, with
-	*    a Thompson energy cut off at Lambda E (sample_thompson) and a
-	*    cosine direction about the element's normal (cosine_direction),
-	*    as for the D+ source. If that would be generation sput_self_max_gen
-	*    + 1, it ends instead and avalanche is set: the chain should have
-	*    ended long before (see SelfSource::print_summary).
+	*    a thousandth of a cell back into the element's plasma cell.
+	*    - A sputtered atom has a Thompson energy cut off at Lambda E
+	*      (sample_thompson) and a cosine direction about the element's
+	*      normal (cosine_direction), as for the D+ source, and is one
+	*      generation further on. If that would be generation
+	*      sput_self_max_gen + 1, it ends instead and avalanche is set:
+	*      the chain should have ended long before (see
+	*      SelfSource::print_summary).
+	*    - A reflected atom is one of the table's (sample_reflected): its
+	*      energy that atom's share of the impact energy, its direction
+	*      from that atom's angle from the normal and azimuth about it,
+	*      measured from the impact velocity's part along the wall
+	*      (reflected_direction). Its generation stays the same and its
+	*      reflection count goes up by one; past sput_reflect_max it ends
+	*      instead and reflect_limit is set.
 	*
 	* Called from inside OpenMP loops, so the adds are atomic.
 	*
@@ -2308,16 +2500,31 @@ namespace Sputtering
 	* @param weight Its weight (atoms/s).
 	* @param generation How many times it was self-sputtered before.
 	* @param rng Random number generator of the calling thread.
+	* @param reflections How many times it was reflected before.
+	* @param pt Its time since birth (s).
+	* @param prompt_by Its prompt window (Slots::prompt_by), below 0 for
+	*        none.
 	* @return What it does next.
 	*/
 	Rebirth SelfSource::rebirth(const std::size_t e, const int frame,
 		const std::array<double, 3>& pos, const Impact& impact, const int q,
-		const double weight, const int generation, pcg32& rng)
+		const double weight, const int generation, pcg32& rng,
+		const int reflections, const double pt, const double prompt_by)
 	{
 		return Sputtering::rebirth(view(), e, frame, pos.data(),
-			impact.v.data(), impact.mass, q, weight, generation, rng,
-			OmpAdd {});
+			impact.v.data(), impact.mass, q, weight, generation,
+			reflections, pt, prompt_by, rng, OmpAdd {});
 	}
+
+	/**
+	* Sets the deposition tallies that reflection takes reflected atoms
+	* back off (Deposition::set_self calls it). With reflection on, it has
+	* to be set before rebirth is called.
+	*
+	* @param deposition The tallies. They have to outlive this object.
+	*/
+	void SelfSource::set_deposition(Deposition* deposition)
+		{m_deposition = deposition;}
 
 	/**
 	* Self-sputtering as flat arrays, pointing into this object's and the
@@ -2342,9 +2549,26 @@ namespace Sputtering
 		v.min_weight = m_min_weight;
 		v.max_gen = m_max_gen;
 		v.sheath_on = m_sheath_on;
+		v.self_on = m_self_on;
+		v.reflect_on = m_reflect_on;
+		v.max_reflect = m_max_reflect;
+		v.reflected = m_reflected.data();
+		if (m_reflect_on)
+		{
+			if (m_deposition == nullptr)
+			{
+				Errors::fatal_error("Reflection needs the deposition "
+					"tallies (Deposition::set_self) before particles land.");
+			}
+			const DepositionView d {m_deposition->view()};
+			v.redeposited = d.redeposited;
+			v.prompt = d.prompt;
+		}
 		v.self = m_self.data();
 		v.gen_weight = m_gen_weight.data();
 		v.gen_landed = m_gen_landed.data();
+		v.refl_weight = m_refl_weight.data();
+		v.refl_landed = m_refl_landed.data();
 		v.scalars = m_scalars.data();
 		return v;
 	}
@@ -2367,8 +2591,11 @@ namespace Sputtering
 			if (rank == root) v = total;
 		};
 		sum(m_self);
+		sum(m_reflected);
 		sum(m_gen_weight);
 		sum(m_gen_landed);
+		sum(m_refl_weight);
+		sum(m_refl_landed);
 		std::vector<double> scalars(m_scalars.begin(), m_scalars.end());
 		sum(scalars);
 		if (rank != root) return;
@@ -2422,6 +2649,47 @@ namespace Sputtering
 	///@}
 
 	/**
+	* @name Reflection accessors
+	* Whether self-sputtering and reflection are on, the reflection limit;
+	* the reflected rate off each element and in total (sum of w R_N over
+	* the landings, atoms/s); the weight carried on as atoms reflected k
+	* times (index k, 1 to sput_reflect_max; 0 is left empty) and the
+	* weight landing from atoms reflected k times (0 to sput_reflect_max),
+	* both empty with reflection off, as the reflection count is what
+	* generation_weight and generation_landed are to the generation; the
+	* weight-averaged R_N of the landings; and
+	* the weight carried on as reflected atoms, with its weight-averaged
+	* energy (eV) and angle from the normal (degrees) as they leave.
+	*/
+	///@{
+	bool SelfSource::self_on() const {return m_self_on;}
+	bool SelfSource::reflect_on() const {return m_reflect_on;}
+	int SelfSource::max_reflect() const {return m_max_reflect;}
+	const std::vector<double>& SelfSource::reflected() const
+		{return m_reflected;}
+	const std::vector<double>& SelfSource::reflection_weight() const
+		{return m_refl_weight;}
+	const std::vector<double>& SelfSource::reflection_landed() const
+		{return m_refl_landed;}
+	double SelfSource::reflected_total() const
+		{return m_scalars[refl_total];}
+	double SelfSource::mean_reflection() const
+		{return landed() > 0.0 ? m_scalars[refl_total] / landed() : 0.0;}
+	double SelfSource::reflected_carried() const
+		{return m_scalars[refl_carried];}
+	double SelfSource::reflected_mean_energy() const
+	{
+		return reflected_carried() > 0.0 ? m_scalars[refl_energy_sum]
+			/ reflected_carried() : 0.0;
+	}
+	double SelfSource::reflected_mean_angle() const
+	{
+		return reflected_carried() > 0.0 ? m_scalars[refl_angle_sum]
+			/ reflected_carried() : 0.0;
+	}
+	///@}
+
+	/**
 	* The self-sputtering multiplication measured along the chains: the
 	* weight carried into generations 2 and up over that into 1 and up.
 	* If every generation comes back and sputters the same way, the weight
@@ -2454,8 +2722,10 @@ namespace Sputtering
 	}
 
 	/**
-	* Prints the self-sputtered rate, the multiplication and the mean
-	* yield, energy and angle of the impurities landing on the wall.
+	* Prints the self-sputtered rate and the multiplication, the reflected
+	* rate with the mean reflection coefficient and the reflected atoms'
+	* mean energy and angle, and the mean yield, energy and angle of the
+	* impurities landing on the wall.
 	*
 	* The multiplication M (the self-sputtered atoms per atom sputtered,
 	* from any source, that are followed) is T / (S + T), with S the D+
@@ -2470,15 +2740,28 @@ namespace Sputtering
 		const double source_rate) const
 	{
 		const double total {self_total()};
-		os << "Self-sputtering: " << total << " atoms/s";
-		if (source_rate > 0.0)
+		if (m_self_on)
 		{
-			os << ", " << total / source_rate << " times the D+ "
-				"source\n  Multiplication " << total / (source_rate
-				+ total) << " (along the chains "
-				<< chain_multiplication() << ")";
+			os << "Self-sputtering: " << total << " atoms/s";
+			if (source_rate > 0.0)
+			{
+				os << ", " << total / source_rate << " times the D+ "
+					"source\n  Multiplication " << total / (source_rate
+					+ total) << " (along the chains "
+					<< chain_multiplication() << ")";
+			}
+			os << "\n";
 		}
-		os << "\n  Landing on elements " << landed() << " atoms/s, mean "
+		if (m_reflect_on)
+		{
+			os << "Reflection: " << reflected_total() << " atoms/s, mean "
+				"reflection coefficient " << mean_reflection() << "\n  "
+				"Carried on as reflected atoms " << reflected_carried()
+				<< " atoms/s, leaving with a mean energy of "
+				<< reflected_mean_energy() << " eV at "
+				<< reflected_mean_angle() << " degrees from the normal\n";
+		}
+		os << "  Landing on elements " << landed() << " atoms/s, mean "
 			"yield " << mean_yield() << ", impact energy " << mean_energy()
 			<< " eV, angle from the normal " << mean_angle() << " degrees"
 			<< (m_sheath_on ? "" : " (with the sheath drop added)") << "\n";
@@ -2806,18 +3089,30 @@ namespace Sputtering
 	}
 
 	/**
-	* Copies self-sputtering to a GPU, with empty tallies, for the boundary
-	* kernel to self-sputter with the same routine as the CPU (rebirth in
-	* sputtering_hd.h).
+	* Copies self-sputtering and reflection to a GPU, with empty tallies,
+	* for the boundary kernel to use the same routine as the CPU (rebirth
+	* in sputtering_hd.h). With reflection on, the table's reflection is
+	* copied too, and the view takes reflected atoms back off that GPU's
+	* deposition tallies, as the host's does off the host's.
 	*
 	* @param device_id GPU to put it on.
+	* @param dep_d The deposition tallies on that GPU
+	*        (Deposition::to_device). Needed with reflection on.
 	* @return The copy, to add back with add_from_device and free with
 	*         free_self. Without CUDA, an empty one.
 	*/
-	SelfDevice SelfSource::to_device(const int device_id)
+	SelfDevice SelfSource::to_device(const int device_id,
+		const DepositionDevice* dep_d)
 	{
 		SelfDevice out {};
 #ifdef USE_CUDA
+		if (m_reflect_on && (dep_d == nullptr || dep_d->device_id
+			!= device_id))
+		{
+			Errors::fatal_error("Reflection on the GPU needs that GPU's "
+				"deposition tallies (Deposition::to_device), which it takes "
+				"reflected atoms back off.");
+		}
 		Errors::check_cuda(cudaSetDevice(device_id),
 			"SelfSource::to_device");
 		// Only the lookups and settings are copied; the tallies start at 0
@@ -2836,9 +3131,38 @@ namespace Sputtering
 			"self-sputtering table");
 		d.table.yield = copy_to_gpu(h.table.yield, static_cast<std::size_t>(
 			h.table.n_energy) * h.table.n_angle, "self-sputtering table");
+		// The reflection, only with it on (the view's are host pointers
+		// otherwise, which the GPU mustn't see)
+		const std::size_t points {static_cast<std::size_t>(h.table.n_energy)
+			* h.table.n_angle};
+		d.table.reflection = nullptr;
+		d.table.num_reflected = nullptr;
+		d.table.reflected = nullptr;
+		d.reflected = nullptr;
+		d.redeposited = nullptr;
+		d.prompt = nullptr;
+		if (m_reflect_on)
+		{
+			d.table.reflection = copy_to_gpu(h.table.reflection, points,
+				"reflection table");
+			d.table.num_reflected = copy_to_gpu(h.table.num_reflected,
+				points, "reflection table");
+			d.table.reflected = copy_to_gpu(h.table.reflected, points
+				* static_cast<std::size_t>(h.table.n_reflected) * 3,
+				"reflection table");
+			d.reflected = zeros_on_gpu(m_reflected.size(), "reflection");
+			d.redeposited = dep_d->view.redeposited;
+			d.prompt = dep_d->view.prompt;
+		}
+		else
+		{
+			d.table.n_reflected = 0;
+		}
 		d.self = zeros_on_gpu(m_self.size(), "self-sputtering");
 		d.gen_weight = zeros_on_gpu(m_gen_weight.size(), "self-sputtering");
 		d.gen_landed = zeros_on_gpu(m_gen_landed.size(), "self-sputtering");
+		d.refl_weight = zeros_on_gpu(m_refl_weight.size(), "reflection");
+		d.refl_landed = zeros_on_gpu(m_refl_landed.size(), "reflection");
 		d.scalars = zeros_on_gpu(num_self_scalars, "self-sputtering");
 		Errors::check_cuda(cudaMalloc(&out.avalanche, sizeof(int)),
 			"SelfSource::to_device");
@@ -2871,8 +3195,11 @@ namespace Sputtering
 			for (std::size_t n {}; n < to.size(); ++n) to[n] += v[n];
 		};
 		add(m_self, d.self);
+		if (d.reflected != nullptr) add(m_reflected, d.reflected);
 		add(m_gen_weight, d.gen_weight);
 		add(m_gen_landed, d.gen_landed);
+		if (d.refl_weight != nullptr) add(m_refl_weight, d.refl_weight);
+		if (d.refl_landed != nullptr) add(m_refl_landed, d.refl_landed);
 		const std::vector<double> scalars {copy_from_gpu(d.scalars,
 			num_self_scalars, "SelfSource::add_from_device")};
 		for (std::size_t n {}; n < num_self_scalars; ++n)
@@ -2899,24 +3226,23 @@ namespace Sputtering
 		free_gpu(d.table.log_energy);
 		free_gpu(d.table.angle);
 		free_gpu(d.table.yield);
+		// Only allocated with reflection on (nullptr otherwise); the
+		// redeposited and prompt pointers are the deposition's
+		free_gpu(d.table.reflection);
+		free_gpu(d.table.num_reflected);
+		free_gpu(d.table.reflected);
+		free_gpu(d.reflected);
 		free_gpu(d.self);
 		free_gpu(d.gen_weight);
 		free_gpu(d.gen_landed);
+		free_gpu(d.refl_weight);
+		free_gpu(d.refl_landed);
 		free_gpu(d.scalars);
 		cudaFree(self_d.avalanche);
 #endif
 		self_d = {};
 	}
 
-	/**
-	* Whether a chain on a GPU reached sput_self_max_gen (the boundary
-	* kernel sets the flag). Read after each boundary step, as the CPU
-	* checks after its own, so the run stops at the same point. Blocks
-	* until the GPU's kernels are done.
-	*
-	* @param self_d Self-sputtering on the GPU.
-	* @return True if there was an avalanche.
-	*/
 	/**
 	* The multiplication along the chains, mean yield and mean impact
 	* energy of a GPU's self-sputtering so far, for the avalanche message.
@@ -2943,6 +3269,7 @@ namespace Sputtering
 		{
 			out.mean_yield = sc[self_total] / sc[self_landed];
 			out.mean_energy = sc[self_energy_sum] / sc[self_landed];
+			out.mean_reflection = sc[refl_total] / sc[self_landed];
 		}
 #else
 		(void)self_d;
@@ -2950,17 +3277,44 @@ namespace Sputtering
 		return out;
 	}
 
-	bool avalanche_on_device(const SelfDevice& self_d)
+	namespace
 	{
+		/// The boundary kernel's flags (SelfDevice::avalanche), 0 for none
+		int self_flags(const SelfDevice& self_d)
+		{
+			int flag {};
 #ifdef USE_CUDA
-		if (self_d.device_id < 0 || self_d.avalanche == nullptr) return false;
-		int flag {};
-		Errors::check_cuda(cudaMemcpy(&flag, self_d.avalanche, sizeof(int),
-			cudaMemcpyDeviceToHost), "Sputtering::avalanche_on_device");
-		return flag != 0;
+			if (self_d.device_id < 0 || self_d.avalanche == nullptr)
+				return 0;
+			Errors::check_cuda(cudaMemcpy(&flag, self_d.avalanche,
+				sizeof(int), cudaMemcpyDeviceToHost),
+				"Sputtering::self_flags");
 #else
-		(void)self_d;
-		return false;
+			(void)self_d;
 #endif
+			return flag;
+		}
 	}
+
+	/**
+	* Whether a chain on a GPU reached sput_self_max_gen (the boundary
+	* kernel sets the flag). Read after each boundary step, as the CPU
+	* checks after its own, so the run stops at the same point. Blocks
+	* until the GPU's kernels are done.
+	*
+	* @param self_d Self-sputtering on the GPU.
+	* @return True if there was an avalanche.
+	*/
+	bool avalanche_on_device(const SelfDevice& self_d)
+		{return (self_flags(self_d) & self_avalanche) != 0;}
+
+	/**
+	* Whether a particle on a GPU was reflected sput_reflect_max times
+	* (the boundary kernel sets the flag), read as avalanche_on_device is.
+	*
+	* @param self_d Self-sputtering and reflection on the GPU.
+	* @return True if one was.
+	*/
+	bool reflect_limit_on_device(const SelfDevice& self_d)
+		{return (self_flags(self_d) & self_reflect_limit) != 0;}
 }

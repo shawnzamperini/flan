@@ -185,6 +185,11 @@ int main(int argc, char* argv[])
 	const std::string name {argc > 1 ? argv[1] : ""};
 	Inputs inpts {base_inputs(name)};
 
+	// FLAN_SEED fixes the seed (otherwise from the clock), so two builds'
+	// runs can be compared exactly
+	if (const char* seed {std::getenv("FLAN_SEED")}; seed != nullptr)
+		inpts["seed"] = std::atoi(seed);
+
 	// <variant>_gpu: the same case on the GPU
 	std::string variant {name};
 	if (variant.ends_with("_gpu"))

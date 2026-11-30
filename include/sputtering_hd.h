@@ -103,7 +103,9 @@ namespace Sputtering
 	}
 
 	/**
-	* A sputtering yield table as flat arrays (see YieldTable).
+	* A sputtering yield table as flat arrays (see YieldTable), with the
+	* reflection of the projectile if the table has it (reflection is
+	* nullptr if not).
 	*/
 	struct YieldView
 	{
@@ -114,7 +116,84 @@ namespace Sputtering
 		const double* yield {};			///< (energy, angle), row major
 		double energy_min {};			///< Lowest energy (eV)
 		double target_Es {};			///< Surface binding energy (eV)
+
+		const double* reflection {};	///< R_N, (energy, angle), or
+										///< nullptr without reflection
+		int n_reflected {};				///< Reflected atoms stored per
+										///< point at most (nR)
+		const int* num_reflected {};	///< How many are stored per point
+		const float* reflected {};		///< (energy, angle, nR, 3): E_r / E,
+										///< cos of the angle from the
+										///< normal, azimuth (deg)
 	};
+
+	/**
+	* Where an energy and angle fall in a table's grid: the lower corner
+	* (i, j) of the cell and the fractions fe and fa across it, linear in
+	* log10(energy) and angle. below is set under the table's lowest
+	* energy, where the yield and reflection are 0 (the table starts
+	* below threshold). Above the highest energy the highest is used, and
+	* the angle is held to the table's.
+	*/
+	struct Bilinear
+	{
+		bool below {};	///< Below the lowest energy
+		int i {};		///< Energy index of the lower corner
+		int j {};		///< Angle index of the lower corner
+		double fe {};	///< Fraction across the cell in log10(energy)
+		double fa {};	///< Fraction across the cell in angle
+	};
+
+	/**
+	* Finds the cell of a table that an energy and angle fall in (see
+	* Bilinear).
+	*
+	* @param y The table.
+	* @param energy Energy of the projectile (eV).
+	* @param angle Angle from the normal (degrees).
+	* @return The cell and the fractions across it.
+	*/
+	FLAN_HD inline Bilinear bilinear_cell(const YieldView& y,
+		const double energy, double angle)
+	{
+		Bilinear b {};
+		if (!(energy >= y.energy_min))
+		{
+			b.below = true;
+			return b;
+		}
+
+		const double log_energy {std::fmin(std::log10(energy),
+			y.log_energy[y.n_energy - 1])};
+		angle = std::fmin(std::fmax(angle, y.angle[0]),
+			y.angle[y.n_angle - 1]);
+
+		b.i = lower_index(y.log_energy, y.n_energy, log_energy);
+		b.j = lower_index(y.angle, y.n_angle, angle);
+		b.fe = (log_energy - y.log_energy[b.i])
+			/ (y.log_energy[b.i + 1] - y.log_energy[b.i]);
+		b.fa = (angle - y.angle[b.j]) / (y.angle[b.j + 1] - y.angle[b.j]);
+		return b;
+	}
+
+	/**
+	* Bilinear interpolation of a (energy, angle) array in a cell.
+	*
+	* @param b The cell (not below the table).
+	* @param values The array, row major.
+	* @param n_angle Number of angles.
+	* @return The interpolated value.
+	*/
+	FLAN_HD inline double interpolate(const Bilinear& b,
+		const double* values, const int n_angle)
+	{
+		const double v00 {values[b.i * n_angle + b.j]};
+		const double v01 {values[b.i * n_angle + b.j + 1]};
+		const double v10 {values[(b.i + 1) * n_angle + b.j]};
+		const double v11 {values[(b.i + 1) * n_angle + b.j + 1]};
+		return (1.0 - b.fe) * ((1.0 - b.fa) * v00 + b.fa * v01)
+			+ b.fe * ((1.0 - b.fa) * v10 + b.fa * v11);
+	}
 
 	/**
 	* Yield at an energy and angle (YieldTable::get_yield): bilinear in
@@ -127,30 +206,116 @@ namespace Sputtering
 	* @return The yield.
 	*/
 	FLAN_HD inline double get_yield(const YieldView& y, const double energy,
-		double angle)
+		const double angle)
 	{
-		if (!(energy >= y.energy_min)) return 0.0;
+		const Bilinear b {bilinear_cell(y, energy, angle)};
+		if (b.below) return 0.0;
+		return interpolate(b, y.yield, y.n_angle);
+	}
 
-		const double log_energy {std::fmin(std::log10(energy),
-			y.log_energy[y.n_energy - 1])};
-		angle = std::fmin(std::fmax(angle, y.angle[0]),
-			y.angle[y.n_angle - 1]);
+	/**
+	* Particle reflection coefficient R_N at an energy and angle
+	* (YieldTable::get_reflection), interpolated as the yield is. 0 if the
+	* table has no reflection.
+	*
+	* @param y The table.
+	* @param energy Energy of the projectile (eV).
+	* @param angle Angle from the normal (degrees).
+	* @return R_N.
+	*/
+	FLAN_HD inline double get_reflection(const YieldView& y,
+		const double energy, const double angle)
+	{
+		if (y.reflection == nullptr) return 0.0;
+		const Bilinear b {bilinear_cell(y, energy, angle)};
+		if (b.below) return 0.0;
+		return interpolate(b, y.reflection, y.n_angle);
+	}
 
-		const int i {lower_index(y.log_energy, y.n_energy, log_energy)};
-		const int j {lower_index(y.angle, y.n_angle, angle)};
-		const double fe {(log_energy - y.log_energy[i])
-			/ (y.log_energy[i + 1] - y.log_energy[i])};
-		const double fa {(angle - y.angle[j])
-			/ (y.angle[j + 1] - y.angle[j])};
+	/**
+	* One reflected atom from a table: its energy as a share of the
+	* impact energy, the cosine of its angle from the normal, and its
+	* azimuth about the normal from the impact direction's part along the
+	* wall. ok is false if there was none to pick (R_N = 0 there).
+	*/
+	struct ReflectedAtom
+	{
+		bool ok {};				///< An atom was picked
+		double energy_share {};	///< E_r / E
+		double cos_polar {};	///< Cosine of the angle from the normal
+		double azimuth {};		///< Azimuth (degrees), 0 forward
+	};
 
+	/**
+	* Picks a reflected atom for an impact at an energy and angle.
+	*
+	* One of the four grid points around it is picked with probability
+	* proportional to its bilinear weight times its R_N, then one of that
+	* point's stored atoms, each equally likely. So the atoms come from
+	* the bilinear mix of R_N times each point's distribution, which is
+	* what the interpolated R_N reflects, and a point with R_N = 0 (no
+	* atoms) is never picked. A point with R_N > 0 but no atoms stored
+	* (not made by rustbca_yields.py) is skipped too.
+	*
+	* @param y The table, with reflection.
+	* @param energy Impact energy (eV).
+	* @param angle Impact angle from the normal (degrees).
+	* @param u_point Uniform random number in [0, 1) for the point.
+	* @param u_atom Uniform random number in [0, 1) for the atom.
+	* @return The atom, ok false if none could be picked.
+	*/
+	FLAN_HD inline ReflectedAtom sample_reflected(const YieldView& y,
+		const double energy, const double angle, const double u_point,
+		const double u_atom)
+	{
+		ReflectedAtom a {};
+		if (y.reflection == nullptr) return a;
+		const Bilinear b {bilinear_cell(y, energy, angle)};
+		if (b.below) return a;
+
+		// The four corners, (i, j), (i, j + 1), (i + 1, j), (i + 1, j + 1),
+		// weighted by bilinear weight times R_N
 		const int na {y.n_angle};
-		const double y00 {y.yield[i * na + j]};
-		const double y01 {y.yield[i * na + j + 1]};
-		const double y10 {y.yield[(i + 1) * na + j]};
-		const double y11 {y.yield[(i + 1) * na + j + 1]};
+		int point[4];
+		double weight[4];
+		double total {};
+		for (int c {}; c < 4; ++c)
+		{
+			const int di {c >> 1};
+			const int dj {c & 1};
+			point[c] = (b.i + di) * na + b.j + dj;
+			const double w {(di ? b.fe : 1.0 - b.fe)
+				* (dj ? b.fa : 1.0 - b.fa)};
+			weight[c] = y.num_reflected[point[c]] > 0
+				? w * y.reflection[point[c]] : 0.0;
+			total += weight[c];
+		}
+		if (!(total > 0.0)) return a;
 
-		return (1.0 - fe) * ((1.0 - fa) * y00 + fa * y01)
-			+ fe * ((1.0 - fa) * y10 + fa * y11);
+		// The corner: the first whose running sum passes u_point * total,
+		// and the last with weight if rounding leaves none
+		const double target {u_point * total};
+		int pick {-1};
+		double sum {};
+		for (int c {}; c < 4; ++c)
+		{
+			if (!(weight[c] > 0.0)) continue;
+			pick = c;
+			sum += weight[c];
+			if (target < sum) break;
+		}
+
+		// The atom
+		const int n {y.num_reflected[point[pick]]};
+		int k {static_cast<int>(u_atom * n)};
+		k = k < n - 1 ? k : n - 1;
+		const float* atom {y.reflected + (static_cast<std::size_t>(
+			point[pick]) * y.n_reflected + k) * 3};
+		a.ok = true;
+		a.energy_share = atom[0];
+		a.cos_polar = atom[1];
+		a.azimuth = atom[2];
+		return a;
 	}
 
 	/**
@@ -616,6 +781,21 @@ namespace Sputtering
 	}
 
 	/**
+	* Whether a return to the wall is prompt: within the particle's prompt
+	* window (Slots::prompt_by), if it has one yet. Shared by the
+	* deposition tallies and rebirth, which takes reflected atoms back off
+	* them, so both decide the same way.
+	*
+	* @param pt Time since the particle was born (s).
+	* @param prompt_by Its prompt window, below 0 for none.
+	* @return True if prompt.
+	*/
+	FLAN_HD inline bool is_prompt(const double pt, const double prompt_by)
+	{
+		return prompt_by >= 0.0 && pt <= prompt_by;
+	}
+
+	/**
 	* Adds an absorbed atom to the time since birth and charge tallies,
 	* and to the prompt charge tally if it came back promptly (see
 	* Deposition::add_lifetime_and_charge).
@@ -633,7 +813,7 @@ namespace Sputtering
 		const int charge {q < 0 ? 0 : (q > d.n_charge - 1 ? d.n_charge - 1
 			: q)};
 		add(&d.charge[charge], weight);
-		const bool prompt {prompt_by >= 0.0 && pt <= prompt_by};
+		const bool prompt {is_prompt(pt, prompt_by)};
 		if (prompt) add(&d.prompt_charge[charge], weight);
 		return prompt;
 	}
@@ -836,13 +1016,16 @@ namespace Sputtering
 
 	/**
 	* A particle that landed on the wall and carries on as one of the atoms
-	* it sputtered (rebirth). If alive is false it ends there, redeposited,
-	* and nothing else is set.
+	* it sputtered or a reflected one (rebirth). If alive is false it ends
+	* there, redeposited, and nothing else is set.
 	*/
 	struct Rebirth
 	{
-		bool alive {};			///< Carries on as a sputtered atom
+		bool alive {};			///< Carries on as a sputtered or reflected
+								///< atom
+		bool reflected {};		///< Carries on as a reflected atom
 		bool avalanche {};		///< Ended at sput_self_max_gen
+		bool reflect_limit {};	///< Ended at sput_reflect_max
 		int zone {};			///< Zone it starts in
 		double x {};			///< Computational x
 		double y {};			///< Computational y
@@ -868,6 +1051,11 @@ namespace Sputtering
 		self_roulette_lost,	///< Rate ended by roulette
 		self_num_below,		///< Landings below the yield's threshold
 		self_num_above,		///< Landings past the table's highest energy
+		refl_total,			///< Reflected rate, sum of w R_N
+		refl_carried,		///< Weight carried on as reflected atoms
+		refl_energy_sum,	///< Sum of carried weight * reflected energy
+		refl_angle_sum,		///< Sum of carried weight * reflected angle
+							///< from the normal (degrees)
 		num_self_scalars
 	};
 
@@ -893,23 +1081,92 @@ namespace Sputtering
 		double min_weight {};			///< Roulette below this (atoms/s)
 		int max_gen {};					///< Generation that stops the run
 		bool sheath_on {};				///< Push includes the sheath field
+		bool self_on {true};			///< Self-sputtering on (sput_self);
+										///< off, Y is taken as 0
+		bool reflect_on {};				///< Reflection on (sput_reflect)
+		int max_reflect {};				///< Reflections that stop the run
+
+		double* reflected {};	///< Reflected rate per element
+		double* redeposited {};	///< Deposition's rate onto each element,
+								///< which reflection takes w R_N back off
+		double* prompt {};		///< Deposition's prompt rate per element
 
 		double* self {};		///< Self-sputtered rate per element
 		double* gen_weight {};	///< Weight carried on into each generation
 								///< (max_gen + 1 values)
 		double* gen_landed {};	///< Weight landing on elements from each
 								///< generation (max_gen + 1 values)
+		double* refl_weight {};	///< Weight carried on as atoms reflected
+								///< k times, for k 1 to max_reflect
+								///< (max_reflect + 1 values; with
+								///< reflection on)
+		double* refl_landed {};	///< Weight landing on elements from atoms
+								///< reflected k times (max_reflect + 1
+								///< values; with reflection on)
 		double* scalars {};		///< num_self_scalars values
 	};
 
 	/**
-	* What a particle that landed on element e does next: sputters more
-	* atoms and carries on as one of them, or ends (see
-	* SelfSource::rebirth for the steps). The random numbers are drawn in
-	* the same order on the CPU and the GPU: the roulette, the Thompson
-	* energy, then the two for the direction.
+	* The direction of a reflected atom from the element's normal and the
+	* impact velocity: at angle acos(cos_polar) from the normal, and at
+	* azimuth about it measured from the impact velocity's part along the
+	* wall (forward is 0). At normal incidence, with no part along the
+	* wall, the azimuth is measured from an arbitrary direction along it;
+	* the table's azimuths are uniform there.
 	*
-	* @param s Self-sputtering.
+	* @param n The element's unit normal, into the plasma, 3 values.
+	* @param v The impact velocity, 3 values.
+	* @param cos_polar Cosine of the angle from the normal.
+	* @param azimuth Azimuth (degrees).
+	* @param[out] d The unit direction, 3 values.
+	*/
+	FLAN_HD inline void reflected_direction(const double* n, const double* v,
+		const double cos_polar, const double azimuth, double* d)
+	{
+		// Forward along the wall: the impact velocity less its normal part
+		const double vn {v[0] * n[0] + v[1] * n[1] + v[2] * n[2]};
+		double t[3] {v[0] - vn * n[0], v[1] - vn * n[1], v[2] - vn * n[2]};
+		double t2 {t[0] * t[0] + t[1] * t[1] + t[2] * t[2]};
+		const double v2 {v[0] * v[0] + v[1] * v[1] + v[2] * v[2]};
+		if (!(t2 > 1e-20 * v2) || !(t2 > 0.0))
+		{
+			// Any direction along the wall: the axis least along n, less
+			// its normal part
+			const int a {std::fabs(n[0]) <= std::fabs(n[1])
+				? (std::fabs(n[0]) <= std::fabs(n[2]) ? 0 : 2)
+				: (std::fabs(n[1]) <= std::fabs(n[2]) ? 1 : 2)};
+			t[0] = -n[a] * n[0];
+			t[1] = -n[a] * n[1];
+			t[2] = -n[a] * n[2];
+			t[a] += 1.0;
+			t2 = t[0] * t[0] + t[1] * t[1] + t[2] * t[2];
+		}
+		const double inv {1.0 / std::sqrt(t2)};
+		for (int c {}; c < 3; ++c) t[c] *= inv;
+
+		// The third direction, n x t
+		const double b[3] {n[1] * t[2] - n[2] * t[1], n[2] * t[0]
+			- n[0] * t[2], n[0] * t[1] - n[1] * t[0]};
+		const double c {std::fmin(std::fmax(cos_polar, 0.0), 1.0)};
+		const double sp {std::sqrt(1.0 - c * c)};
+		const double phi {azimuth * Constants::pi / 180.0};
+		const double cp {std::cos(phi)};
+		const double sph {std::sin(phi)};
+		for (int k {}; k < 3; ++k)
+			d[k] = c * n[k] + sp * (cp * t[k] + sph * b[k]);
+	}
+
+	/**
+	* What a particle that landed on element e does next: carries on as a
+	* reflected atom or one of the atoms it sputtered, or ends (see
+	* SelfSource::rebirth for the steps). The random numbers are drawn in
+	* the same order on the CPU and the GPU: the roulette; with reflection
+	* on, the choice between reflected and sputtered; then for a reflected
+	* atom the grid point and the atom (sample_reflected), for a sputtered
+	* one the Thompson energy and the two for the direction. With
+	* reflection off the draws are the same as without it.
+	*
+	* @param s Self-sputtering and reflection.
 	* @param e Index of the element it landed on.
 	* @param frame Its background frame (Slots::Slots::tidx).
 	* @param pos Its computational position (x, y, z) when absorbed, z
@@ -919,6 +1176,10 @@ namespace Sputtering
 	* @param q Its charge.
 	* @param weight Its weight (atoms/s).
 	* @param generation How many times it was self-sputtered before.
+	* @param reflections How many times it was reflected before.
+	* @param pt Its time since birth (s), for whether it came back
+	*        promptly.
+	* @param prompt_by Its prompt window (Slots::prompt_by).
 	* @param rng Random number generator: the calling thread's on the
 	*        CPU, the slot's on the GPU.
 	* @param add Adder, add(double* p, double value).
@@ -928,7 +1189,8 @@ namespace Sputtering
 	FLAN_HD inline Rebirth rebirth(const SelfView& s, const std::size_t e,
 		const int frame, const double* pos, const double* v,
 		const double mass, const int q, const double weight,
-		const int generation, pcg32& rng, const Add& add)
+		const int generation, const int reflections, const double pt,
+		const double prompt_by, pcg32& rng, const Add& add)
 	{
 		const std::size_t n_elem {s.el.n};
 		const int t {frame < 0 ? 0 : (frame > s.nframes - 1 ? s.nframes - 1
@@ -945,21 +1207,48 @@ namespace Sputtering
 		element_normal(s.el, e, z, s.phi_sign, n);
 		const SelfImpact hit {self_impact(v, mass, n, q, phi_wall)};
 
-		// 2. Yield, and the tallies of the landing
-		const double y {get_yield(s.table, hit.energy, hit.angle)};
-		const double w_new {weight * y};
+		// 2. Yield and reflection coefficient, and the tallies of the
+		// landing. What's reflected doesn't stick, so it's taken back off
+		// the redeposited (and prompt) rates the deposition tallies added
+		// the whole weight to.
+		const double y {s.self_on ? get_yield(s.table, hit.energy,
+			hit.angle) : 0.0};
+		const double r_n {s.reflect_on ? get_reflection(s.table, hit.energy,
+			hit.angle) : 0.0};
+		const double w_self {weight * y};
+		const double w_refl {weight * r_n};
+		const double w_new {w_self + w_refl};
 		const int g {generation < 0 ? 0 : (generation > s.max_gen
 			? s.max_gen : generation)};
 		add(&s.scalars[self_landed], weight);
 		add(&s.gen_landed[g], weight);
+		if (s.reflect_on)
+		{
+			const int k {reflections < 0 ? 0 : (reflections > s.max_reflect
+				? s.max_reflect : reflections)};
+			add(&s.refl_landed[k], weight);
+		}
 		add(&s.scalars[self_energy_sum], weight * hit.energy);
 		add(&s.scalars[self_angle_sum], weight * hit.angle);
-		add(&s.self[e], w_new);
-		add(&s.scalars[self_total], w_new);
-		if (!(y > 0.0)) add(&s.scalars[self_num_below], 1.0);
+		if (s.self_on)
+		{
+			add(&s.self[e], w_self);
+			add(&s.scalars[self_total], w_self);
+			if (!(y > 0.0)) add(&s.scalars[self_num_below], 1.0);
+		}
 		if (hit.energy > s.energy_max) add(&s.scalars[self_num_above], 1.0);
+		if (w_refl > 0.0)
+		{
+			add(&s.reflected[e], w_refl);
+			add(&s.scalars[refl_total], w_refl);
+			// SelfSource::view sets these with reflection on; the guard
+			// only keeps a view made without them (tests) safe
+			if (s.redeposited != nullptr) add(&s.redeposited[e], -w_refl);
+			if (s.prompt != nullptr && is_prompt(pt, prompt_by))
+				add(&s.prompt[e], -w_refl);
+		}
 
-		// 3. Roulette
+		// 3. Roulette on the weight of both, then which it carries on as
 		Rebirth r {};
 		const double w {roulette(w_new, s.min_weight, rng.next_double())};
 		if (!(w > 0.0))
@@ -967,12 +1256,18 @@ namespace Sputtering
 			if (w_new > 0.0) add(&s.scalars[self_roulette_lost], w_new);
 			return r;
 		}
-		if (generation + 1 > s.max_gen)
+		const bool reflect {s.reflect_on
+			&& rng.next_double() * w_new < w_refl};
+		if (reflect && reflections + 1 > s.max_reflect)
+		{
+			r.reflect_limit = true;
+			return r;
+		}
+		if (!reflect && generation + 1 > s.max_gen)
 		{
 			r.avalanche = true;
 			return r;
 		}
-		add(&s.gen_weight[generation + 1], w);
 
 		// 4. The atom: where it hit, just inside the plasma cell
 		constexpr double inset {1e-3};
@@ -996,14 +1291,37 @@ namespace Sputtering
 		r.k = s.el.k[e];
 
 		// Its energy and direction
-		const double e_atom {sample_thompson(s.table.target_Es,
-			s.lambda * hit.energy, rng.next_double())};
+		double e_atom {};
+		double d[3];
+		if (reflect)
+		{
+			// One of the table's reflected atoms (sample_reflected). There
+			// is one, since R_N > 0 means a corner with R_N > 0.
+			const double u_point {rng.next_double()};
+			const double u_atom {rng.next_double()};
+			const ReflectedAtom a {sample_reflected(s.table, hit.energy,
+				hit.angle, u_point, u_atom)};
+			if (!a.ok) return Rebirth {};
+			e_atom = a.energy_share * hit.energy;
+			reflected_direction(n, v, a.cos_polar, a.azimuth, d);
+			add(&s.scalars[refl_carried], w);
+			add(&s.refl_weight[reflections + 1], w);
+			add(&s.scalars[refl_energy_sum], w * e_atom);
+			add(&s.scalars[refl_angle_sum], w * std::acos(std::fmin(
+				std::fmax(a.cos_polar, 0.0), 1.0)) * 180.0 / Constants::pi);
+			r.reflected = true;
+		}
+		else
+		{
+			add(&s.gen_weight[generation + 1], w);
+			e_atom = sample_thompson(s.table.target_Es, s.lambda
+				* hit.energy, rng.next_double());
+			const double u1 {rng.next_double()};
+			const double u2 {rng.next_double()};
+			cosine_direction(n, u1, u2, d);
+		}
 		const double speed {std::sqrt(2.0 * e_atom * Constants::ev_to_j
 			/ s.imp_mass_kg)};
-		const double u1 {rng.next_double()};
-		const double u2 {rng.next_double()};
-		double d[3];
-		cosine_direction(n, u1, u2, d);
 		r.vX = speed * d[0];
 		r.vY = speed * d[1];
 		r.vZ = speed * d[2];
@@ -1022,8 +1340,18 @@ namespace Sputtering
 	{
 		int device_id {-1};		///< GPU the arrays are on, -1 for none
 		SelfView view {};		///< Self-sputtering, with device pointers
-		int* avalanche {};		///< Set to 1 by the boundary kernel if a
-								///< chain reached sput_self_max_gen
+		int* avalanche {};		///< Flags set by the boundary kernel
+								///< (atomicOr): self_avalanche if a chain
+								///< reached sput_self_max_gen,
+								///< self_reflect_limit if a particle
+								///< reached sput_reflect_max
+	};
+
+	/// The bits of SelfDevice::avalanche
+	enum SelfFlag : int
+	{
+		self_avalanche = 1,
+		self_reflect_limit = 2
 	};
 
 	/**
