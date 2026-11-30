@@ -1681,6 +1681,14 @@ namespace SaveResults
 		save_vector_1d(group, self->reflected(), "reflected", dim_elem,
 			"rate reflected off the element (sum of weight * reflection "
 			"coefficient); not counted in redeposited", "(atoms/s)");
+		const netCDF::NcDim dim_refl {group.addDim("reflections",
+			self->reflection_weight().size())};
+		save_vector_1d(group, self->reflection_weight(), "reflection_weight",
+			dim_refl, "rate carried on as atoms reflected k times (index k; "
+			"0 is left empty)", "(atoms/s)");
+		save_vector_1d(group, self->reflection_landed(), "reflection_landed",
+			dim_refl, "rate landing on wall elements from atoms reflected k "
+			"times", "(atoms/s)");
 		group.putAtt("reflected_total", netCDF::ncDouble,
 			self->reflected_total());
 		group.putAtt("reflected_mean_R", netCDF::ncDouble,

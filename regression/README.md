@@ -19,6 +19,7 @@ files in this directory are older and are not part of this set.
 | `reg_sheath_angles` | D⁺ test ions fall from 10 ρ_s through the `"borodkina"` sheath field onto a wall, with the field at 45° or 60° to the normal, pushed by the main loop's routines or (`_sampler`) by `Sheath::sample_impacts` | Energy conservation (exactly), Borodkina and Tsvetkov's impact angle distributions (Fig. 2a of their 2015 paper), and the sampler against the main loop |
 | `reg_sheath_impacts` | The sputtered source from the D⁺ impact energies and angles of the sheath model (`sput_impact_opt = "sheath"`), with synthetic yield tables and RustBCA's D on W | The same source as `"formula"` for a constant yield; for a yield linear in energy, the drop plus the flux-weighted mean energy the ions enter the sheath with; at B along the normal, the angle distribution from the drop; Borodkina's cases against `reg_sheath_angles`' sampler |
 | `reg_self_sputter` | Tungsten landing on the wall sputters more tungsten, with a constant yield Y0 (0.5, 1.25) | The weight in each generation, W_{g+1} = Y0 L_g, and the total S f₀ Y0 / (1 − f₁ Y0), with the self-sputtered atoms coming back as often as the D-sputtered ones |
+| `reg_reflection` | Tungsten landing on the wall is reflected with a constant R0 (0.5), alone or with self-sputtering (Y0 0.3) | The weight per reflection count, V_{k+1} = R0 M_k, the total S f₀ R0 / (1 − f_r R0), the split R0 : Y0 between reflected and sputtered atoms, and the reflected atoms' start against the table |
 
 Each case has variants (other charge states, collision sub-cycling off,
 the GPU, one heat flux or one drift at a time), chosen by a command-line
@@ -70,6 +71,11 @@ python <flan>/regression/make_self_tables.py
 for v in y05 y125 w_te20 w_te50 y05_gpu y125_gpu w_te20_gpu; do
     <build dir>/reg_self_sputter $v
 done
+python <flan>/regression/make_reflection_tables.py
+for v in r05 r05_y03 w_te20 w_te20_noref w_te50 w_te50_noref; do
+    <build dir>/reg_reflection $v
+    <build dir>/reg_reflection ${v}_gpu
+done
 ```
 
 Leave out the `_gpu` variants without a GPU. The collision runs
@@ -96,12 +102,19 @@ those in the same directory.
 `make_self_tables.py` writes, and `data/sputtering/W_on_W.h5` for the
 `w_te<Te>` variants. y05 takes about 4 minutes on 16 cores.
 
+`reg_reflection` needs the same, with the constant table
+`refl_r05_y03.h5` in the working directory, which
+`make_reflection_tables.py` writes. Each run takes under a minute on 16
+cores or a GPU. The `w_te<Te>` and `w_te<Te>_noref` variants are printed
+side by side by the checker, so run them in the same directory.
+
 ## Checking
 
 ```
 python <flan>/regression/check_collisions.py <output directory>
 python <flan>/regression/check_drifts.py <output directory>
 python <flan>/regression/check_redeposition.py <output directory>
+python <flan>/regression/check_reflection.py <output directory>
 python <flan>/regression/check_sheath_angles.py <output directory>
 python <flan>/regression/check_sheath_impacts.py <output directory>
 python <flan>/regression/check_self_sputter.py <output directory>
@@ -112,7 +125,7 @@ inputs from the files themselves, prints a table and writes plots
 (`check_friction.png`, `check_thermal_force.png`, `check_drifts.png`,
 `check_redeposition.png`, `check_sheath_angles.png`,
 `check_sheath_impacts.png`,
-`check_self_sputter.png`). The exit status is
+`check_self_sputter.png`, `check_reflection.png`). The exit status is
 1 if a check failed.
 
 ### Prompt redeposition
@@ -316,3 +329,38 @@ full ionization and the sheath on, and are printed, not checked: the
 self-sputtered rate, the multiplication, the landing ions' mean charge,
 energy and yield, and the yield at the energies the charges fall through.
 
+### Reflection
+
+With `sput_reflect = "on"`, a W atom or ion landing on the wall is
+reflected with the coefficient R_N, and with `sput_self` on also
+sputters Y atoms: the particle carries on with its weight times R_N + Y,
+as a reflected atom with probability R_N / (R_N + Y). The output tallies
+the weight carried on as atoms reflected k times, V_k (V₀ = S), and the
+weight landing from them, M_k, as the generations are tallied for
+self-sputtering. f₀ = M₀ / S and f_r = Σ_{k≥1} M_k / Σ_{k≥1} V_k are the
+return fractions of the sputtered and the reflected atoms.
+
+`r05` and `r05_y03` are `reg_self_sputter`'s constant-yield case with the
+table from `make_reflection_tables.py`: R0 = 0.5, Y0 = 0.3, and every
+reflected atom leaving with half the impact energy at cos 0.8 from the
+normal. `r05` has self-sputtering off. The script checks:
+
+- `r05`: V_{k+1} = R0 M_k, exactly or binomially with roulette, as for
+  the generations; the reflected rate, the carried weight, the
+  redeposited rate ((1 − R0) of what landed) and the count of reflected
+  fates against the tallies; and the reflected rate against
+  S f₀ R0 / (1 − f_r R0), to 2%. f_r isn't compared with f₀: the
+  reflected atoms leave with tens of eV, much faster than sputtered ones,
+  so fewer are back by `imp_max_time`.
+- `r05_y03`: the reflected and self-sputtered rates are R0 and Y0 times
+  the landed one; the reflected share of the particles that carry on is
+  R0 / (R0 + Y0) within 4 binomial standard deviations; and the weight
+  carried on is (R0 + Y0) times the landed weight, to 2%.
+- Both: the reflected atoms' mean angle from the normal is acos(0.8), and
+  their mean energy half the landings' mean impact energy, to 2%.
+
+`w_te<Te>` use the RustBCA W on W table with self-sputtering at Te = Ti =
+20 or 50 eV, as `reg_self_sputter`'s, and are printed, not checked, beside
+`w_te<Te>_noref` (the same without reflection): the mean R_N, the
+reflected atoms' mean energy and angle, and the self-sputtered, prompt
+and net erosion rates over the source with and without reflection.

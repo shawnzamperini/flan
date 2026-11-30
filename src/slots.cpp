@@ -248,7 +248,7 @@ namespace Slots
 
 	/**
 	* How many times each particle has been reflected off the wall: 0 when
-	* it's born, and one more each time it
+	* it's born or self-sputtered (a new atom), and one more each time it
 	* lands and carries on as a reflected atom (Sputtering::SelfSource),
 	* which doesn't change its generation. On the GPU too
 	* (SlotsDevice::reflections).

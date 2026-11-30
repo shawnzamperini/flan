@@ -307,6 +307,10 @@ namespace
 		same(gpu_dep.charge(), cpu_dep.charge(), "charge");
 		same(gpu_dep.prompt(), cpu_dep.prompt(), "prompt");
 		same(gpu_self.reflected(), cpu_self.reflected(), "reflected");
+		same(gpu_self.reflection_weight(), cpu_self.reflection_weight(),
+			"reflection_weight");
+		same(gpu_self.reflection_landed(), cpu_self.reflection_landed(),
+			"reflection_landed");
 		EXPECT_LT(rel(gpu_self.reflected_total(), cpu_self.reflected_total(),
 			1e-300), 1e-12);
 		EXPECT_LT(rel(gpu_self.reflected_carried(),

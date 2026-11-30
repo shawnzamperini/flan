@@ -313,7 +313,9 @@ namespace Boundary
 				}
 				else
 				{
+					// A new atom: one generation on, not yet reflected
 					slots.set_generation(i, slots.generation()[i] + 1);
+					slots.set_reflections(i, 0);
 					++local.self_sputtered;
 				}
 				return true;

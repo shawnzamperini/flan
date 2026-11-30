@@ -2449,6 +2449,13 @@ TEST_F(SputteringTable, ReflectRebirth)
 	EXPECT_NEAR(self.generation_weight()[1], (n - reflected) * 0.75 * w0,
 		1e-9 * n * w0);
 	EXPECT_NEAR(self.generation_landed()[0], n * w0, 1e-9 * n * w0);
+	// By reflection count: all landed unreflected, the reflected ones
+	// carried on as reflected once
+	ASSERT_EQ(self.reflection_weight().size(), 1001u);
+	EXPECT_NEAR(self.reflection_landed()[0], n * w0, 1e-9 * n * w0);
+	EXPECT_NEAR(self.reflection_weight()[1], carried_refl, 1e-9 * n * w0);
+	EXPECT_EQ(self.reflection_weight()[0], 0.0);
+	EXPECT_EQ(self.reflection_weight()[2], 0.0);
 
 	// A prompt return has the reflected part taken off the prompt rate
 	// too; a later one doesn't
@@ -2564,6 +2571,8 @@ TEST_F(SputteringTable, ReflectBoundary)
 	EXPECT_EQ(fates.self_sputtered, 0);
 	EXPECT_NEAR(dep.total(), 0.75 * w0, 1e-12 * w0);
 	EXPECT_NEAR(self.reflected_total(), 0.25 * w0, 1e-12 * w0);
+	EXPECT_NEAR(self.reflection_landed()[1], w0, 1e-12 * w0);
+	EXPECT_NEAR(self.reflection_weight()[2], 0.25 * w0, 1e-12 * w0);
 }
 
 // Reflection needs a table with it, and the deposition tallies to take
@@ -2662,6 +2671,7 @@ TEST_F(SputteringTable, SelfBoundary)
 	slots.set_weight(0, w0);
 	slots.set_pt(0, 3e-6);
 	slots.set_t(0, 1e-6);
+	slots.set_reflections(0, 3);
 	slots.set_state(0, 0);
 
 	std::vector<pcg32> rngs {};
@@ -2672,6 +2682,8 @@ TEST_F(SputteringTable, SelfBoundary)
 	EXPECT_EQ(slots.state()[0], 0);
 	EXPECT_EQ(slots.q()[0], 0);
 	EXPECT_EQ(slots.generation()[0], 1);
+	EXPECT_EQ(slots.reflections()[0], 0);	// a new atom
+	EXPECT_TRUE(self.reflection_weight().empty());	// reflection off
 	EXPECT_DOUBLE_EQ(slots.weight()[0], 2.0 * w0);
 	EXPECT_DOUBLE_EQ(slots.pt()[0], 0.0);
 	EXPECT_DOUBLE_EQ(slots.t()[0], 1e-6);

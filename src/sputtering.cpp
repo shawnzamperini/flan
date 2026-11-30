@@ -2406,7 +2406,10 @@ namespace Sputtering
 		m_self(source.size(), 0.0),
 		m_reflected(source.size(), 0.0),
 		m_gen_weight(opts.sput_self_max_gen() + 1, 0.0),
-		m_gen_landed(opts.sput_self_max_gen() + 1, 0.0)
+		m_gen_landed(opts.sput_self_max_gen() + 1, 0.0),
+		m_refl_weight(opts.sput_reflect() == "on"
+			? opts.sput_reflect_max() + 1 : 0, 0.0),
+		m_refl_landed(m_refl_weight.size(), 0.0)
 	{
 		if (std::lround(table.projectile_Z()) != opts.imp_atom_num())
 		{
@@ -2564,6 +2567,8 @@ namespace Sputtering
 		v.self = m_self.data();
 		v.gen_weight = m_gen_weight.data();
 		v.gen_landed = m_gen_landed.data();
+		v.refl_weight = m_refl_weight.data();
+		v.refl_landed = m_refl_landed.data();
 		v.scalars = m_scalars.data();
 		return v;
 	}
@@ -2589,6 +2594,8 @@ namespace Sputtering
 		sum(m_reflected);
 		sum(m_gen_weight);
 		sum(m_gen_landed);
+		sum(m_refl_weight);
+		sum(m_refl_landed);
 		std::vector<double> scalars(m_scalars.begin(), m_scalars.end());
 		sum(scalars);
 		if (rank != root) return;
@@ -2645,7 +2652,12 @@ namespace Sputtering
 	* @name Reflection accessors
 	* Whether self-sputtering and reflection are on, the reflection limit;
 	* the reflected rate off each element and in total (sum of w R_N over
-	* the landings, atoms/s); the weight-averaged R_N of the landings; and
+	* the landings, atoms/s); the weight carried on as atoms reflected k
+	* times (index k, 1 to sput_reflect_max; 0 is left empty) and the
+	* weight landing from atoms reflected k times (0 to sput_reflect_max),
+	* both empty with reflection off, as the reflection count is what
+	* generation_weight and generation_landed are to the generation; the
+	* weight-averaged R_N of the landings; and
 	* the weight carried on as reflected atoms, with its weight-averaged
 	* energy (eV) and angle from the normal (degrees) as they leave.
 	*/
@@ -2655,6 +2667,10 @@ namespace Sputtering
 	int SelfSource::max_reflect() const {return m_max_reflect;}
 	const std::vector<double>& SelfSource::reflected() const
 		{return m_reflected;}
+	const std::vector<double>& SelfSource::reflection_weight() const
+		{return m_refl_weight;}
+	const std::vector<double>& SelfSource::reflection_landed() const
+		{return m_refl_landed;}
 	double SelfSource::reflected_total() const
 		{return m_scalars[refl_total];}
 	double SelfSource::mean_reflection() const
@@ -3145,6 +3161,8 @@ namespace Sputtering
 		d.self = zeros_on_gpu(m_self.size(), "self-sputtering");
 		d.gen_weight = zeros_on_gpu(m_gen_weight.size(), "self-sputtering");
 		d.gen_landed = zeros_on_gpu(m_gen_landed.size(), "self-sputtering");
+		d.refl_weight = zeros_on_gpu(m_refl_weight.size(), "reflection");
+		d.refl_landed = zeros_on_gpu(m_refl_landed.size(), "reflection");
 		d.scalars = zeros_on_gpu(num_self_scalars, "self-sputtering");
 		Errors::check_cuda(cudaMalloc(&out.avalanche, sizeof(int)),
 			"SelfSource::to_device");
@@ -3180,6 +3198,8 @@ namespace Sputtering
 		if (d.reflected != nullptr) add(m_reflected, d.reflected);
 		add(m_gen_weight, d.gen_weight);
 		add(m_gen_landed, d.gen_landed);
+		if (d.refl_weight != nullptr) add(m_refl_weight, d.refl_weight);
+		if (d.refl_landed != nullptr) add(m_refl_landed, d.refl_landed);
 		const std::vector<double> scalars {copy_from_gpu(d.scalars,
 			num_self_scalars, "SelfSource::add_from_device")};
 		for (std::size_t n {}; n < num_self_scalars; ++n)
@@ -3215,6 +3235,8 @@ namespace Sputtering
 		free_gpu(d.self);
 		free_gpu(d.gen_weight);
 		free_gpu(d.gen_landed);
+		free_gpu(d.refl_weight);
+		free_gpu(d.refl_landed);
 		free_gpu(d.scalars);
 		cudaFree(self_d.avalanche);
 #endif

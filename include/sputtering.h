@@ -539,6 +539,10 @@ namespace Sputtering
 		std::vector<double> m_gen_landed {};	///< Weight landing on
 												///< elements from each
 												///< generation
+		std::vector<double> m_refl_weight {};	///< Weight carried on as
+												///< atoms reflected k times
+		std::vector<double> m_refl_landed {};	///< Weight landing from
+												///< atoms reflected k times
 		/// The rates, sums and counts (SelfScalar), in one array so the
 		/// routine shared with the GPU (rebirth in sputtering_hd.h) adds
 		/// to them the same way
@@ -586,6 +590,8 @@ namespace Sputtering
 		bool reflect_on() const;
 		int max_reflect() const;
 		const std::vector<double>& reflected() const;
+		const std::vector<double>& reflection_weight() const;
+		const std::vector<double>& reflection_landed() const;
 		double reflected_total() const;
 		double mean_reflection() const;
 		double reflected_carried() const;

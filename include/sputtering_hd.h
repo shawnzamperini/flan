@@ -1096,6 +1096,13 @@ namespace Sputtering
 								///< (max_gen + 1 values)
 		double* gen_landed {};	///< Weight landing on elements from each
 								///< generation (max_gen + 1 values)
+		double* refl_weight {};	///< Weight carried on as atoms reflected
+								///< k times, for k 1 to max_reflect
+								///< (max_reflect + 1 values; with
+								///< reflection on)
+		double* refl_landed {};	///< Weight landing on elements from atoms
+								///< reflected k times (max_reflect + 1
+								///< values; with reflection on)
 		double* scalars {};		///< num_self_scalars values
 	};
 
@@ -1215,6 +1222,12 @@ namespace Sputtering
 			? s.max_gen : generation)};
 		add(&s.scalars[self_landed], weight);
 		add(&s.gen_landed[g], weight);
+		if (s.reflect_on)
+		{
+			const int k {reflections < 0 ? 0 : (reflections > s.max_reflect
+				? s.max_reflect : reflections)};
+			add(&s.refl_landed[k], weight);
+		}
 		add(&s.scalars[self_energy_sum], weight * hit.energy);
 		add(&s.scalars[self_angle_sum], weight * hit.angle);
 		if (s.self_on)
@@ -1292,6 +1305,7 @@ namespace Sputtering
 			e_atom = a.energy_share * hit.energy;
 			reflected_direction(n, v, a.cos_polar, a.azimuth, d);
 			add(&s.scalars[refl_carried], w);
+			add(&s.refl_weight[reflections + 1], w);
 			add(&s.scalars[refl_energy_sum], w * e_atom);
 			add(&s.scalars[refl_angle_sum], w * std::acos(std::fmin(
 				std::fmax(a.cos_polar, 0.0), 1.0)) * 180.0 / Constants::pi);

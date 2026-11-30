@@ -149,7 +149,9 @@ namespace Boundary
 				}
 				else
 				{
+					// A new atom: one generation on, not yet reflected
 					slots_d.generation[i] += 1;
+					slots_d.reflections[i] = 0;
 					++tally.n[fate_self_sputtered];
 				}
 				return true;

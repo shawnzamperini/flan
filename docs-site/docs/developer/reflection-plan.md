@@ -1,7 +1,7 @@
 # Wall Reflection Plan
 
 Status: decisions accepted (2026-11-30), decision 3 revised and notes
-A to C added on review of the code. R0 to R3 done (2026-11-30); R4 next. Branch
+A to C added on review of the code. R0 to R4 done (2026-11-30); R5 next. Branch
 `reflection`. The "Later" item of the
 [Sheath and Self-Sputtering Plan](sheath-plan.md).
 
@@ -436,6 +436,64 @@ over much of the range that W ions hit at); `sput_reflect_max` = 1000.
   energy, the change in prompt redeposition and net erosion against the
   same case without reflection.
 - `_gpu` variants of each, through the same checker.
+
+### R4 results (2026-11-30)
+
+- **New tallies.** The checks need the weight by reflection count, as
+  `check_self_sputter.py` uses the generations, so the output gained
+  them:
+    - `reflection_weight`: the weight carried on as atoms reflected k
+      times.
+    - `reflection_landed`: the weight landing from atoms reflected k
+      times.
+  
+  They're on the CPU and the GPU, written only with reflection on, and
+  covered by the unit tests and the GPU comparison.
+- **Changed behaviour: a sputtered atom's reflection count goes back to
+  0.** It's a new atom. In R2 and R3 it kept the count of the particle
+  that landed, which mixed the reflection counts of different atoms and
+  made `sput_reflect_max` count across atoms.
+- **Case and checker.** `reg_reflection`, `make_reflection_tables.py` and
+  `check_reflection.py` are as planned. The constant table has R0 =
+  0.5 and Y0 = 0.3, and every reflected atom leaves with half the impact
+  energy at cos 0.8. The variants:
+    - `r05`: reflection alone.
+    - `r05_y03`: with self-sputtering.
+    - `w_te20` and `w_te50` with their `_noref` twins.
+    - The `_gpu` variants of each.
+  
+  Each takes under a minute.
+- **Results.** Every check passes on the CPU and the GPU.
+    - `r05`: the bookkeeping per reflection count is exact (worst 0.46
+      of the binomial tolerance where roulette plays). The tallies agree
+      to 2e-13.
+    - The chain: T_r/S is 0.397 on the CPU and 0.401 on the GPU, against
+      the predicted 0.397 and 0.401. f_0 is 0.59, f_r 0.52 to 0.53: the
+      reflected atoms are faster, so fewer are back by `imp_max_time`.
+    - `r05_y03`: 16445 of 26172 particles were reflected against an
+      expected 16358 ± 78 (CPU), and 16147 of 25834 against 16146 (GPU).
+    - The reflected atoms' mean angle matches acos(C0) to 1e-9 degrees.
+      Their mean energy is within 0.1% of S0 times the mean impact
+      energy.
+    - RustBCA, printed only: the mean R_N is 0.001 at Te = 20 eV and
+      0.005 at 50 eV. The W lands near the normal at 60 to 120 eV, where
+      R_N is small. The reflected atoms leave at about 0.3 of the impact
+      energy, about 60 degrees from the normal. Net erosion changes by 1
+      to 2%, within the scatter between runs.
+- **Still passing.** `reg_self_sputter` (y05, y125 and their `_gpu`
+  variants). `ctest` in both trees, except `MPITest` (needs `srun`) and
+  sometimes `LiveSlotsCUDATest` (below).
+- **Found: `LiveSlotsCUDATest` fails intermittently.** It isn't caused
+  by reflection: `main` fails it too, in 5 of 8 runs interleaved with
+  the branch's 3 of 8. It fails more often when the node is busy.
+    - Positions and velocities differ in the same 1103 slots between the
+      runs with and without the live-slot list.
+    - `compute-sanitizer` initcheck and memcheck report no
+      uninitialized read or out-of-bounds access, even in a failing run,
+      so it's timing-dependent.
+  
+  It belongs to the live-slot work, not this plan. It needs its own
+  look.
 
 **R5. End-to-end runs.**
 
