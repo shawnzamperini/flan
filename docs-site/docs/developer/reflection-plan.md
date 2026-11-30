@@ -154,17 +154,49 @@ seed of `W_on_W.h5`. The check scripts were throw-away; what they found:
   the list (reflected = `incident`, ux < 0, E > 0) agrees with
   `reflection_coefficient` within counting error (0.515 against 0.522
   at 300 eV, 70°; 0.174 against 0.172 at 100 eV, 70°, 4000 ions each).
-- **Published values.** Not compared. Eckstein's IPP 9/117 and 9/54
-  (pure.mpg.de) couldn't be downloaded, and no SDTrimSP data was at
-  hand. A search summary of IPP 9/54 (not the report itself) says its
-  self-sputtering yields are more than ten times R_N over the whole
-  energy range; at normal incidence the table agrees (Y / R_N about 30
-  to 70 at 0° from 300 eV to 3 keV), but at oblique incidence it
-  doesn't (below), so the report's angles need checking.
-  Left open until a copy is available. BCA is weakest at low energy,
-  where binary collisions and a planar surface binding energy are poor
-  approximations, which is exactly where reflection starts.
-- **Where reflection matters.** A pass over the table's whole grid
+- **Published values.** Against Eckstein's TRIM.SP tables for W on W
+  (IPP 9/117, 1998: Kr-C potential, E_s = 8.68 eV, equipartition of
+  Lindhard-Scharff and Oen-Robinson stopping; 16 energies from 20 eV to
+  1 keV, angles 0° to 85°), with RustBCA run at the same points (4000 to
+  2×10^5 ions):
+
+  | E (eV) | R_N, RustBCA / TRIM.SP, 45° to 85° | At 0° |
+  |---|---|---|
+  | 1000 | 0.92 to 1.01 | 0.91 |
+  | 500 | 0.87 to 0.92 | 0.72 |
+  | 300 | 0.78 to 0.84 | 0.44 |
+  | 200 | 0.63 to 0.75 | 0.17 |
+  | 100 | 0.30 to 0.49 | (both < 0.001) |
+  | 50 | 0.04 to 0.26 | (both 0) |
+
+  So above 300 eV the two agree within about 20% (10% at 1 keV), and
+  below 200 eV RustBCA reflects much less: by 2 to 3 at 100 eV, and its
+  onset is at about 35 eV at grazing against 20 to 25 eV for TRIM.SP.
+  The mean energy of the reflected atoms (R_E / R_N) is lower in RustBCA
+  too, by 10 to 30% at oblique angles (0.33 against 0.42 to 0.48 at
+  100 eV, 75° to 85°). E_s of 8.68 instead of 8.79 eV changes RustBCA's
+  R_N by under 10%.
+
+  The difference isn't specific to reflection: RustBCA's yields in
+  `W_on_W.h5` are also below TRIM.SP's near threshold (0.07 to 0.4 times
+  at 50 eV, 0.55 to 0.9 at 100 eV) and above them at grazing angles from
+  200 eV (up to 2 times at 85°). The balance of reflection against
+  sputtering, which sets decision 4's split, shifts the same way: R_N / Y
+  at 100 eV, 75° is 1.8 in RustBCA against 3.1 in TRIM.SP; R_N passes Y
+  at about 60° against 55° at 100 eV (IPP 9/54 also gives 55°).
+
+  IPP 9/54 (1985, TRIM.SP) agrees qualitatively with both: R_N at normal
+  incidence of order 1% with a reflected mean energy of a few percent of
+  E_0, reflection passing sputtering at about 55° (100 eV) and 80°
+  (1 keV), and reflection dominant at grazing incidence. It notes that
+  non-local electronic loss above the surface lowers R_N by about 25%,
+  and that BCA neglects spikes, which may matter for W. With no
+  experiment to decide between the two codes for W self-reflection, the
+  factor of 2 to 3 below 100 eV is the model uncertainty to state in the
+  docs. The cause wasn't found: RustBCA's model options can't be set
+  through its Python calls, and there's no RustBCA source or Rust
+  toolchain on the system to try them.
+- **Where reflection matters (RustBCA).** A pass over the table's whole grid
   (2000 ions per point): nothing is reflected below 40 eV; it starts at
   about 40 eV at grazing and 50 eV at 45°. **R_N is larger than Y at
   oblique angles below a few hundred eV** (at 94 eV, 0.15 against 0.11
@@ -293,8 +325,8 @@ over much of the range that W ions hit at); `sput_reflect_max` = 1000.
 
 - `sputtering.md`: a Reflection section (the data, what a landing does,
   output), "Making a new table", and Limitations (no reflection removed;
-  BCA at low energy; reflected atoms always neutral; the published
-  comparison of R0 if still open), and in Output the note that
+  BCA at low energy, with R0's comparison to TRIM.SP as the
+  uncertainty; reflected atoms always neutral), and in Output the note that
   `generation_landed` counts landings and that the deposition histograms
   include reflected landings. `input-options.md`: which `sput_self_*`
   options reflection uses. `code-structure.md` if the view or slots
