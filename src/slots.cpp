@@ -35,7 +35,8 @@ namespace Slots
 	*
 	* Every per-particle vector is resized to N. The values are zero
 	* initialized, so every slot starts with state 0 (alive). The mass and
-	* atomic number are not set here, use set_mass and set_Z.
+	* atomic number start at 0; set them with set_mass and set_Z before
+	* pushing or colliding the particles.
 	*
 	* @param N Number of particle slots.
 	*/

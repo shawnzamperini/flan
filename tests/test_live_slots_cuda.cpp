@@ -10,13 +10,16 @@
 * filled, most of them then killed at scattered places, and a few refilled.
 */
 
+#include <cmath>
 #include <cstdint>
+#include <cstring>
 #include <cuda_runtime.h>
 #include <gtest/gtest.h>
 #include <vector>
 
 #include "background.h"
 #include "background_device.h"
+#include "constants.h"
 #include "impurity_stats.h"
 #include "impurity_stats_device.h"
 #include "options.h"
@@ -66,6 +69,11 @@ namespace
 			bkg_d = bkg.to_device();
 			opts_d = opts.to_device();
 			for (int i {}; i < num_slots; ++i) slots.set_state(i, 1);
+
+			// The impurity, as a run sets it from the options (a mass of 0
+			// would make the push and collisions give NaN)
+			slots.set_mass(opts.imp_mass_amu() * Constants::amu_to_kg);
+			slots.set_Z(opts.imp_atom_num());
 			slots_d = slots.to_device();
 			rngs_d = init_rngs_cuda(slots_d, 7);
 
@@ -120,14 +128,43 @@ namespace
 		Impurity::free_stats(stats_d, 0);
 	}
 
+	/**
+	* Expects two arrays to hold the same values bit for bit. Compared as
+	* bytes, not with !=, so identical NaNs count as the same: a NaN is
+	* caught by expect_finite as a NaN, not mistaken for a difference
+	* between the runs.
+	*
+	* @param a Values from one run.
+	* @param b Values from the other.
+	* @param what Name of the array, for the message.
+	*/
 	template <typename T>
 	void expect_same(const std::vector<T>& a, const std::vector<T>& b,
 		const char* what)
 	{
 		ASSERT_EQ(a.size(), b.size()) << what;
 		int differ {};
-		for (std::size_t i {}; i < a.size(); ++i) differ += (a[i] != b[i]);
+		for (std::size_t i {}; i < a.size(); ++i)
+			differ += (std::memcmp(&a[i], &b[i], sizeof(T)) != 0);
 		EXPECT_EQ(differ, 0) << what << " differs in " << differ << " slots";
+	}
+
+	/**
+	* Expects the values of the live slots to be finite, so the comparison
+	* checks real results and not NaNs from a bad setup.
+	*
+	* @param v Values of every slot.
+	* @param state State of every slot (0 alive).
+	* @param what Name of the array, for the message.
+	*/
+	void expect_finite(const std::vector<double>& v,
+		const std::vector<int>& state, const char* what)
+	{
+		int bad {};
+		for (std::size_t i {}; i < v.size(); ++i)
+			bad += (state[i] == 0 && !std::isfinite(v[i]));
+		EXPECT_EQ(bad, 0) << what << " is not finite in " << bad
+			<< " live slots";
 	}
 }
 
@@ -197,6 +234,12 @@ TEST(LiveSlotsCUDA, SameResultsWithAndWithoutList)
 
 	const Slots::Slots a {s.slots.to_host(s.slots_d)};
 	const Slots::Slots b {copy.to_host(all_d)};
+	expect_finite(a.x(), a.state(), "x");
+	expect_finite(a.y(), a.state(), "y");
+	expect_finite(a.z(), a.state(), "z");
+	expect_finite(a.vX(), a.state(), "vX");
+	expect_finite(a.vY(), a.state(), "vY");
+	expect_finite(a.vZ(), a.state(), "vZ");
 	expect_same(a.x(), b.x(), "x");
 	expect_same(a.y(), b.y(), "y");
 	expect_same(a.z(), b.z(), "z");
