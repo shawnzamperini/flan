@@ -6,7 +6,7 @@
 
 Flan uses date-based versions, `YEAR.MONTH.N`: `2026.12.0` is the first
 release of December 2026, and `2026.12.1` the next one that month. `N`
-starts at 0 each month.
+starts at 0 each month. The month has no leading zero (`2027.1.0`).
 
 The version comes from git tags, so nothing in the code has to be edited
 for it. Every build runs `git describe` (in `cmake/git_commit.cmake`) and
@@ -26,14 +26,23 @@ it as `2026.12.0-g4c65d33`.
 
 ## Making a release
 
-1. Set the fallback version in `project()` in `CMakeLists.txt` to the new
-   version and commit it.
-2. Tag that commit with an annotated tag and push it:
+From a clean `main`, run
 
-    ```
-    git tag -a v2026.12.0 -m "Flan 2026.12.0"
-    git push origin v2026.12.0
-    ```
+```
+./release.sh
+```
+
+It fetches the tags from GitHub, picks the next version for the current
+month, sets it as the fallback version in `project()` in `CMakeLists.txt`,
+commits that, and makes the annotated tag. It doesn't push; it prints the
+command to, e.g.
+
+```
+git push origin main v2026.12.1
+```
+
+`./release.sh --dry-run` prints the version it would make and changes
+nothing.
 
 Pushing the tag runs `.github/workflows/release.yml`, which makes a GitHub
 Release with notes listing the commits since the previous release.
