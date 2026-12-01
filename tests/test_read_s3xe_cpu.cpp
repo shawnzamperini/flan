@@ -792,12 +792,14 @@ TEST(ReadS3XESteady, PushUsesTheOneFrame)
 }
 
 // A 2D save (one toroidal plane, no ghost cells in phi) reads the same as
-// the same plasma written with the phi ghost cells: the reader makes them
-// as the periodic copies of the plane. A phi ghost count other than 0 or
+// the same plasma written with the phi ghost cells, heat fluxes from the
+// phi face fluxes included: the reader makes the ghosts as the periodic
+// copies of the plane. A phi ghost count other than 0 or
 // Flan's 2 stops the run.
 TEST_F(ReadS3XEPlasma, TwoDimensionalSave)
 {
 	m_mesh.nphi = 1;
+	for (auto& f : m_frames) f.face_fluxes = true;
 	const auto with_ghosts {read()};
 	ASSERT_EQ(with_ghosts.get_zones().get_nz(0), 1);
 
@@ -827,6 +829,22 @@ TEST_F(ReadS3XEPlasma, TwoDimensionalSave)
 		for (std::size_t i {}; i < a.size(); ++i)
 			if (a[i] != b[i]) ++bad;
 		EXPECT_EQ(bad, 0u) << n;
+	}
+
+	// The heat fluxes from the phi face fluxes too, whose cells across
+	// the phi faces are the plane itself
+	ASSERT_GT(with_ghosts.get_q_par_i().get_data().size(), 0u);
+	for (const bool ions : {true, false})
+	{
+		const auto& a {(ions ? with_ghosts.get_q_par_i()
+			: with_ghosts.get_q_par_e()).get_data()};
+		const auto& b {(ions ? without.get_q_par_i()
+			: without.get_q_par_e()).get_data()};
+		ASSERT_EQ(a.size(), b.size());
+		std::size_t bad {};
+		for (std::size_t i {}; i < a.size(); ++i)
+			if (a[i] != b[i]) ++bad;
+		EXPECT_EQ(bad, 0u);
 	}
 
 	// One phi ghost cell isn't something Flan can use

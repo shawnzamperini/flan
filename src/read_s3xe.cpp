@@ -507,6 +507,9 @@ namespace S3X
 	* @param species The species' group: spec0 (electrons) or spec1 (ions).
 	* @param mass_amu The species' mass (amu).
 	* @param t Frame index.
+	* @param g_phi Ghost cells on each phi side in the file: Flan's number,
+	*        or 0 for a 2D save, whose phi neighbors are then the plane's
+	*        periodic copies.
 	* @param q_par Where q_par goes, for frame t (ghost cells not filled).
 	* @param strict If true, a fitted C more than 5% from -2 pi c0 / a0
 	*        stops the run (the thermal force uses q_par); otherwise it's a
@@ -516,7 +519,8 @@ namespace S3X
 	double calc_q_par(const Hdf5::File& file, const Reference& ref,
 		const Mesh& mesh, const Zones::Zones& zones,
 		const std::string& species, const double mass_amu, const int t,
-		Vectors::ZonedVector<BkgFPType>& q_par, const bool strict)
+		const int g_phi, Vectors::ZonedVector<BkgFPType>& q_par,
+		const bool strict)
 	{
 		const std::string sp {"/" + species};
 		const int g {zones.get_ghost()};
@@ -539,7 +543,7 @@ namespace S3X
 			const std::vector<hsize_t> cells {
 				static_cast<hsize_t>(nx + 2 * g),
 				static_cast<hsize_t>(ny + 2 * g),
-				static_cast<hsize_t>(nz + 2 * g)};
+				static_cast<hsize_t>(nz + 2 * g_phi)};
 			const std::vector<hsize_t> faces {static_cast<hsize_t>(nx),
 				static_cast<hsize_t>(ny), static_cast<hsize_t>(nz + 1)};
 			const auto n {read_checked(file, zg + sp + "/n", cells)};
@@ -551,11 +555,13 @@ namespace S3X
 				faces)};
 
 			// Cell (i, j, k) in the plasma file's arrays, which have ghost
-			// cells, so k = -1 is the ghost cell before the first plane
+			// cells, so k = -1 is the ghost cell before the first plane.
+			// Without phi ghosts (a 2D save), k wraps around instead.
 			auto cell = [&](const int i, const int j, const int k)
 			{
+				const int kk {g_phi > 0 ? k + g_phi : ((k % nz) + nz) % nz};
 				return (static_cast<std::size_t>(i + g) * (ny + 2 * g)
-					+ (j + g)) * (nz + 2 * g) + (k + g);
+					+ (j + g)) * (nz + 2 * g_phi) + kk;
 			};
 
 			conductive[zone].resize(fluxn.size());
@@ -784,10 +790,7 @@ namespace S3X
 			}
 			for (auto& h : heat_fluxes)
 			{
-				// calc_q_par needs the phi ghost cells, which a 2D save
-				// doesn't have (nor, in practice, the phi face fluxes)
-				const bool has {g_phi == g
-					&& has_phi_face_fluxes(file, h.species)};
+				const bool has {has_phi_face_fluxes(file, h.species)};
 				if (t == 0)
 				{
 					h.have = has;
@@ -811,7 +814,7 @@ namespace S3X
 					const double mass {h.species == "spec0"
 						? bkg.get_elec_mass_amu() : bkg.get_ion_mass_amu()};
 					calc_q_par(file, ref, mesh, zones, h.species, mass, t,
-						h.q_par, strict);
+						g_phi, h.q_par, strict);
 				}
 			}
 

@@ -130,11 +130,11 @@ A converged SOLEDGE3X run, such as a 2D transport run's final save
   time it spends in a cell, summed, over the cell's volume. The start
   times don't matter, since the plasma doesn't change.
 
-A 2D save has one toroidal plane and no ghost cells in phi. Flan makes
-them as copies of the plane, which is what they would be for an
-axisymmetric plasma. Such a save also has no fluxes on the phi faces, so
-there are no parallel heat fluxes, and the thermal force isn't included
-(a warning says so).
+A 2D save has one toroidal plane and may have no ghost cells in phi.
+Flan then makes them as copies of the plane, which is what they would be
+for an axisymmetric plasma. The heat fluxes for the thermal force come
+from the fluxes on the phi faces as for any other file, if the run saved
+them.
 
 ## Output
 
