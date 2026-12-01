@@ -1,0 +1,179 @@
+# SOLEDGE3X Conductive Heat Flux Plan
+
+Status: proposed (2026-12-01), decisions open. Branch `s3x-conduction`.
+
+## Why
+
+The thermal force needs the parallel conductive heat fluxes of the
+electrons and ions (`q_par_e`, `q_par_i`). On a SOLEDGE3X background, Flan
+works them out from the particle and energy fluxes SOLEDGE3X saves through
+the phi faces (`fluxn/phi`, `fluxE/phi`), since B goes almost straight
+through those faces and the flux there is almost all parallel.
+
+A 2D SOLEDGE3X run (`simu2D = .TRUE.`) has no phi faces to save: all
+toroidal derivatives are zero, so even with `saveFluxes = .TRUE.` its
+files only have the fluxes through the psi and theta faces. Flan then
+has no heat fluxes, and the thermal force is left out with a warning.
+2D transport runs are the ones used as steady backgrounds, so for those
+backgrounds the thermal force is always missing.
+
+### Why not the theta faces
+
+The theta faces are where the parallel flux crosses in a 2D run, but
+B is at a shallow angle to them (b·n ≈ 0.1–0.3). With the drifts on, the
+E x B and magnetic drift fluxes through a theta face are as large as the
+parallel part. On a 2D run with the drifts on, a fit of the ion
+particle flux through the theta faces against the parallel flux
+crossing them (G b·n A) leaves about 80% of the rms flux unexplained,
+whatever face area convention is used. The parallel part can't be
+separated from those faces reliably, so they aren't used.
+
+## Approach
+
+Calculate the heat fluxes from the conduction, as Flan already does for
+HERMES (`hermes_heat_flux = "conduction"`):
+
+    q_par = -kappa_par grad_par T
+
+with Braginskii's kappa_par from each species' collision times, and a
+flux limiter. `Axisym::calc_conductive_heat_fluxes` already does this on
+any axisymmetric-mesh background (SOLEDGE3X shares the code), including
+the target cells, which conduct no heat through the wall face. What's
+needed for SOLEDGE3X:
+
+- **The option**, `s3x_heat_flux`, picking where the heat fluxes come
+  from: `"faces"` (the phi faces, as now), `"conduction"`, `"off"`, or
+  `"auto"` (decision 1).
+- **The conductivity and limiter** SOLEDGE3X used, so the heat flux is
+  the one the run had (decisions 2 and 3). SOLEDGE3X sets the flux
+  limiter for each species (`KappaFluxLimiter`, electrons first), and
+  the HERMES path has one limiter for both, so `Axisym::Conduction`
+  gets one for each species. HERMES sets both to `hermes_kappa_limit_alpha`,
+  so it doesn't change.
+- **The wall mask.** SOLEDGE3X marks cells inside the wall with chi = 1
+  and penalizes the plasma there. A gradient taken across into those
+  cells uses a temperature that means nothing physically. Cells next to
+  chi = 1 cells get the same treatment as target cells: a one-sided
+  gradient and no conduction into the wall, and q_par = 0 inside the wall
+  (decision 4).
+- **2D saves.** b · grad T on one toroidal plane, whose phi ghost cells
+  are copies of the plane (from the steady-background work), so the phi
+  derivative is zero. `gradient` should already give that; H2 checks it.
+
+Nothing new is needed on the GPU: the heat fluxes are background fields
+that are worked out on the CPU when the background is read, and they
+are copied to the GPUs with the rest of it.
+
+### Checking it against the face fluxes
+
+A 3D SOLEDGE3X run that saves its face fluxes has both: the heat flux
+from the phi faces, and the n and T the conduction is calculated from.
+Computing both on the same frames, cell by cell, checks the
+conductivity, the limiter and the target and wall cells against what
+SOLEDGE3X actually did. The face-derived value is everything in the
+energy flux that isn't carried by the flow (conduction, the parts from
+coupling between species in the Zhdanov closure, and anything else), so
+the comparison also shows how much the parts left out matter
+(decision 5). This is phase H3, and is the main check of the method.
+
+## Decisions
+
+1. **Default of `s3x_heat_flux`.** Proposed: `"auto"`, which uses the
+   phi faces when the files have them and the conduction otherwise, and
+   prints which it used. `imp_thermal_force` is on by default, so a 2D
+   background would get the thermal force without any new option.
+   Alternative: default `"faces"`, keeping today's behavior, with
+   `"conduction"` set explicitly.
+
+2. **Conductivity.** Proposed: the same Braginskii form as the HERMES
+   path, kappa_par = coef n T e² / (m nu), with nu each species' total
+   collision frequency, and options `s3x_kappa_coef_e` (default
+   3.16 / sqrt(2), as for HERMES, whose nu_ee has no sqrt(2)) and
+   `s3x_kappa_coef_i` (3.9). SOLEDGE3X's own coefficients aren't in its
+   input file, so H3 checks these against the face fluxes; if they're off
+   by a clear constant factor, the defaults change to match and the docs
+   say why. The Zhdanov closure (`collisionalClosure = 1`) and
+   Braginskii's (`2`) are close for one ion species; H3 runs on a
+   Braginskii run, and H5 compares 2D runs where it's possible.
+
+3. **Flux limiter.** Proposed: options `s3x_kappa_limit_e` and
+   `s3x_kappa_limit_i`, with the same harmonic form as HERMES
+   (kappa / (1 + |q_SH / q_fl|), q_fl = alpha n T sqrt(T / m)), and
+   default -1: read `KappaFluxLimiter` from `param_raptorX.txt` in
+   `s3x_dir` if it's there, no limit otherwise. A value set in the input
+   is used instead of the file's. The form of SOLEDGE3X's limiter is
+   also checked in H3, in the cells where it's active (near the
+   targets). Alternative: plain options with no default from the file.
+
+4. **Wall-mask cells.** Proposed as above: treated as walls, q_par = 0
+   inside, one-sided next to them. With `s3x_chi_absorb = "off"` (where
+   particles move through the wall cells), q_par is still 0 inside, so
+   there's no thermal force there.
+
+5. **What's left out.** Proposed: only the conduction from each
+   species' own temperature gradient. Left out are the heat flux from
+   the coupling between species (the Zhdanov terms, with their own
+   `ZhdanovFluxLimiter`) and the electron heat flux carried by the
+   parallel current (0.71 Te j_par / e in Braginskii's form). H3 says how
+   large they are next to the conduction; if they matter, adding them is
+   a later item with its own plan.
+
+6. **No new slab regression case.** This is how a background is read,
+   not new physics in the push: the slab sets its heat fluxes directly
+   (`slab_heat_flux_*`), and the thermal force from a given heat flux
+   already has its regression case (`check_collisions.py`). The checks
+   are a unit test on a test grid with a set temperature (H2) and the
+   comparison with the face fluxes (H3).
+
+## Phases
+
+**H0. Decisions.** This plan, with the decisions above.
+
+**H1. Options and reading.** `s3x_heat_flux`, `s3x_kappa_coef_e`,
+`s3x_kappa_coef_i`, `s3x_kappa_limit_e`, `s3x_kappa_limit_i` through
+options.h/.cpp, load_options.cpp, save_results.cpp (and the device
+options if they need to be there; they shouldn't, since the heat flux is
+done before the GPU starts), documented in `input-options.md`.
+`Axisym::Conduction` gets a limiter for each species. `read_s3xe.cpp`
+picks faces or conduction per `s3x_heat_flux`, and with `"faces"` and
+no phi faces in the files, stops with a message pointing to
+`"conduction"`. `param_raptorX.txt` is read for `KappaFluxLimiter` if
+decision 3 is accepted. The wall mask is handled in
+`calc_conductive_heat_fluxes` through a mask the reader passes (HERMES
+passes none).
+
+**H2. Unit test.** On the SOLEDGE3X test grid in
+`test_s3x_bkg_cpu.cpp`: a temperature linear along the field gives
+q_par = -kappa grad_par T in the interior, the limiter reduces it as
+expected, target cells and cells next to chi = 1 conduct nothing into
+the wall, cells with chi = 1 have q_par = 0, and a one-plane (2D) save
+gives the same as a 3D one with the plane copied. HERMES's tests must
+still pass with the per-species limiter.
+
+**H3. Comparison with the face fluxes.** On a 3D run with phi-face
+fluxes, load the same frames twice, with `s3x_heat_flux = "faces"` and
+`"conduction"`, and compare the saved `q_par_e` and `q_par_i` cell by
+cell, in `python/check_s3x_conduction.py`: the ratio's median and spread
+in the plasma cells, maps of both, and where they differ (near the
+targets, near the X-point, in the far SOL). Decide from it whether the
+default coefficients or limiter form change (decisions 2 and 3), and
+record the results here in general terms.
+
+**H4. GPU.** A short run on the GPU with `"conduction"` on a 2D
+background, checking the heat fluxes are copied (the memory check
+already counts them) and the thermal force gives the same within the
+Monte Carlo error as the CPU.
+
+**H5. End to end.** A sputtered tungsten run on a 2D steady background
+with the thermal force on and off, CPU and GPU, to see that it runs and
+that the difference goes the expected way (the ion thermal force pushes
+impurities up the Ti gradient, toward the upstream SOL).
+
+**H6. Docs.** `running/soledge3x.md` (where the heat fluxes come from,
+and that 2D runs use the conduction), `physics/thermal-force.md`,
+`input-options.md`, and this plan's results.
+
+## Later
+
+- The Zhdanov coupling terms and the electron heat flux from the
+  current, if H3 shows they matter.

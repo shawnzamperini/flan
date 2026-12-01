@@ -51,6 +51,7 @@ nav:
       - Collision Kernel Divergence Plan: developer/collision-divergence-plan.md
       - Wall Reflection Plan: developer/reflection-plan.md
       - Anomalous Diffusion Plan: developer/anomalous-diffusion-plan.md
+      - SOLEDGE3X Conductive Heat Flux Plan: developer/s3x-conduction-plan.md
       - Gangster Spongebob: developer/gangster-spongebob.md
       - API Reference:
           - Namespaces: api/namespaces.md
