@@ -318,6 +318,43 @@ background, checking the heat fluxes are copied (the memory check
 already counts them) and the thermal force gives the same within the
 Monte Carlo error as the CPU.
 
+### H4 results (2026-12-01)
+
+The case: 20 000 W⁺ ions started at 5 eV all over the near-SOL ring of a
+2D steady background, with Nanbu collisions, ionization and
+recombination, the sheath, and the heat fluxes from the conduction,
+followed for 1e-4 s (1e4 steps of 1e-8 s). There was one CPU run and six
+GPU runs with different seeds (the Monte Carlo noise), all with the
+thermal force on, and one GPU run with it off. A scratch driver set them
+up. Nothing on the GPU needed changing, since the heat fluxes are
+background fields that are already copied.
+
+- **The GPU uses the heat fluxes.** It samples as many collisions with a
+  skew as the CPU (about 2.6e7 ion and 1.2e9 electron samples in 1000
+  steps, with 0.0066 of ion draws clipped on both).
+- **Where the impurities go agrees.** CPU and GPU differ by 3.4–3.8%
+  (rms, relative) in zone 7's radial profile and 7.0–7.3% in its theta
+  profile, the same as two GPU seeds differ (4.0% and 8.1%). Particle
+  fates agree too: 101–115 of 20 000 absorbed in the wall mask, the rest
+  alive at the end.
+- **The thermal force is a clear effect, and the same on both.** The
+  impurities' parallel velocity along the direction the force pushes
+  (up the temperature gradient, -sign q_par), weighted by particle-steps
+  in each cell:
+
+  | Run | Against q_par_i (m/s) | Against q_par_e (m/s) |
+  |---|---|---|
+  | GPU, thermal force on, 6 seeds | 636 ± 15 | 817 ± 16 |
+  | CPU, thermal force on | 659 | 842 |
+  | GPU, thermal force off | −436 | 251 |
+
+  The CPU is 1.5 standard deviations from the GPU's mean, and one GPU
+  seed is as high. Turning the thermal force on changes the velocity by
+  about 1000 m/s, against a noise of 15.
+
+The GPU ran 25–50 times faster than 32 CPU threads on this case (about
+19 s against 746 s for the full run, on a shared login node).
+
 **H5. End to end.** A sputtered tungsten run on a 2D steady background
 with the thermal force on and off, CPU and GPU, to see that it runs and
 that the difference goes the expected way (the ion thermal force pushes
