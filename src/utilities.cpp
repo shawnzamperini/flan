@@ -253,7 +253,9 @@ namespace Utilities
 	*
 	* At the edges of the grid, where only one neighboring cell exists,
 	* that neighbor is returned regardless of which side of the cell
-	* center the value lies on.
+	* center the value lies on. With a single cell (e.g., a steady
+	* background's one time frame) there is no neighbor, and idx itself
+	* is returned; the caller must then give the neighbor zero weight.
 	*
 	* @tparam T Data type of the cell center coordinates.
 	* @param val Coordinate value of interest.
@@ -272,6 +274,7 @@ namespace Utilities
 		int side {2 * (dx_from_center > 0.0) - 1};
 
 		// Need to check we aren't at grid edges
+		if (std::ssize(cell_centers) < 2) return idx;
 		int is_left_edge {(idx == 0)};
 		int is_right_edge {(idx == std::ssize(cell_centers) - 1)};
 
@@ -331,7 +334,8 @@ namespace Utilities
 	* proceed without accessing elements beyond the array bounds.
 	*
 	* The input coordinate array is assumed to be sorted in ascending
-	* order.
+	* order. An array of one value gives {0, 0} (same as
+	* Utilities::bracket_sorted).
 	*
 	* @param x Sorted coordinate array.
 	* @param x0 Coordinate value for which bracketing indices are sought.
@@ -344,6 +348,7 @@ namespace Utilities
 		auto it = std::lower_bound(x.begin(), x.end(), x0);
 		int i = it - x.begin();
 		int N = x.size();
+		if (N < 2) return {0, 0};
 
 		// hi_raw = clamp(i, 0, N-1)
 		int hi_raw = std::min(i, N - 1);
@@ -449,7 +454,9 @@ namespace Utilities
 			x0, y0, z0)};
 
 		// Then linearly interpolate in the t dimension with just point-slope
-		// and return the value.
+		// and return the value. With one time frame (a steady background)
+		// it0 == it1 and there is nothing to interpolate.
+		if (it1 == it0) return interp_val0;
 		double m {(interp_val1 - interp_val0) / (t[it1] - t[it0])};
 		return m * (tc - t[it1]) + interp_val1; 
 	}

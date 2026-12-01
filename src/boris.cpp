@@ -396,8 +396,12 @@ namespace Boris
 					z0, x1, y1, z1, v000, v100, v010, v110, v001, v101, v011, 
 					v111, slots.x()[i], slots.y()[i], slots.z()[i]);
 
-				// Now linearly interpolate in time (this is just point slope)
-				const double slope {(comp1 - comp0) / frame_dt};
+				// Now linearly interpolate in time (this is just point
+				// slope). With one time frame (a steady background) the
+				// neighbor is the frame itself, frame_dt is 0 and comp1 ==
+				// comp0, so the field is just comp0.
+				const double slope {frame_dt != 0.0
+					? (comp1 - comp0) / frame_dt : 0.0};
 				out[k] = slope * (slots.t()[i] - bkg.get_times()[tidx]) 
 					+ comp0;
 			}  // k loop

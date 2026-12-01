@@ -209,6 +209,13 @@ namespace Options
 				assign_option<std::string>(set_func, var, key);
 			}
 
+			else if (key == "s3x_plasma_file")
+			{
+				auto set_func = std::bind(&Options::set_s3x_plasma_file,
+					&opts, std::placeholders::_1);
+				assign_option<std::string>(set_func, var, key);
+			}
+
 			else if (key == "s3x_mesh_file")
 			{
 				auto set_func = std::bind(&Options::set_s3x_mesh_file, &opts,

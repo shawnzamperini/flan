@@ -1,6 +1,9 @@
 #include <gtest/gtest.h>
 #include "boundary.h"
 #include "pcg32.h"
+#include "utilities.h"
+
+#include <vector>
 
 
 // Test asborbing boundary kills particle
@@ -139,4 +142,55 @@ TEST(Boundary, LcfsTwistShiftHook)
 
 	// The hook currently returns no shift
 	EXPECT_DOUBLE_EQ(Boundary::twist_shift_dy(0.2), 0.0);
+}
+
+// A background with one time frame is steady (t_max == t_min): the time
+// boundary leaves the particle alone, whatever tbound_type is, rather than
+// killing it after one step (absorbing) or wrapping by a period of 0
+// (periodic).
+TEST(Boundary, SteadyTimeBoundaryDoesNothing)
+{
+	for (const int type : {0, 1})
+	{
+		Boundary::BoundaryParams p {};
+		p.tbound_type = type;
+		p.t_min = 0.05;
+		p.t_max = 0.05;
+		for (const double t0 : {0.0, 0.05, 0.07, 3.0})
+		{
+			double t {t0};
+			Boundary::FateTally tally {};
+			EXPECT_EQ(Boundary::time_bc(t, p, tally), 0) << "type " << type;
+			EXPECT_EQ(t, t0);
+			EXPECT_EQ(tally.n[Boundary::fate_time_end], 0);
+		}
+	}
+
+	// With two or more frames, absorbing still kills past t_max
+	Boundary::BoundaryParams p {};
+	p.tbound_type = 0;
+	p.t_min = 0.0;
+	p.t_max = 1.0;
+	double t {1.5};
+	Boundary::FateTally tally {};
+	EXPECT_EQ(Boundary::time_bc(t, p, tally), 1);
+}
+
+// With one time frame, the time "neighbor" and bracket are that frame
+// itself (index 0), not an index out of range
+TEST(Boundary, OneFrameNeighbor)
+{
+	const std::vector<double> one {0.05};
+	for (const double t : {0.0, 0.05, 1.0})
+	{
+		EXPECT_EQ(Utilities::get_neighbor_index(t, one, 0), 0);
+		const auto [lo, hi] = Utilities::bracket_indices(one, t);
+		EXPECT_EQ(lo, 0);
+		EXPECT_EQ(hi, 0);
+	}
+
+	// Two frames are unchanged
+	const std::vector<double> two {0.0, 1.0};
+	EXPECT_EQ(Utilities::get_neighbor_index(0.2, two, 0), 1);
+	EXPECT_EQ(Utilities::get_neighbor_index(0.8, two, 1), 0);
 }

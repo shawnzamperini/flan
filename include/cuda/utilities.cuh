@@ -64,8 +64,9 @@ namespace Utilities
 	* cell centers. Same logic as the CPU version, Utilities::
 	* get_neighbor_index, written without branches.
 	*
-	* N must be at least 2. With N = 1 there is no neighbor and the
-	* returned index is out of range.
+	* With N = 1 (a steady background's one time frame) there is no
+	* neighbor, and idx itself is returned; the caller must then give it
+	* zero weight.
 	*
 	* @param val Coordinate of the point.
 	* @param cell_centers Cell center coordinates, length N.
@@ -82,6 +83,7 @@ namespace Utilities
 		int side = 2 * (dx_from_center > 0.0) - 1;
 
 		// Check grid edges
+		if (N < 2) return idx;
 		int is_left_edge  = (idx == 0);
 		int is_right_edge = (idx == N - 1);
 

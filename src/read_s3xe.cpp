@@ -507,6 +507,9 @@ namespace S3X
 	* @param species The species' group: spec0 (electrons) or spec1 (ions).
 	* @param mass_amu The species' mass (amu).
 	* @param t Frame index.
+	* @param g_phi Ghost cells on each phi side in the file: Flan's number,
+	*        or 0 for a 2D save, whose phi neighbors are then the plane's
+	*        periodic copies.
 	* @param q_par Where q_par goes, for frame t (ghost cells not filled).
 	* @param strict If true, a fitted C more than 5% from -2 pi c0 / a0
 	*        stops the run (the thermal force uses q_par); otherwise it's a
@@ -516,7 +519,8 @@ namespace S3X
 	double calc_q_par(const Hdf5::File& file, const Reference& ref,
 		const Mesh& mesh, const Zones::Zones& zones,
 		const std::string& species, const double mass_amu, const int t,
-		Vectors::ZonedVector<BkgFPType>& q_par, const bool strict)
+		const int g_phi, Vectors::ZonedVector<BkgFPType>& q_par,
+		const bool strict)
 	{
 		const std::string sp {"/" + species};
 		const int g {zones.get_ghost()};
@@ -539,7 +543,7 @@ namespace S3X
 			const std::vector<hsize_t> cells {
 				static_cast<hsize_t>(nx + 2 * g),
 				static_cast<hsize_t>(ny + 2 * g),
-				static_cast<hsize_t>(nz + 2 * g)};
+				static_cast<hsize_t>(nz + 2 * g_phi)};
 			const std::vector<hsize_t> faces {static_cast<hsize_t>(nx),
 				static_cast<hsize_t>(ny), static_cast<hsize_t>(nz + 1)};
 			const auto n {read_checked(file, zg + sp + "/n", cells)};
@@ -551,11 +555,13 @@ namespace S3X
 				faces)};
 
 			// Cell (i, j, k) in the plasma file's arrays, which have ghost
-			// cells, so k = -1 is the ghost cell before the first plane
+			// cells, so k = -1 is the ghost cell before the first plane.
+			// Without phi ghosts (a 2D save), k wraps around instead.
 			auto cell = [&](const int i, const int j, const int k)
 			{
+				const int kk {g_phi > 0 ? k + g_phi : ((k % nz) + nz) % nz};
 				return (static_cast<std::size_t>(i + g) * (ny + 2 * g)
-					+ (j + g)) * (nz + 2 * g) + (k + g);
+					+ (j + g)) * (nz + 2 * g_phi) + kk;
 			};
 
 			conductive[zone].resize(fluxn.size());
@@ -742,16 +748,35 @@ namespace S3X
 					+ " zones, but the mesh has "
 					+ std::to_string(zones.get_nzones()) + ".");
 			}
+			// Nghosts is psi low and high, theta low and high, phi low
+			// and high. A 2D (one toroidal plane) save has none in phi,
+			// which are then made here (see load below).
 			const auto nghosts {Hdf5::read_dataset<int>(file, "/Nghosts")};
-			for (const int n : nghosts.data)
+			if (nghosts.data.size() != 6)
 			{
-				if (n != g)
+				Errors::fatal_error(path + " has " + std::to_string(
+					nghosts.data.size()) + " Nghosts values, but should "
+					"have 6.");
+			}
+			for (std::size_t d {}; d < 6; ++d)
+			{
+				const int n {nghosts.data[d]};
+				if (n != g && !(d >= 4 && n == 0))
 				{
 					Errors::fatal_error(path + " has " + std::to_string(n)
 						+ " ghost cells on a side, but Flan expects "
-						+ std::to_string(g) + ".");
+						+ std::to_string(g) + (d >= 4 ? " (or 0 in phi)"
+						: "") + ".");
 				}
 			}
+			if (nghosts.data[4] != nghosts.data[5])
+			{
+				Errors::fatal_error(path + " has " + std::to_string(
+					nghosts.data[4]) + " and " + std::to_string(
+					nghosts.data[5]) + " ghost cells on the two phi sides, "
+					"which should be the same.");
+			}
+			const int g_phi {nghosts.data[4]};
 
 			times.push_back(Hdf5::read_scalar<double>(file, "/tsimu")
 				* ref.tau0);
@@ -789,28 +814,55 @@ namespace S3X
 					const double mass {h.species == "spec0"
 						? bkg.get_elec_mass_amu() : bkg.get_ion_mass_amu()};
 					calc_q_par(file, ref, mesh, zones, h.species, mass, t,
-						h.q_par, strict);
+						g_phi, h.q_par, strict);
 				}
 			}
 
 			for (int zone {}; zone < nzones; ++zone)
 			{
 				const std::string zg {zone_group(zone)};
+				const int nz {zones.get_nz(zone)};
+				const std::size_t rows {static_cast<std::size_t>(
+					(zones.get_nx(zone) + 2 * g) * (zones.get_ny(zone)
+					+ 2 * g))};
 				const std::vector<hsize_t> shape {
 					static_cast<hsize_t>(zones.get_nx(zone) + 2 * g),
 					static_cast<hsize_t>(zones.get_ny(zone) + 2 * g),
-					static_cast<hsize_t>(zones.get_nz(zone) + 2 * g)};
+					static_cast<hsize_t>(nz + 2 * g_phi)};
 
-				// The file's layout, ghost cells included, is the same as
-				// this zone's block of a ZonedVector for frame t
+				// With all the ghost cells, the file's layout is the same
+				// as this zone's block of a ZonedVector for frame t. With
+				// none in phi (a 2D save), each (psi, theta) row of nz
+				// values goes into the middle of the block's row of
+				// nz + 2 g, and the phi ghosts are the periodic copies of
+				// the cells, as SOLEDGE3X would have written them: every
+				// zone goes all the way around the torus (or around a
+				// wedge, which is also periodic for a scalar).
 				const std::size_t start {ne.calc_index(zone, t, -g, -g,
 					-g)};
+				const int row_len {nz + 2 * g};
+				auto load_into = [&](const std::vector<double>& data,
+					std::vector<BkgFPType>& out, const double scale)
+				{
+					if (g_phi == g)
+					{
+						for (std::size_t n {}; n < data.size(); ++n)
+							out[start + n] = data[n] * scale;
+						return;
+					}
+					for (std::size_t r {}; r < rows; ++r)
+					for (int k {-g}; k < nz + g; ++k)
+					{
+						const int kk {((k % nz) + nz) % nz};
+						out[start + r * row_len + (k + g)]
+							= data[r * nz + kk] * scale;
+					}
+				};
 				auto load = [&](const std::string& name,
 					Vectors::ZonedVector<BkgFPType>& v, const double scale)
 				{
-					const auto data {read_checked(file, zg + name, shape)};
-					for (std::size_t n {}; n < data.size(); ++n)
-						v.get_data()[start + n] = data[n] * scale;
+					load_into(read_checked(file, zg + name, shape),
+						v.get_data(), scale);
 				};
 				load("/spec0/n", ne, ref.n0);
 				load("/spec0/T", te, ref.T0);
@@ -819,11 +871,10 @@ namespace S3X
 
 				const auto ni {read_checked(file, zg + "/spec1/n", shape)};
 				const auto G {read_checked(file, zg + "/spec1/G", shape)};
+				std::vector<double> u(ni.size());
 				for (std::size_t n {}; n < ni.size(); ++n)
-				{
-					upar.get_data()[start + n] = ni[n] > 0.0
-						? G[n] / ni[n] * ref.c0 : 0.0;
-				}
+					u[n] = ni[n] > 0.0 ? G[n] / ni[n] : 0.0;
+				load_into(u, upar.get_data(), ref.c0);
 			}
 
 			if (t == 0)
@@ -869,12 +920,66 @@ namespace S3X
 	}
 
 	/**
+	* Path of a file given in an s3x_*_file option: as is if it's a full
+	* path, otherwise in s3x_dir. A full path lets a file shared between
+	* runs (the mesh, the reference values) stay where it is.
+	*
+	* @param dir s3x_dir.
+	* @param name The option's value.
+	* @return The path.
+	*/
+	std::string in_dir(const std::string& dir, const std::string& name)
+	{
+		if (!name.empty() && name.front() == '/') return name;
+		return dir + "/" + name;
+	}
+
+	/**
+	* Paths of the plasma files to load, in time order: s3x_plasma_file
+	* alone if it's set, otherwise plasma_%05d.h5 from s3x_frame_start to
+	* s3x_frame_end.
+	*
+	* @param opts Simulation options.
+	* @return The paths, at least one.
+	*/
+	std::vector<std::string> plasma_paths(const Options::Options& opts)
+	{
+		const std::string& dir {opts.s3x_dir()};
+		if (opts.s3x_plasma_file() != "none")
+			return {in_dir(dir, opts.s3x_plasma_file())};
+
+		const int start {opts.s3x_frame_start()};
+		const int end {opts.s3x_frame_end()};
+		if (end < start)
+		{
+			Errors::fatal_error("s3x_frame_end (" + std::to_string(end)
+				+ ") is before s3x_frame_start (" + std::to_string(start)
+				+ ").");
+		}
+		std::vector<std::string> paths {};
+		for (int frame {start}; frame <= end; ++frame)
+		{
+			char name[32];
+			std::snprintf(name, sizeof(name), "plasma_%05d.h5", frame);
+			paths.push_back(dir + "/" + name);
+		}
+		return paths;
+	}
+
+	/**
 	* Reads a SOLEDGE3X simulation into a Background.
 	*
-	* The files are in s3x_dir: the mesh (s3x_mesh_file), the reference
-	* values (s3x_ref_file) and the plasma frames plasma_%05d.h5 from
-	* s3x_frame_start to s3x_frame_end, of which there must be at least
-	* two. s3x_dir must be set. The reference values are printed.
+	* The files are in s3x_dir, or given by full path: the mesh
+	* (s3x_mesh_file), the reference values (s3x_ref_file) and the plasma,
+	* either the frames plasma_%05d.h5 from s3x_frame_start to
+	* s3x_frame_end or the one file s3x_plasma_file. s3x_dir must be set.
+	* The reference values are printed.
+	*
+	* With one plasma file the background is steady: the plasma is the
+	* same at all times, the time boundary does nothing (Boundary::time_bc)
+	* and the time interpolation uses that frame alone. This is for a
+	* converged (e.g., 2D transport) SOLEDGE3X run, such as its final
+	* save.
 	*
 	* @param opts Simulation options.
 	* @return The background.
@@ -887,27 +992,18 @@ namespace S3X
 			Errors::fatal_error("s3x_dir must be set to the directory with "
 				"the SOLEDGE3X files.");
 		}
-		const int start {opts.s3x_frame_start()};
-		const int end {opts.s3x_frame_end()};
-		if (end - start + 1 < 2)
+		const std::vector<std::string> frame_paths {plasma_paths(opts)};
+		if (frame_paths.size() == 1)
 		{
-			Errors::fatal_error("A SOLEDGE3X background needs at least two "
-				"frames, but s3x_frame_start = " + std::to_string(start)
-				+ " and s3x_frame_end = " + std::to_string(end) + ".");
-		}
-		std::vector<std::string> frame_paths {};
-		for (int frame {start}; frame <= end; ++frame)
-		{
-			char name[32];
-			std::snprintf(name, sizeof(name), "plasma_%05d.h5", frame);
-			frame_paths.push_back(dir + "/" + name);
+			std::cout << "One SOLEDGE3X plasma file: the background is "
+				"steady, and the time boundary does nothing.\n";
 		}
 
-		const Reference ref {read_reference(dir + "/" + opts.s3x_ref_file())};
+		const Reference ref {read_reference(in_dir(dir, opts.s3x_ref_file()))};
 		print_reference(ref);
 
 		const int nphi {read_nphi(frame_paths[0])};
-		const Mesh mesh {read_mesh(dir + "/" + opts.s3x_mesh_file(), nphi)};
+		const Mesh mesh {read_mesh(in_dir(dir, opts.s3x_mesh_file()), nphi)};
 		check_reference(ref, mesh);
 
 		Background::Background bkg {};
