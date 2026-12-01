@@ -1,6 +1,6 @@
 # Anomalous Diffusion Plan
 
-Status: decisions accepted (2026-11-30). D1 to D3 done (2026-11-30). Branch
+Status: decisions accepted (2026-11-30). D1 to D4 done (2026-11-30). Branch
 `anomalous-diffusion`.
 
 ## Why
@@ -300,6 +300,50 @@ diffusion is gyration, which doesn't grow in time:
   moves out at D_r ⟨1/R⟩ (the cylindrical diffusion equation); without
   V_geo it wouldn't move. This is the check of the geometric drift.
 - `_gpu` variants of each.
+
+### D4 results (2026-11-30)
+
+`reg_anom_diffusion.cpp` and `check_anom_diffusion.py`, as outlined but
+with these choices:
+
+- The checker compares the `Nz` counts (one per particle per step, in
+  its cell and nearest frame) with the model's cell probabilities summed
+  over the same steps, frame by frame, so the 8 cells of the slab give
+  exact comparisons without binning errors. The wall in the model is
+  moved out by 0.5826 sqrt(2 D dt), the usual correction for absorption
+  checked only at the end of each step.
+- The largest deviation per cell and frame alone wasn't sharp: D off by
+  3% only moved it from 3.2 to 4.3 counting errors. So D is also fitted
+  to each diffusing direction's profiles over all frames and must be
+  within 2% of the input, and on the bent slab the size of the
+  geometric drift is fitted (alpha, 1 expected).
+- The particle fates are only saved with a sputtered source, so the
+  `wall` variant is checked through the counts, like the others, with
+  the wall face as one of the absorbing boundaries.
+- The first `wall` run failed (13.6% surviving against 18.2%): the
+  sheath model, on by default, pulled W⁺ onto the wall. The case now sets
+  `sheath_model = "off"`.
+
+Results (seed 11, 50 000 particles, 3.75e-4 s; outputs in
+`$PSCRATCH/flan_anom_diff/d4`):
+
+| Variant | Max deviation | D fitted / input | Surviving, Flan / model |
+|---|---|---|---|
+| rad | 3.2 | 1.003 | 0.299 / 0.300 |
+| rad_gpu | 2.4 | 0.997 | 0.302 / 0.300 |
+| binorm | 2.4 | 0.994 | 0.298 / 0.296 |
+| binorm_gpu | 2.1 | 0.999 | 0.295 / 0.296 |
+| both | 2.4 | 0.992 (D_r), 0.995 (D_b) | 0.183 / 0.181 |
+| both_gpu | 2.3 | 0.995, 0.997 | 0.183 / 0.181 |
+| wall | 2.5 | 0.995 | 0.184 / 0.182 |
+| wall_gpu | 2.0 | 1.005 | 0.178 / 0.182 |
+| bent | 2.4 | 1.000 | 0.300 / 0.302 |
+| bent_gpu | 2.6 | 0.997 | 0.304 / 0.302 |
+
+On the bent slab the fitted drift factor is 1.03 (CPU) and 0.97 (GPU),
+and the counts are 10 counting errors from the no-drift model: the
+geometric drift is there and the right size. Each run took about a
+minute on 8 CPU threads and 2 to 9 s on a GPU.
 
 **D5. End-to-end check.** A steady SOLEDGE3X (or single-time HERMES)
 background with D_r = 0.3 and 1 m²/s on CPU and GPU: the cost per step

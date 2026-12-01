@@ -20,6 +20,7 @@ files in this directory are older and are not part of this set.
 | `reg_sheath_impacts` | The sputtered source from the D⁺ impact energies and angles of the sheath model (`sput_impact_opt = "sheath"`), with synthetic yield tables and RustBCA's D on W | The same source as `"formula"` for a constant yield; for a yield linear in energy, the drop plus the flux-weighted mean energy the ions enter the sheath with; at B along the normal, the angle distribution from the drop; Borodkina's cases against `reg_sheath_angles`' sampler |
 | `reg_self_sputter` | Tungsten landing on the wall sputters more tungsten, with a constant yield Y0 (0.5, 1.25) | The weight in each generation, W_{g+1} = Y0 L_g, and the total S f₀ Y0 / (1 − f₁ Y0), with the self-sputtered atoms coming back as often as the D-sputtered ones |
 | `reg_reflection` | Tungsten landing on the wall is reflected with a constant R0 (0.5), alone or with self-sputtering (Y0 0.3) | The weight per reflection count, V_{k+1} = R0 M_k, the total S f₀ R0 / (1 − f_r R0), the split R0 : Y0 between reflected and sputtered atoms, and the reflected atoms' start against the table |
+| `reg_anom_diffusion` | W⁺ at rest at a point, moved only by the anomalous diffusion (radial, binormal, both, toward a wall, and radially on the bent slab), absorbed at the faces | The diffusion equation with absorbing walls, cell by cell and frame by frame: sine series on the straight slab, the cylindrical equation on the bent slab (where the walk needs the geometric drift D / R), with D and the drift's size fitted |
 
 Each case has variants (other charge states, collision sub-cycling off,
 the GPU, one heat flux or one drift at a time), chosen by a command-line
@@ -76,6 +77,9 @@ for v in r05 r05_y03 w_te20 w_te20_noref w_te50 w_te50_noref; do
     <build dir>/reg_reflection $v
     <build dir>/reg_reflection ${v}_gpu
 done
+for v in rad binorm both wall bent; do for s in "" _gpu; do
+    <build dir>/reg_anom_diffusion $v$s
+done; done
 ```
 
 Leave out the `_gpu` variants without a GPU. The collision runs
@@ -108,6 +112,9 @@ those in the same directory.
 cores or a GPU. The `w_te<Te>` and `w_te<Te>_noref` variants are printed
 side by side by the checker, so run them in the same directory.
 
+`reg_anom_diffusion` needs nothing else. Each run takes about a minute
+on 8 cores, or a few seconds on a GPU.
+
 ## Checking
 
 ```
@@ -118,6 +125,7 @@ python <flan>/regression/check_reflection.py <output directory>
 python <flan>/regression/check_sheath_angles.py <output directory>
 python <flan>/regression/check_sheath_impacts.py <output directory>
 python <flan>/regression/check_self_sputter.py <output directory>
+python <flan>/regression/check_anom_diffusion.py <output directory>
 ```
 
 Each reads the output files of its cases found there, takes all the
@@ -125,7 +133,8 @@ inputs from the files themselves, prints a table and writes plots
 (`check_friction.png`, `check_thermal_force.png`, `check_drifts.png`,
 `check_redeposition.png`, `check_sheath_angles.png`,
 `check_sheath_impacts.png`,
-`check_self_sputter.png`, `check_reflection.png`). The exit status is
+`check_self_sputter.png`, `check_reflection.png`,
+`check_anom_diffusion.png`). The exit status is
 1 if a check failed.
 
 ### Prompt redeposition
@@ -364,3 +373,30 @@ normal. `r05` has self-sputtering off. The script checks:
 `w_te<Te>_noref` (the same without reflection): the mean R_N, the
 reflected atoms' mean energy and angle, and the self-sputtered, prompt
 and net erosion rates over the source with and without reflection.
+
+### Anomalous diffusion
+
+W⁺ starts at rest at one point, with collisions, atomic physics and the
+sheath off, so only the anomalous diffusion moves it (no gyration, no
+drifts), and the faces absorb it. Flan counts each particle once per step
+in its cell and nearest time frame (`Nz`), so the expected counts are the
+probability of each cell summed over the steps of each frame. On the
+straight slab the radial direction is y and the binormal z, two
+independent 1D diffusions between absorbing walls (sine series). On the
+bent slab the radial direction is R, and the diffusion equation
+(1/R) d/dR (R D dn/dR) = dn/dt, which a walk along R only matches with
+the geometric drift D / R outward, is solved on a fine grid. Since
+absorption is only checked at the end of each step, the walls in the
+model are moved out by 0.5826 sqrt(2 D dt) (the usual correction for
+discretely monitored barriers). The script checks:
+
+- The share of the particles in each cell of each direction, and the
+  share surviving, in every frame but the first and last two, to 5
+  counting errors (sqrt(p (1 − p) / N), with a floor of 0.001).
+- D fitted to each diffusing direction's profiles over all frames, to 2%
+  of the input. The deviations alone would let D be a few percent off.
+- On the bent slab, the size of the geometric drift fitted to the shape
+  of the R profiles (1 expected, 0 for no drift), to 0.15. It also
+  prints how far the counts are from the no-drift model.
+- Before any particle can reach a wall, the counts are exactly N per
+  step, which checks the frame bookkeeping.
