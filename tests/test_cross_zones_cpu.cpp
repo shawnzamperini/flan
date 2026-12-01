@@ -566,15 +566,24 @@ TEST(CrossZonesCPU, SingleZoneMatchesOldBounds)
 				<< ", particle " << i;
 			EXPECT_EQ(slots.zone()[i], 0);
 
-			// To within a few ulps, not exactly: the library takes the
-			// bounds from the zone's cell edges, which it works out from the
-			// cell centers, and in a Release build (-O3 -march=native, so
-			// fused multiply-adds) an edge can come out an ulp away from
-			// lo or hi. A particle put back on a buffered core face then
-			// differs by that ulp.
-			EXPECT_DOUBLE_EQ(slots.x()[i], want[i][0]) << combo << " " << i;
-			EXPECT_DOUBLE_EQ(slots.y()[i], want[i][1]) << combo << " " << i;
-			EXPECT_DOUBLE_EQ(slots.z()[i], want[i][2]) << combo << " " << i;
+			// To within rounding, not exactly: the library takes the bounds
+			// from the zone's cell edges, which it works out from the cell
+			// centers, and in a Release build (-O3 -march=native, so fused
+			// multiply-adds) an edge can come out an ulp away from lo or
+			// hi. A particle put back on a buffered core face, or drawn
+			// between the bounds, then differs by about an ulp of the
+			// bounds. That is an absolute error on the scale of the domain,
+			// so a value drawn near zero can be many ulps of itself away;
+			// the tolerance is therefore relative to the domain length,
+			// not to the value (as EXPECT_DOUBLE_EQ would be).
+			for (int d {}; d < 3; ++d)
+			{
+				const double got {d == 0 ? slots.x()[i]
+					: d == 1 ? slots.y()[i] : slots.z()[i]};
+				EXPECT_NEAR(got, want[i][d], 1e-14 * (hi[d] - lo[d]))
+					<< "combo " << combo << ", particle " << i << ", dim "
+					<< d;
+			}
 		}
 	}
 
