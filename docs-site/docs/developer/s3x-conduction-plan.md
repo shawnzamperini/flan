@@ -143,8 +143,38 @@ decision 3 is accepted. The wall mask is handled in
 `calc_conductive_heat_fluxes` through a mask the reader passes (HERMES
 passes none).
 
+### H1 results (2026-12-01)
+
+- The five options go through the option files and are documented in
+  `input-options.md`. None are needed on the GPU. A limiter option is
+  negative for the run's own (from `param_raptorX.txt`), 0 for no limit,
+  and above 0 for that value. The coefficients must be above 0.
+- `Axisym::Conduction` has `limit_alpha_e` and `limit_alpha_i` (HERMES
+  sets both from `hermes_kappa_limit_alpha`), an optional `wall_mask`,
+  and `flux_surface_x`. With `flux_surface_x` the parallel gradient is
+  (b·∇y) dT/dy + (b·∇z) dT/dz, leaving out the x term: x is the psi
+  index, so B·∇x = 0 in the equilibrium, and the small b·∇x from Flan's
+  geometry times the much larger radial gradient would otherwise swamp
+  the parallel gradient. SOLEDGE3X's own parallel derivative has no psi
+  term either. This wasn't in the plan's outline.
+- The target-cell treatment now covers any cell with a wall on one y
+  side: a wall face of the zone, or with the mask, a wall cell. Without a
+  mask it gives the same as before, and HERMES's tests pass unchanged.
+- `read_s3xe` chooses faces or conduction once, from the first plasma
+  file (`"auto"` needs both species' phi fluxes for the faces), and
+  prints which. The main ion's charge comes from
+  `plasma_composition/spec1/charge` (1 if it isn't there).
+- The existing reader test that read files without face fluxes now sets
+  `s3x_heat_flux = "off"`, since `"auto"` would use the conduction.
+- Smoke run on a 2D steady background (sputtered W, thermal force on,
+  CPU): the limiters are read from the run's input file. q_par is 0 in
+  wall cells and finite everywhere, and |q| / q_fs stays below each
+  species' limiter. In the near-SOL zone the ion heat flux comes out
+  larger than the electron one (medians 5.5e5 and 1.8e5 W/m²). That's
+  unusual for conduction and is something for H3 to check.
+
 **H2. Unit test.** On the SOLEDGE3X test grid in
-`test_s3x_bkg_cpu.cpp`: a temperature linear along the field gives
+`test_read_s3xe_cpu.cpp` (the reader's tests): a temperature linear along the field gives
 q_par = -kappa grad_par T in the interior, the limiter reduces it as
 expected, target cells and cells next to chi = 1 conduct nothing into
 the wall, cells with chi = 1 have q_par = 0, and a one-plane (2D) save

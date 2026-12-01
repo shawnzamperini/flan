@@ -796,8 +796,9 @@ namespace Axisym
 	* Braginskii::kappa_par), and tau = 1 / nu from all of the species'
 	* collisions, as in Hermes-3's default ("multispecies") conduction:
 	* nu_ee + nu_ei for the electrons and nu_ii + nu_ie for the ions, with
-	* nu_ie = nu_ei (me / mi) (ne / ni) from momentum conservation. The
-	* optional flux limiter is applied if c.limit_alpha > 0.
+	* nu_ie = nu_ei (me / mi) (ne / ni) from momentum conservation. Each
+	* species' optional flux limiter is applied if its c.limit_alpha_e or
+	* c.limit_alpha_i is above 0.
 	*
 	* The plasma is taken to be one ion species with ni = ne / Z
 	* (quasineutral; for Z = 1, ni = ne), since the background only holds
@@ -821,9 +822,28 @@ namespace Axisym
 	* the thermal force in the target cell from using a gradient that the
 	* run sets by its sheath condition, not by conduction.
 	*
+	* SOLEDGE3X (c.flux_surface_x and c.wall_mask set):
+	*
+	* - x is the psi index, so B . grad x = 0 in the equilibrium, and the
+	*   parallel gradient is (b . grad y) dT/dy + (b . grad z) dT/dz,
+	*   leaving out the x term, as SOLEDGE3X's own parallel derivative
+	*   does. b . grad x from Flan's geometry (cell centers and basis
+	*   vectors from the corners) isn't exactly 0, and times the much
+	*   larger gradient across the surfaces it would swamp the parallel
+	*   one.
+	* - Cells inside the wall (wall mask chi >= 0.5) hold SOLEDGE3X's
+	*   penalized plasma, which means nothing physically, so they get
+	*   q_par = 0. A cell next to one in y is treated like a target cell:
+	*   its y difference is one-sided, away from the wall cell, and its
+	*   q_par is the average of no conduction into the wall and the flux
+	*   to its other neighbor. The mask is axisymmetric, so there are no
+	*   wall cells beside a cell in z, and with the x term left out none
+	*   in x matter.
+	*
 	* @param bkg Background with zones, geometry, B, ne, te and ti (ghost
 	*        cells filled).
-	* @param c Conduction coefficients, flux limiter and main ion.
+	* @param c Conduction coefficients, flux limiters, main ion, and the
+	*        SOLEDGE3X settings (wall mask, flux-surface x).
 	*/
 	void calc_conductive_heat_fluxes(Background::Background& bkg,
 		const Conduction& c)
@@ -850,6 +870,78 @@ namespace Axisym
 
 		const double mi {Braginskii::mp * c.ion_aa};
 		const double me {Braginskii::me};
+		const Vectors::ZonedVector<BkgFPType>* mask {c.wall_mask};
+		const bool ghosts {zones.get_ghost() > 0};
+
+		// Whether a cell is inside the wall (wall mask only)
+		auto in_wall = [&](const int zone, const int i, const int j,
+			const int k)
+		{
+			return mask != nullptr && (*mask)(zone, i, j, k) >= 0.5;
+		};
+
+		// Whether the y side (-1 or +1) of a cell is a wall: a wall face
+		// of the zone, or (with the mask) a wall cell across it, in this
+		// zone or across a face shared with another zone
+		auto wall_side = [&](const int zone, const int i, const int j,
+			const int k, const int side)
+		{
+			const int jn {j + side};
+			if (jn < 0 || jn >= zones.get_ny(zone))
+			{
+				const int face {zones.get_face(zone, side < 0 ? Zones::ymin
+					: Zones::ymax)};
+				if (face == Zones::face_wall) return true;
+				if (face < 0 || !ghosts) return false;
+			}
+			return in_wall(zone, i, jn, k);
+		};
+
+		// Parallel gradient of T at an interior cell
+		auto parallel_gradient = [&](const Vectors::ZonedVector<BkgFPType>& T,
+			const Vectors::ZonedVector<BkgFPType>& dTdy, const int zone,
+			const int t, const int i, const int j, const int k)
+		{
+			// Along the field line on a shifted-metric zone (HERMES)
+			if (zones.has_z_shift(zone))
+				return grad_par(bkg, dTdy, zone, t, i, j, k);
+
+			const Vec3 B {bkg.get_bX()(zone, t, i, j, k),
+				bkg.get_bY()(zone, t, i, j, k),
+				bkg.get_bZ()(zone, t, i, j, k)};
+			const double Bm {std::sqrt(dot(B, B))};
+
+			// b . grad T, with nothing else to change
+			if (!c.flux_surface_x && mask == nullptr)
+				return dot(B, gradient(bkg, T, zone, t, i, j, k)) / Bm;
+
+			// Otherwise from the derivatives, with a one-sided y
+			// difference next to a wall cell and without the x term if x
+			// labels the flux surfaces
+			auto df {derivatives(zones, T, zone, t, i, j, k, nullptr)};
+			if (mask != nullptr)
+			{
+				auto [lo, hi] = y_stencil(zones, zone, j);
+				if (wall_side(zone, i, j, k, -1)) lo = j;
+				if (wall_side(zone, i, j, k, +1)) hi = j;
+				df[1] = lo == hi ? 0.0 : (T(zone, t, i, hi, k)
+					- T(zone, t, i, lo, k)) / (zones.center(zone, 1, hi)
+					- zones.center(zone, 1, lo));
+			}
+			const std::array<std::array<const Vectors::ZonedVector<
+				BkgFPType>*, 3>, 3> recp {{
+				{&bkg.get_dxdX(), &bkg.get_dxdY(), &bkg.get_dxdZ()},
+				{&bkg.get_dydX(), &bkg.get_dydY(), &bkg.get_dydZ()},
+				{&bkg.get_dzdX(), &bkg.get_dzdY(), &bkg.get_dzdZ()}}};
+			double g {};
+			for (int d {c.flux_surface_x ? 1 : 0}; d < 3; ++d)
+			{
+				const Vec3 grad_d {(*recp[d][0])(zone, i, j, k),
+					(*recp[d][1])(zone, i, j, k), (*recp[d][2])(zone, i, j, k)};
+				g += dot(B, grad_d) / Bm * df[d];
+			}
+			return g;
+		};
 
 		for (int zone {}; zone < zones.get_nzones(); ++zone)
 		{
@@ -859,6 +951,9 @@ namespace Axisym
 			for (int j {}; j < zones.get_ny(zone); ++j)
 			for (int k {}; k < zones.get_nz(zone); ++k)
 			{
+				// Inside the wall: no conduction (kappa and q stay 0)
+				if (in_wall(zone, i, j, k)) continue;
+
 				const double n_e {ne(zone, t, i, j, k)};
 				const double n_i {n_e / c.ion_z};	// quasineutral
 				const double t_e {te(zone, t, i, j, k)};
@@ -872,29 +967,16 @@ namespace Axisym
 				const double nu_i {Braginskii::nu_ii(n_i, t_i, c.ion_z,
 					c.ion_aa, n_i, t_i, c.ion_z, c.ion_aa) + nu_ie};
 
-				// Along the field line on a shifted-metric zone, otherwise
-				// b . grad T
-				double g_e {}, g_i {};
-				if (zones.has_z_shift(zone))
-				{
-					g_e = grad_par(bkg, dte_dy, zone, t, i, j, k);
-					g_i = grad_par(bkg, dti_dy, zone, t, i, j, k);
-				}
-				else
-				{
-					const Vec3 B {bkg.get_bX()(zone, t, i, j, k),
-						bkg.get_bY()(zone, t, i, j, k),
-						bkg.get_bZ()(zone, t, i, j, k)};
-					const double Bm {std::sqrt(dot(B, B))};
-					g_e = dot(B, gradient(bkg, te, zone, t, i, j, k)) / Bm;
-					g_i = dot(B, gradient(bkg, ti, zone, t, i, j, k)) / Bm;
-				}
+				const double g_e {parallel_gradient(te, dte_dy, zone, t, i,
+					j, k)};
+				const double g_i {parallel_gradient(ti, dti_dy, zone, t, i,
+					j, k)};
 				const double k_e {Braginskii::limit_kappa(
 					Braginskii::kappa_par(c.coef_e, n_e, t_e, nu_e, me),
-					g_e, n_e, t_e, me, c.limit_alpha)};
+					g_e, n_e, t_e, me, c.limit_alpha_e)};
 				const double k_i {Braginskii::limit_kappa(
 					Braginskii::kappa_par(c.coef_i, n_i, t_i, nu_i, mi),
-					g_i, n_i, t_i, mi, c.limit_alpha)};
+					g_i, n_i, t_i, mi, c.limit_alpha_i)};
 
 				q_e(zone, t, i, j, k) = static_cast<BkgFPType>(-k_e * g_e);
 				q_i(zone, t, i, j, k) = static_cast<BkgFPType>(-k_i * g_i);
@@ -903,35 +985,36 @@ namespace Axisym
 			}
 		}
 
-		// Target cells: no conduction through the wall face, so q_par is
-		// half the flux through the face to the neighbor. That flux uses
-		// the one-sided gradient already in q (= -kappa g there) with the
-		// average kappa of the two cells. A zone one cell long has no
-		// neighbor in y to average with: with walls at both ends it
-		// conducts nothing, with one it keeps the one-sided value.
+		// Cells with a wall on one y side (a target face, or a wall cell
+		// with the mask): no conduction through that side, so q_par is
+		// half the flux through the face to the neighbor on the other
+		// side. That flux uses the one-sided gradient already in q (= -kappa
+		// g there) with the average kappa of the two cells. With walls on
+		// both sides a cell conducts nothing. If the other neighbor is in
+		// another zone (or there is none), there's no kappa to average
+		// with, and the one-sided value is kept.
 		for (int zone {}; zone < zones.get_nzones(); ++zone)
 		{
 			const int ny {zones.get_ny(zone)};
-			const bool wall_lo {zones.get_face(zone, Zones::ymin)
-				== Zones::face_wall};
-			const bool wall_hi {zones.get_face(zone, Zones::ymax)
-				== Zones::face_wall};
-			for (const auto [j, nb, wall] : {std::tuple {0, 1, wall_lo},
-				std::tuple {ny - 1, ny - 2, wall_hi}})
+			#pragma omp parallel for
+			for (int i = 0; i < zones.get_nx(zone); ++i)
+			for (int j {}; j < ny; ++j)
+			for (int k {}; k < zones.get_nz(zone); ++k)
 			{
-				if (!wall || (ny == 1 && !(wall_lo && wall_hi))) continue;
-				const bool both {ny == 1};
-				#pragma omp parallel for
-				for (int i = 0; i < zones.get_nx(zone); ++i)
+				if (in_wall(zone, i, j, k)) continue;
+				const bool wall_lo {wall_side(zone, i, j, k, -1)};
+				const bool wall_hi {wall_side(zone, i, j, k, +1)};
+				if (!wall_lo && !wall_hi) continue;
+				const int nb {wall_lo ? j + 1 : j - 1};
 				for (int t {}; t < nframes; ++t)
-				for (int k {}; k < zones.get_nz(zone); ++k)
 				{
-					if (both)
+					if (wall_lo && wall_hi)
 					{
 						q_e(zone, t, i, j, k) = 0;
 						q_i(zone, t, i, j, k) = 0;
 						continue;
 					}
+					if (nb < 0 || nb >= ny) continue;
 					auto face = [&](Vectors::ZonedVector<BkgFPType>& q,
 						const Vectors::ZonedVector<BkgFPType>& kap)
 					{

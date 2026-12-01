@@ -7,6 +7,7 @@
 #pragma once
 
 #include <array>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -100,7 +101,14 @@ namespace S3X
 
 	void read_frames(const std::vector<std::string>& frame_paths,
 		const Reference& ref, const Mesh& mesh,
-		Background::Background& bkg, const bool strict = false);
+		Background::Background& bkg, const bool strict = false,
+		const bool read_faces = true);
+
+	std::optional<std::array<double, 2>> read_kappa_flux_limiter(
+		const std::string& path);
+
+	void calc_conduction(const Options::Options& opts, const double ion_z,
+		Background::Background& bkg);
 
 	Background::Background read_s3xe(const Options::Options& opts);
 }

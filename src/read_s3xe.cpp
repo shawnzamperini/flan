@@ -22,8 +22,13 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cctype>
 #include <cstdio>
+#include <exception>
+#include <fstream>
 #include <iostream>
+#include <optional>
+#include <sstream>
 #include <string>
 #include <tuple>
 #include <utility>
@@ -693,11 +698,11 @@ namespace S3X
 	* ghost cells as the geometry. Then E and the flows are calculated with
 	* calc_efield_and_flows.
 	*
-	* For each species, if the first frame has its fluxes through the phi
-	* faces (runs set up to save face fluxes), its parallel conductive heat
-	* flux (q_par_e for electrons, q_par_i for ions) is calculated from them
-	* (see calc_q_par) and moved into the background too, and every frame
-	* must have them. Otherwise it is left empty and a message says so.
+	* With read_faces, each species' parallel conductive heat flux (q_par_e
+	* for electrons, q_par_i for ions) is calculated from its fluxes
+	* through the phi faces (see calc_q_par) and moved into the background
+	* too, and every frame must have them. Without, the heat fluxes are
+	* left empty here (read_s3xe may calculate them from the conduction).
 	*
 	* Any missing dataset, wrong shape, or a number of zones or ghost cells
 	* that doesn't match the mesh stops the run.
@@ -708,10 +713,12 @@ namespace S3X
 	* @param bkg Background to move the plasma into.
 	* @param strict If true, a face flux constant far from what's expected
 	*        stops the run (see calc_q_par).
+	* @param read_faces Whether to calculate the heat fluxes from the phi
+	*        face fluxes.
 	*/
 	void read_frames(const std::vector<std::string>& frame_paths,
 		const Reference& ref, const Mesh& mesh, Background::Background& bkg,
-		const bool strict)
+		const bool strict, const bool read_faces)
 	{
 		const Zones::Zones& zones {bkg.get_zones()};
 		const int nframes {static_cast<int>(frame_paths.size())};
@@ -790,24 +797,21 @@ namespace S3X
 			}
 			for (auto& h : heat_fluxes)
 			{
+				if (!read_faces) break;
 				const bool has {has_phi_face_fluxes(file, h.species)};
 				if (t == 0)
 				{
-					h.have = has;
-					if (has) h.q_par = Axisym::zoned(zones, nframes);
-					else
-					{
-						std::cout << "  No " << h.species << " fluxes on the "
-							"phi faces, so no heat flux (" << h.name
-							<< ") is read.\n";
-					}
+					h.have = true;
+					h.q_par = Axisym::zoned(zones, nframes);
 				}
-				else if (has != h.have)
+				if (!has)
 				{
-					Errors::fatal_error(path + (h.have ? " doesn't have"
-						: " has") + " the " + h.species + " fluxes on the "
-						"phi faces, but the first frame " + (h.have ? "does"
-						: "doesn't") + ". Every frame needs them, or none.");
+					Errors::fatal_error(path + " doesn't have the "
+						+ h.species + " fluxes on the phi faces, which "
+						"s3x_heat_flux = \"faces\" needs in every frame. "
+						"Use s3x_heat_flux = \"conduction\" (or \"auto\") "
+						"to calculate the heat fluxes from the conduction "
+						"instead.");
 				}
 				if (h.have)
 				{
@@ -920,6 +924,128 @@ namespace S3X
 	}
 
 	/**
+	* Reads KappaFluxLimiter, the flux limiters of the parallel conduction
+	* (electrons first, then the ions), from a SOLEDGE3X input file
+	* (param_raptorX.txt). The file is a Fortran namelist: a line
+	* "KappaFluxLimiter = 0.2, 2." in any case, with "!" starting a
+	* comment, and numbers that may be written like "2.", "1.E5" or "1.d5".
+	*
+	* @param path The input file.
+	* @return {electrons, ions}, or nothing if the file can't be opened or
+	*         has no such line with at least two numbers.
+	*/
+	std::optional<std::array<double, 2>> read_kappa_flux_limiter(
+		const std::string& path)
+	{
+		std::ifstream in {path};
+		if (!in) return std::nullopt;
+		std::string line {};
+		while (std::getline(in, line))
+		{
+			line = line.substr(0, line.find('!'));
+			std::string lower {line};
+			std::transform(lower.begin(), lower.end(), lower.begin(),
+				[](const unsigned char ch) {return std::tolower(ch);});
+			const auto key {lower.find("kappafluxlimiter")};
+			const auto eq {lower.find('=')};
+			if (key == std::string::npos || eq == std::string::npos
+				|| eq < key) continue;
+
+			// Only the key (and spaces) before the "="
+			const auto first {lower.find_first_not_of(" \t")};
+			const auto end {lower.find_last_not_of(" \t", eq - 1)};
+			if (first != key || end + 1 != key + 16) continue;
+
+			std::vector<double> vals {};
+			std::string rest {lower.substr(eq + 1)};
+			std::replace(rest.begin(), rest.end(), 'd', 'e');
+			std::stringstream ss {rest};
+			std::string item {};
+			while (std::getline(ss, item, ','))
+			{
+				try {vals.push_back(std::stod(item));}
+				catch (const std::exception&) {break;}
+			}
+			if (vals.size() >= 2) return std::array<double, 2> {vals[0],
+				vals[1]};
+		}
+		return std::nullopt;
+	}
+
+	/**
+	* Calculates the parallel conductive heat fluxes from the conduction
+	* (Axisym::calc_conductive_heat_fluxes) and moves them into the
+	* background, for SOLEDGE3X files without the phi face fluxes (e.g. 2D
+	* runs). The plasma, field and wall mask must already be in bkg.
+	*
+	* The conductivity coefficients are s3x_kappa_coef_e and _i. Each flux
+	* limiter is its s3x_kappa_limit_e or _i option if that's 0 or more (0
+	* for no limit), and otherwise KappaFluxLimiter from param_raptorX.txt
+	* in s3x_dir, the run's own (no limit if it isn't there). The main ion
+	* is spec1, with its charge from the plasma file's plasma_composition
+	* (1 if it isn't there). The x term of the parallel gradient is left out
+	* (x labels the flux surfaces), and the wall mask is used: see
+	* calc_conductive_heat_fluxes.
+	*
+	* @param opts Simulation options.
+	* @param ion_z The main ion's charge.
+	* @param bkg Background to move the heat fluxes into.
+	*/
+	void calc_conduction(const Options::Options& opts, const double ion_z,
+		Background::Background& bkg)
+	{
+		const std::string param {opts.s3x_dir() + "/param_raptorX.txt"};
+		const auto from_file {read_kappa_flux_limiter(param)};
+
+		Axisym::Conduction c {};
+		c.coef_e = opts.s3x_kappa_coef_e();
+		c.coef_i = opts.s3x_kappa_coef_i();
+		if (!(c.coef_e > 0.0) || !(c.coef_i > 0.0))
+		{
+			Errors::fatal_error("s3x_kappa_coef_e and s3x_kappa_coef_i must "
+				"be above 0.");
+		}
+
+		// Each limiter, and where it came from, for the message
+		auto limiter = [&](const double opt, const int s, std::string& from)
+		{
+			if (opt >= 0.0)
+			{
+				from = "input";
+				return opt;
+			}
+			if (from_file)
+			{
+				from = param;
+				return (*from_file)[s];
+			}
+			from = "none set";
+			return 0.0;
+		};
+		std::string from_e {}, from_i {};
+		c.limit_alpha_e = limiter(opts.s3x_kappa_limit_e(), 0, from_e);
+		c.limit_alpha_i = limiter(opts.s3x_kappa_limit_i(), 1, from_i);
+		c.ion_z = ion_z;
+		c.ion_aa = bkg.get_ion_mass_amu();
+		c.wall_mask = &bkg.get_chi();
+		c.flux_surface_x = true;
+		Axisym::calc_conductive_heat_fluxes(bkg, c);
+
+		auto lim = [](const double a)
+		{
+			std::ostringstream os {};
+			if (a > 0.0) os << a;
+			else os << "no limit";
+			return os.str();
+		};
+		std::cout << "  Parallel heat fluxes from Braginskii conduction: "
+			"kappa coefficients " << c.coef_e << " (electrons), " << c.coef_i
+			<< " (ions); flux limiters " << lim(c.limit_alpha_e) << " ("
+			<< from_e << "), " << lim(c.limit_alpha_i) << " (" << from_i
+			<< ")\n";
+	}
+
+	/**
 	* Path of a file given in an s3x_*_file option: as is if it's a full
 	* path, otherwise in s3x_dir. A full path lets a file shared between
 	* runs (the mesh, the reference values) stay where it is.
@@ -981,6 +1107,12 @@ namespace S3X
 	* converged (e.g., 2D transport) SOLEDGE3X run, such as its final
 	* save.
 	*
+	* The parallel conductive heat fluxes (for the thermal force) come from
+	* s3x_heat_flux: the phi face fluxes ("faces"), the conduction
+	* ("conduction", see calc_conduction), whichever the files allow
+	* ("auto": the faces if the first plasma file has them for both
+	* species, otherwise the conduction), or none ("off").
+	*
 	* @param opts Simulation options.
 	* @return The background.
 	*/
@@ -1021,10 +1153,37 @@ namespace S3X
 		load_chi(mesh, bkg);
 		bkg.set_walls(mesh.walls);
 
+		// Where the heat fluxes come from: 0 none, 1 faces, 2 conduction
+		int heat {opts.s3x_heat_flux_int()};
+		double ion_z {1.0};
+		{
+			const Hdf5::File first(frame_paths[0]);
+			const bool faces {has_phi_face_fluxes(first, "spec0")
+				&& has_phi_face_fluxes(first, "spec1")};
+			if (heat == 3) heat = faces ? 1 : 2;
+			if (first.exists("/plasma_composition/spec1/charge"))
+			{
+				ion_z = Hdf5::read_scalar<double>(first,
+					"/plasma_composition/spec1/charge");
+			}
+		}
+		if (heat == 0)
+		{
+			std::cout << "s3x_heat_flux = \"off\": no parallel heat fluxes, "
+				"so no thermal force.\n";
+		}
+		else
+		{
+			std::cout << "Parallel heat fluxes from " << (heat == 1
+				? "the phi face fluxes" : "the conduction") << " (s3x_heat_flux"
+				" = \"" << opts.s3x_heat_flux() << "\")\n";
+		}
+
 		// The ion temperature is needed for the grad B drift, so the
 		// plasma (which includes calculating the flows) comes last
 		read_frames(frame_paths, ref, mesh, bkg,
-			opts.imp_thermal_force_int() == 1);
+			opts.imp_thermal_force_int() == 1, heat == 1);
+		if (heat == 2) calc_conduction(opts, ion_z, bkg);
 
 		return bkg;
 	}

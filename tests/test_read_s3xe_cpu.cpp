@@ -547,17 +547,18 @@ TEST_F(ReadS3XEPlasma, Messages)
 // The two species are read from their own groups, with their own masses.
 TEST_F(ReadS3XEPlasma, HeatFlux)
 {
-	// Without face fluxes there's no heat flux, and a message says so
+	// With s3x_heat_flux = "off" there's no heat flux, and a message says
+	// so. (Without face fluxes, "auto" would use the conduction.)
 	write_files();
+	auto opts_off {options()};
+	opts_off.set_s3x_heat_flux("off");
 	testing::internal::CaptureStdout();
-	auto bkg {S3X::read_s3xe(options())};
+	auto bkg {S3X::read_s3xe(opts_off)};
 	std::string out {testing::internal::GetCapturedStdout()};
 	EXPECT_TRUE(bkg.get_q_par_i().get_data().empty());
 	EXPECT_TRUE(bkg.get_q_par_e().get_data().empty());
-	EXPECT_NE(out.find("No spec1 fluxes on the phi faces, so no heat flux "
-		"(q_par_i)"), std::string::npos) << out;
-	EXPECT_NE(out.find("No spec0 fluxes on the phi faces, so no heat flux "
-		"(q_par_e)"), std::string::npos) << out;
+	EXPECT_NE(out.find("s3x_heat_flux = \"off\": no parallel heat fluxes"),
+		std::string::npos) << out;
 	EXPECT_EQ(bkg.interp_q_par_i(2, bkg.get_times()[0], 3.5, 10.5, 1.0),
 		0.0);
 	EXPECT_EQ(bkg.interp_q_par_e(2, bkg.get_times()[0], 3.5, 10.5, 1.0),

@@ -492,6 +492,16 @@ namespace SaveResults
 			"or none");
 		save_string(input_group, opts.s3x_chi_absorb(), "s3x_chi_absorb", dim_str,
 			"absorb particles inside the SOLEDGE3X wall option");
+		save_string(input_group, opts.s3x_heat_flux(), "s3x_heat_flux", dim_str,
+			"source of the SOLEDGE3X parallel heat fluxes");
+		save_scalar(input_group, opts.s3x_kappa_coef_e(), "s3x_kappa_coef_e", dim_scalar,
+			"SOLEDGE3X electron parallel conduction coefficient", "");
+		save_scalar(input_group, opts.s3x_kappa_coef_i(), "s3x_kappa_coef_i", dim_scalar,
+			"SOLEDGE3X ion parallel conduction coefficient", "");
+		save_scalar(input_group, opts.s3x_kappa_limit_e(), "s3x_kappa_limit_e", dim_scalar,
+			"SOLEDGE3X electron conduction flux limiter (negative: the run's)", "");
+		save_scalar(input_group, opts.s3x_kappa_limit_i(), "s3x_kappa_limit_i", dim_scalar,
+			"SOLEDGE3X ion conduction flux limiter (negative: the run's)", "");
 
 		// Options related to reading in HERMES runs
 		save_string(input_group, opts.hermes_format(), "hermes_format", dim_str,
@@ -1229,11 +1239,11 @@ namespace SaveResults
 			{&bkg.get_te(), "Te", "electron temperature", "(eV)"},
 			{&bkg.get_ti(), "Ti", "ion temperature", "(eV)"},
 			{&bkg.get_q_par_i(), "q_par_i", "ion parallel conductive heat "
-				"flux, positive along B (empty unless SOLEDGE3X saved face "
-				"fluxes)", "(W/m2)"},
+				"flux, positive along B (empty if the background has none)",
+				"(W/m2)"},
 			{&bkg.get_q_par_e(), "q_par_e", "electron parallel conductive "
-				"heat flux, positive along B (empty unless SOLEDGE3X saved "
-				"face fluxes)", "(W/m2)"},
+				"heat flux, positive along B (empty if the background has "
+				"none)", "(W/m2)"},
 			{&bkg.get_vp(), "Vp", "plasma potential", "(V)"},
 			{&bkg.get_eX(), "E_X", "electric field (X)", "(V/m)"},
 			{&bkg.get_eY(), "E_Y", "electric field (Y)", "(V/m)"},

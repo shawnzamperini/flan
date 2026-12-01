@@ -118,8 +118,7 @@ R"(
 			"collision model\ncollides impurities with Maxwellians of the "
 			"background plasma,\nwhich leaves out the thermal forces (from "
 			"the temperature\ngradients). Set imp_thermal_force = \"on\" "
-			"with a SOLEDGE3X\nbackground whose files have the face fluxes "
-			"to include them.\n\n";
+			"to include them (SOLEDGE3X\nand HERMES backgrounds).\n\n";
 	}
 
 	// Load plasma background on rank 0. The other ranks get it from the
