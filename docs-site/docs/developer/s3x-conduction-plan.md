@@ -1,6 +1,7 @@
 # SOLEDGE3X Conductive Heat Flux Plan
 
-Status: proposed (2026-12-01), decisions open. Branch `s3x-conduction`.
+Status: decisions accepted as proposed (2026-12-01). Branch
+`s3x-conduction`.
 
 ## Why
 
@@ -127,7 +128,7 @@ the comparison also shows how much the parts left out matter
 
 ## Phases
 
-**H0. Decisions.** This plan, with the decisions above.
+**H0. Decisions.** Accepted as proposed, 2026-12-01.
 
 **H1. Options and reading.** `s3x_heat_flux`, `s3x_kappa_coef_e`,
 `s3x_kappa_coef_i`, `s3x_kappa_limit_e`, `s3x_kappa_limit_i` through
