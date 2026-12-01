@@ -181,6 +181,41 @@ the wall, cells with chi = 1 have q_par = 0, and a one-plane (2D) save
 gives the same as a 3D one with the plane copied. HERMES's tests must
 still pass with the per-species limiter.
 
+### H2 results (2026-12-01)
+
+The test mesh had a purely toroidal field, which gives no parallel
+gradient in an axisymmetric plasma. `s3x_test_files.h` can now add a
+poloidal field along theta-hat (`bpol`, a fraction of Bphi, staying on
+the circular flux surfaces) and a block of wall cells across zone 3's
+theta range (`chi_zone3_theta`). The tests, `S3XConduction.*` and
+`S3XKappaFluxLimiter.Parse`:
+
+- **Interior:** with T linear in R, the analytic grad_par T is
+  -0.1 T0 bpol sin θ / sqrt(1 + bpol²). q_par matches -kappa_par times it
+  to within 0.3% in all three zones and both frames. That includes a
+  cell whose y neighbor is across a zone face, and cells next to the wall
+  row in psi, which the psi term would otherwise reach.
+- **WallsAndTargets:** wall cells (the block and the last psi row) have
+  q_par = 0. The target cells at both ends of zone 3 and the cells on
+  either side of the block have the half-face value, to within 1e-5. If
+  the wall cells aren't treated as walls, this test fails (checked by
+  breaking that on purpose).
+- **FluxLimiter:** with limiters set per species, q_par = q_SH / (1 +
+  |q_SH| / q_fl). The limiters are chosen so that the limiting matters.
+  The same limiters written in `param_raptorX.txt` (with a commented-out
+  line before it and Fortran `d` and `E` exponents) give identical
+  results, and limiters set in the input take precedence over the file.
+- **Parse:** the namelist line in any case, `!` comments, `2.`, `1.d5`
+  and `3.E-1`. A commented-out line, a longer key containing the name,
+  a single value or a missing file give nothing.
+- **TwoDimensionalSave:** a one-plane save with no phi ghost cells gives
+  the same q_par as a six-plane save of the same plasma, in every plane.
+- **Choice:** `"auto"` uses the conduction for files without the phi
+  face fluxes and says so. `"faces"` stops the run for them.
+
+All CPU and GPU tests pass except `MPITest`, which needs `srun`. The
+HERMES tests pass unchanged.
+
 **H3. Comparison with the face fluxes.** On a 3D run with phi-face
 fluxes, load the same frames twice, with `s3x_heat_flux = "faces"` and
 `"conduction"`, and compare the saved `q_par_e` and `q_par_i` cell by

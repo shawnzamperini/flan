@@ -12,8 +12,11 @@
 *   to pi, with targets (-1) at both theta ends and the outer boundary
 *   (-3) at psi+. Zone 2's psi+ is also the outer boundary.
 *
-* Br = Bz = 0 and Bphi = R0 / R, a vacuum toroidal field. chi is 1 in the
-* last psi row of zone 3 and 0 elsewhere. The wall outline (/walls) is a
+* Br = Bz = 0 and Bphi = R0 / R, a vacuum toroidal field, unless bpol is
+* set: then a poloidal field bpol Bphi along theta-hat is added, which
+* stays on the circular flux surfaces (B . grad r = 0). chi is 1 in the
+* last psi row of zone 3 and 0 elsewhere (and in a block of theta cells
+* of zone 3 if chi_zone3_theta is set). The wall outline (/walls) is a
 * circle along the inner edge of that row, so it runs along the faces
 * between zone 3's plasma and wall cells.
 */
@@ -63,6 +66,13 @@ namespace S3XTest
 		int wall_points {400};		// Points around the wall circle
 		bool chi_zone3_first_row {false};	// Also chi = 1 in zone 3's
 											// first psi row
+		// Also chi = 1 in zone 3's theta cells from the first to the second
+		// (inclusive), every psi row; none if the first is negative
+		std::array<int, 2> chi_zone3_theta {-1, -1};
+
+		// Poloidal field along theta-hat, as a fraction of Bphi (0 for a
+		// purely toroidal field)
+		double bpol {0.0};
 	};
 
 	// Normalized r of the wall outline: the inner edge of zone 3's last psi
@@ -266,17 +276,29 @@ namespace S3XTest
 			write(file, g + "/Zcorners",
 				{np + 1 + static_cast<hsize_t>(extra), nth + 1, 1}, Zc);
 
-			std::vector<double> zero(npsi * nt, 0.0), bphi {}, chi {};
+			std::vector<double> br {}, bz {}, bphi {}, chi {};
 			for (int i {}; i < npsi; ++i)
 			for (int j {}; j < nt; ++j)
 			{
-				bphi.push_back(m.R0 / cell_R(m, zone, i, j));
+				const double R {cell_R(m, zone, i, j)};
+				const double Bphi {m.R0 / R};
+				bphi.push_back(Bphi);
+
+				// Poloidal field along theta-hat at the cell's center
+				const double th {std::atan2(cell_Z(m, zone, i, j),
+					R - m.R0)};
+				br.push_back(-m.bpol * Bphi * std::sin(th));
+				bz.push_back(m.bpol * Bphi * std::cos(th));
+
+				const bool theta_block {m.chi_zone3_theta[0] >= 0
+					&& j >= m.chi_zone3_theta[0]
+					&& j <= m.chi_zone3_theta[1]};
 				const bool wall {zone == 2 && (i == npsi - 1
-					|| (m.chi_zone3_first_row && i == 0))};
+					|| (m.chi_zone3_first_row && i == 0) || theta_block)};
 				chi.push_back(wall ? 1.0 : 0.0);
 			}
-			write(file, g + "/Br", {np, nth, 1}, zero);
-			write(file, g + "/Bz", {np, nth, 1}, zero);
+			write(file, g + "/Br", {np, nth, 1}, br);
+			write(file, g + "/Bz", {np, nth, 1}, bz);
 			write(file, g + "/Bphi", {np, nth, 1}, bphi);
 			write(file, g + "/chi", {np, nth, 1}, chi);
 		}
