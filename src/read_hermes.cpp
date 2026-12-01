@@ -726,15 +726,16 @@ namespace Hermes
 			Axisym::Conduction c {};
 			c.coef_e = opts.hermes_kappa_coef_e();
 			c.coef_i = opts.hermes_kappa_coef_i();
-			c.limit_alpha = opts.hermes_kappa_limit_alpha();
+			c.limit_alpha_e = opts.hermes_kappa_limit_alpha();
+			c.limit_alpha_i = opts.hermes_kappa_limit_alpha();
 			c.ion_z = 1.0;
 			c.ion_aa = frames.m_norm.ion_aa;
 			Axisym::calc_conductive_heat_fluxes(bkg, c);
 			std::cout << "  Parallel heat fluxes from Braginskii conduction: "
 				"kappa coefficients " << c.coef_e << " (electrons), "
 				<< c.coef_i << " (ions), ";
-			if (c.limit_alpha > 0.0)
-				std::cout << "flux limiter " << c.limit_alpha << '\n';
+			if (c.limit_alpha_e > 0.0)
+				std::cout << "flux limiter " << c.limit_alpha_e << '\n';
 			else std::cout << "no flux limiter\n";
 		}
 		else

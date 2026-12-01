@@ -79,6 +79,7 @@ namespace Options
 		set_max_zbound_type(m_max_zbound_type);
 		set_calc_grad_elec(m_calc_grad_elec);
 		set_s3x_chi_absorb(m_s3x_chi_absorb);
+		set_s3x_heat_flux(m_s3x_heat_flux);
 		set_hermes_format(m_hermes_format);
 		set_hermes_heat_flux(m_hermes_heat_flux);
 		set_hermes_field_aligned(m_hermes_field_aligned);
@@ -698,6 +699,85 @@ namespace Options
 		if (s3x_chi_absorb == "off") m_s3x_chi_absorb_int = 0;
 		else if (s3x_chi_absorb == "on") m_s3x_chi_absorb_int = 1;
 	}
+
+	/**
+	* Sets the s3x_heat_flux option.
+	*
+	* Where a SOLEDGE3X background's parallel conductive heat fluxes (for
+	* the thermal force) come from. "faces" works them out from the fluxes
+	* SOLEDGE3X saved through the phi faces, which only 3D runs set up to
+	* save face fluxes have. "conduction" calculates them as -kappa_par
+	* grad_par T, for files without them (e.g. 2D runs, which have no phi
+	* faces). "auto" uses the faces if the first plasma file has them and
+	* the conduction otherwise, and "off" leaves them out (no thermal
+	* force). Also sets the control integer returned by s3x_heat_flux_int()
+	* to 0 for "off", 1 for "faces", 2 for "conduction", 3 for "auto".
+	*
+	* @param s3x_heat_flux New value of the s3x_heat_flux option.
+	*/
+	void Options::set_s3x_heat_flux(std::string s3x_heat_flux)
+	{
+		if (check_input<std::string>("s3x_heat_flux", s3x_heat_flux,
+			{"off", "faces", "conduction", "auto"}))
+		{
+			m_s3x_heat_flux = s3x_heat_flux;
+		}
+
+		// Assign control integers
+		if (s3x_heat_flux == "off") m_s3x_heat_flux_int = 0;
+		else if (s3x_heat_flux == "faces") m_s3x_heat_flux_int = 1;
+		else if (s3x_heat_flux == "conduction") m_s3x_heat_flux_int = 2;
+		else if (s3x_heat_flux == "auto") m_s3x_heat_flux_int = 3;
+	}
+
+	/**
+	* Sets the s3x_kappa_coef_e option.
+	*
+	* Electron coefficient of the parallel conductivity used with
+	* s3x_heat_flux = "conduction", kappa = coef n T e^2 / (m_e nu_ei),
+	* with Braginskii's electron-ion collision time. The default, 3.16, is
+	* Braginskii's.
+	*
+	* @param s3x_kappa_coef_e New value of the s3x_kappa_coef_e option.
+	*/
+	void Options::set_s3x_kappa_coef_e(double s3x_kappa_coef_e)
+		{m_s3x_kappa_coef_e = s3x_kappa_coef_e;}
+
+	/**
+	* Sets the s3x_kappa_coef_i option.
+	*
+	* Ion coefficient of the parallel conductivity used with
+	* s3x_heat_flux = "conduction". The default, 3.9, is Braginskii's.
+	*
+	* @param s3x_kappa_coef_i New value of the s3x_kappa_coef_i option.
+	*/
+	void Options::set_s3x_kappa_coef_i(double s3x_kappa_coef_i)
+		{m_s3x_kappa_coef_i = s3x_kappa_coef_i;}
+
+	/**
+	* Sets the s3x_kappa_limit_e option.
+	*
+	* Electron flux limiter of the parallel conduction, for
+	* s3x_heat_flux = "conduction". Negative (the default) takes it from
+	* KappaFluxLimiter in s3x_dir/param_raptorX.txt, the value the run
+	* used, or no limit if that file or line isn't there. 0 means no
+	* limit, and a value above 0 is used as is.
+	*
+	* @param s3x_kappa_limit_e New value of the s3x_kappa_limit_e option.
+	*/
+	void Options::set_s3x_kappa_limit_e(double s3x_kappa_limit_e)
+		{m_s3x_kappa_limit_e = s3x_kappa_limit_e;}
+
+	/**
+	* Sets the s3x_kappa_limit_i option.
+	*
+	* Ion flux limiter of the parallel conduction. The same as
+	* s3x_kappa_limit_e, with the ions' value in KappaFluxLimiter.
+	*
+	* @param s3x_kappa_limit_i New value of the s3x_kappa_limit_i option.
+	*/
+	void Options::set_s3x_kappa_limit_i(double s3x_kappa_limit_i)
+		{m_s3x_kappa_limit_i = s3x_kappa_limit_i;}
 
 	/**
 	* Sets the hermes_format option.
@@ -2418,6 +2498,49 @@ namespace Options
 		{return m_s3x_chi_absorb;}
 
 	/**
+	* Returns the s3x_heat_flux option ("auto", "faces", "conduction" or
+	* "off").
+	*
+	* @return Value of the s3x_heat_flux option.
+	*/
+	const std::string& Options::s3x_heat_flux() const
+		{return m_s3x_heat_flux;}
+
+	/**
+	* Returns the s3x_kappa_coef_e option.
+	*
+	* @return Electron parallel conduction coefficient.
+	*/
+	double Options::s3x_kappa_coef_e() const
+		{return m_s3x_kappa_coef_e;}
+
+	/**
+	* Returns the s3x_kappa_coef_i option.
+	*
+	* @return Ion parallel conduction coefficient.
+	*/
+	double Options::s3x_kappa_coef_i() const
+		{return m_s3x_kappa_coef_i;}
+
+	/**
+	* Returns the s3x_kappa_limit_e option.
+	*
+	* @return Electron conduction flux limiter: negative for the run's,
+	*         0 for none.
+	*/
+	double Options::s3x_kappa_limit_e() const
+		{return m_s3x_kappa_limit_e;}
+
+	/**
+	* Returns the s3x_kappa_limit_i option.
+	*
+	* @return Ion conduction flux limiter: negative for the run's, 0 for
+	*         none.
+	*/
+	double Options::s3x_kappa_limit_i() const
+		{return m_s3x_kappa_limit_i;}
+
+	/**
 	* Returns the hermes_format option.
 	*
 	* Output format of the HERMES run: "jax" for JAX-Hermes3 (a hypnotoad grid
@@ -4018,6 +4141,9 @@ namespace Options
 
 	int Options::s3x_chi_absorb_int() const
 		{return get_control_int("s3x_chi_absorb", m_s3x_chi_absorb_int);}
+
+	int Options::s3x_heat_flux_int() const
+		{return get_control_int("s3x_heat_flux", m_s3x_heat_flux_int);}
 
 	int Options::hermes_format_int() const
 		{return get_control_int("hermes_format", m_hermes_format_int);}

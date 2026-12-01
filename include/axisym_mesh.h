@@ -138,9 +138,26 @@ namespace Axisym
 		/// Electron and ion kappa coefficients
 		double coef_e {Braginskii::kappa_coef_e_default};
 		double coef_i {Braginskii::kappa_coef_i_default};
-		double limit_alpha {-1.0};	///< Flux limiter, <= 0 for none
+		/// Electron and ion flux limiters, <= 0 for none
+		double limit_alpha_e {-1.0};
+		double limit_alpha_i {-1.0};
+		/// Whether the electron collision time includes e-e collisions,
+		/// tau_e = 1 / (nu_ee + nu_ei), as in Hermes-3, or is
+		/// Braginskii's electron-ion time alone, tau_e = 1 / nu_ei, whose
+		/// coefficient 3.16 already accounts for e-e collisions
+		bool elec_ee {true};
 		double ion_z {1.0};			///< Main ion charge
 		double ion_aa {2.0};		///< Main ion mass (amu)
+
+		/// Optional wall mask (chi, 1 inside the wall, time independent,
+		/// ghost cells filled). Cells with chi >= 0.5 get q_par = 0, and
+		/// their neighbors in y treat the face between them as a wall.
+		const Vectors::ZonedVector<BkgFPType>* wall_mask {nullptr};
+
+		/// If true, x labels the flux surfaces (B . grad x = 0 in the
+		/// equilibrium), so the parallel gradient leaves out the x term
+		/// (see calc_conductive_heat_fluxes)
+		bool flux_surface_x {false};
 	};
 
 	void calc_conductive_heat_fluxes(Background::Background& bkg,

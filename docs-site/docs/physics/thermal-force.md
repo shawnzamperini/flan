@@ -21,9 +21,10 @@ it works.
 
 !!! note "Where it is available"
     The thermal force needs the parallel heat fluxes of the background.
-    Flan gets them from SOLEDGE3X plasma files with the fluxes on the phi
-    faces, from HERMES backgrounds (calculated from the conduction,
-    `hermes_heat_flux = "conduction"`) and from the slab
+    Flan gets them from SOLEDGE3X backgrounds (from the fluxes on the phi
+    faces, or calculated from the conduction for files without them, such
+    as 2D runs; `s3x_heat_flux`), from HERMES backgrounds (calculated from
+    the conduction, `hermes_heat_flux = "conduction"`) and from the slab
     (`slab_heat_flux_i` and `_e`). It runs on the CPU and the GPU, with the
     same sampler. For other backgrounds a warning at the start of the run
     says the thermal force isn't included.
@@ -124,10 +125,11 @@ the electron one is for a hydrogenic plasma ($Z_\text{eff} = 1$).
 
 ## Where the heat fluxes come from
 
-For a SOLEDGE3X background, Flan computes $q_\parallel$ for the ions and
-electrons from the fluxes SOLEDGE3X saves on the cell faces (`fluxn` and
-`fluxE` in the plasma files), which are the fluxes its own equations use.
-No temperature gradient is taken and no conductivity is assumed.
+For a SOLEDGE3X background whose plasma files have the fluxes on the cell
+faces (`fluxn` and `fluxE`, saved by 3D runs with `saveFluxes`), Flan
+computes $q_\parallel$ for the ions and electrons from them. These are the
+fluxes SOLEDGE3X's own equations use, so no temperature gradient is taken
+and no conductivity is assumed.
 
 - **Only the conductive part is used.** `fluxE` is the total energy flux.
   The part carried by the flow, $(\tfrac{5}{2}T + \tfrac{1}{2}m u_\parallel^2)$
@@ -148,8 +150,17 @@ No temperature gradient is taken and no conductivity is assumed.
   heat fluxes couldn't be trusted.
 
 The plasma files must have the face fluxes for both species, in every
-frame. If no frame has them, the run goes ahead without the thermal force
-and says so. If only some do, the run stops.
+frame, or the run stops.
+
+Files without the face fluxes, which includes every 2D run, get
+$q_\parallel = -\kappa_\parallel \nabla_\parallel T$ instead, with
+Braginskii's conductivity and the run's own flux limiters. `s3x_heat_flux`
+chooses between the two; by default the face fluxes are used when the
+files have them. See
+[Heat fluxes](../running/soledge3x.md#heat-fluxes) on the SOLEDGE3X page
+for how the conduction is calculated and how well it agrees with the face
+fluxes. HERMES backgrounds are calculated from the conduction in the same
+way (see [HERMES](../running/hermes.md)).
 
 $q_\parallel$ of each species is saved with the background in the output
 file (`q_par_i` and `q_par_e`, in W/m²).
@@ -339,9 +350,10 @@ and on the CPU and the GPU.
 
 ## Using it
 
-The thermal force is on by default, so with a SOLEDGE3X background whose
-plasma files have the face fluxes, nothing needs to be set, on the CPU
-or the GPU. To compare with a run without it:
+The thermal force is on by default, so with a SOLEDGE3X background
+nothing needs to be set, on the CPU or the GPU: the heat fluxes come from
+the face fluxes if the files have them, and from the conduction
+otherwise. To compare with a run without it:
 
 ```cpp
 inpts["imp_thermal_force"] = "off";
@@ -352,7 +364,7 @@ What Flan does in each situation:
 | Situation | Result |
 |---|---|
 | Heat fluxes available | Thermal force included (CPU and GPU) |
-| No heat fluxes (other backgrounds, or files without face fluxes) | Warning, run goes ahead without it |
+| No heat fluxes (Gkeyll backgrounds, `s3x_heat_flux = "off"`, or HERMES with `hermes_heat_flux = "off"`) | Warning, run goes ahead without it |
 | Only one species has a heat flux | Run stops |
 | Option off, collisions on | Warning that the thermal force is left out |
 

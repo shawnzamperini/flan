@@ -61,6 +61,11 @@ namespace Options
 		std::string m_s3x_ref_file {"refParam_raptorX.h5"};
 		std::string m_s3x_plasma_file             {"none"};
 		std::string m_s3x_chi_absorb                {"on"};
+		std::string m_s3x_heat_flux               {"auto"};
+		double m_s3x_kappa_coef_e {3.16};
+		double m_s3x_kappa_coef_i {3.9};
+		double m_s3x_kappa_limit_e {-1.0};
+		double m_s3x_kappa_limit_i {-1.0};
 
 		// Options related to reading in HERMES (Hermes-3, JAX-Hermes3) runs
 		std::string m_hermes_format {"jax"};
@@ -222,6 +227,7 @@ namespace Options
 		int m_max_zbound_type_int		{-1};
 		int m_calc_grad_elec_int		{-1};
 		int m_s3x_chi_absorb_int                      {-1};
+		int m_s3x_heat_flux_int                       {-1};
 		int m_hermes_format_int                       {-1};
 		int m_hermes_heat_flux_int                    {-1};
 		int m_hermes_field_aligned_int                {-1};
@@ -271,6 +277,11 @@ namespace Options
 		void set_s3x_ref_file(std::string s3x_ref_file);
 		void set_s3x_plasma_file(std::string s3x_plasma_file);
 		void set_s3x_chi_absorb(std::string s3x_chi_absorb);
+		void set_s3x_heat_flux(std::string s3x_heat_flux);
+		void set_s3x_kappa_coef_e(double s3x_kappa_coef_e);
+		void set_s3x_kappa_coef_i(double s3x_kappa_coef_i);
+		void set_s3x_kappa_limit_e(double s3x_kappa_limit_e);
+		void set_s3x_kappa_limit_i(double s3x_kappa_limit_i);
 		void set_hermes_format(std::string hermes_format);
 		void set_hermes_grid_file(std::string hermes_grid_file);
 		void set_hermes_snap_dir(std::string hermes_snap_dir);
@@ -412,6 +423,11 @@ namespace Options
 		const std::string& s3x_ref_file() const;
 		const std::string& s3x_plasma_file() const;
 		const std::string& s3x_chi_absorb() const;
+		const std::string& s3x_heat_flux() const;
+		double s3x_kappa_coef_e() const;
+		double s3x_kappa_coef_i() const;
+		double s3x_kappa_limit_e() const;
+		double s3x_kappa_limit_i() const;
 		const std::string& hermes_format() const;
 		const std::string& hermes_grid_file() const;
 		const std::string& hermes_snap_dir() const;
@@ -558,6 +574,7 @@ namespace Options
 		int max_zbound_type_int() const;
 		int calc_grad_elec_int() const;
 		int s3x_chi_absorb_int() const;
+		int s3x_heat_flux_int() const;
 		int hermes_format_int() const;
 		int hermes_heat_flux_int() const;
 		int hermes_field_aligned_int() const;

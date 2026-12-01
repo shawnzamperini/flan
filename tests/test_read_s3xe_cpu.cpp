@@ -9,12 +9,14 @@
 #include <cmath>
 #include <cstdio>
 #include <filesystem>
+#include <fstream>
 #include <gtest/gtest.h>
 #include <string>
 #include <unistd.h>
 #include <vector>
 
 #include "background.h"
+#include "braginskii.h"
 #include "boris.h"
 #include "constants.h"
 #include "options.h"
@@ -547,17 +549,18 @@ TEST_F(ReadS3XEPlasma, Messages)
 // The two species are read from their own groups, with their own masses.
 TEST_F(ReadS3XEPlasma, HeatFlux)
 {
-	// Without face fluxes there's no heat flux, and a message says so
+	// With s3x_heat_flux = "off" there's no heat flux, and a message says
+	// so. (Without face fluxes, "auto" would use the conduction.)
 	write_files();
+	auto opts_off {options()};
+	opts_off.set_s3x_heat_flux("off");
 	testing::internal::CaptureStdout();
-	auto bkg {S3X::read_s3xe(options())};
+	auto bkg {S3X::read_s3xe(opts_off)};
 	std::string out {testing::internal::GetCapturedStdout()};
 	EXPECT_TRUE(bkg.get_q_par_i().get_data().empty());
 	EXPECT_TRUE(bkg.get_q_par_e().get_data().empty());
-	EXPECT_NE(out.find("No spec1 fluxes on the phi faces, so no heat flux "
-		"(q_par_i)"), std::string::npos) << out;
-	EXPECT_NE(out.find("No spec0 fluxes on the phi faces, so no heat flux "
-		"(q_par_e)"), std::string::npos) << out;
+	EXPECT_NE(out.find("s3x_heat_flux = \"off\": no parallel heat fluxes"),
+		std::string::npos) << out;
 	EXPECT_EQ(bkg.interp_q_par_i(2, bkg.get_times()[0], 3.5, 10.5, 1.0),
 		0.0);
 	EXPECT_EQ(bkg.interp_q_par_e(2, bkg.get_times()[0], 3.5, 10.5, 1.0),
@@ -854,4 +857,335 @@ TEST_F(ReadS3XEPlasma, TwoDimensionalSave)
 	EXPECT_EXIT(S3X::read_s3xe(options()),
 		testing::ExitedWithCode(EXIT_FAILURE),
 		"has 1 ghost cells on a side, but Flan expects 2");
+}
+
+// -------------------------------------------------------------------------
+// Heat fluxes from the conduction (s3x_heat_flux = "conduction")
+// -------------------------------------------------------------------------
+
+namespace
+{
+	/// Unlimited Braginskii kappa_par of the electrons and ions at a cell,
+	/// for one ion species of charge 1 with ni = ne, as the SOLEDGE3X
+	/// reader has Axisym::calc_conductive_heat_fluxes calculate them:
+	/// 3.16 with the electron-ion collision time for the electrons, 3.9
+	/// with the ion-ion one (plus the negligible ion-electron) for the ions
+	std::array<double, 2> kappas(const Background::Background& b,
+		const int zone, const int t, const int i, const int j, const int k)
+	{
+		const double n {b.get_ne()(zone, t, i, j, k)};
+		const double te {b.get_te()(zone, t, i, j, k)};
+		const double ti {b.get_ti()(zone, t, i, j, k)};
+		const double aa {b.get_ion_mass_amu()};
+		const double mi {Braginskii::mp * aa};
+		const double me {Braginskii::me};
+		const double nu_ei {Braginskii::nu_ei(n, n, te, ti, 1.0, aa)};
+		const double nu_e {nu_ei};
+		const double nu_i {Braginskii::nu_ii(n, ti, 1.0, aa, n, ti, 1.0, aa)
+			+ nu_ei * me / mi};
+		return {Braginskii::kappa_par(3.16, n, te, nu_e, me),
+			Braginskii::kappa_par(3.9, n, ti, nu_i, mi)};
+	}
+
+	/// b . grad y at a cell, from the background's field and basis
+	double b_grad_y(const Background::Background& b, const int zone,
+		const int t, const int i, const int j, const int k)
+	{
+		const Vec3 B {b.get_bX()(zone, t, i, j, k), b.get_bY()(zone, t, i, j,
+			k), b.get_bZ()(zone, t, i, j, k)};
+		const Vec3 gy {b.get_dydX()(zone, i, j, k), b.get_dydY()(zone, i, j,
+			k), b.get_dydZ()(zone, i, j, k)};
+		return (B[0] * gy[0] + B[1] * gy[1] + B[2] * gy[2])
+			/ std::sqrt(B[0] * B[0] + B[1] * B[1] + B[2] * B[2]);
+	}
+
+	/// The test case with a poloidal field (so T, which changes with R,
+	/// has a parallel gradient) and a block of wall cells across zone 3
+	class S3XConduction : public ReadS3XEPlasma
+	{
+	protected:
+		static constexpr double bpol {0.3};
+		static constexpr std::array<int, 2> block {20, 21};
+
+		void SetUp() override
+		{
+			ReadS3XEPlasma::SetUp();
+			m_mesh.bpol = bpol;
+			m_mesh.chi_zone3_theta = block;
+		}
+
+		/// Options for the conduction, with no flux limiters
+		Options::Options conduction()
+		{
+			auto opts {options()};
+			opts.set_s3x_heat_flux("conduction");
+			opts.set_s3x_kappa_limit_e(0.0);
+			opts.set_s3x_kappa_limit_i(0.0);
+			return opts;
+		}
+	};
+}
+
+// In the interior, q_par = -kappa_par grad_par T, with grad_par T the
+// analytic b . grad T: T = T0 (a + 0.1 R) changes along R only, and B has
+// the poloidal part bpol Bphi along theta-hat, so b . grad T = 0.1 T0
+// (b . R-hat) = -0.1 T0 bpol sin(theta) / sqrt(1 + bpol^2) per meter. That
+// holds in every zone and frame, across the faces between the core zones
+// (zone 1 at j = 0 takes its lower neighbor from zone 2), and next to the
+// wall row in psi, since the psi term is left out of the gradient.
+TEST_F(S3XConduction, Interior)
+{
+	write_files();
+	testing::internal::CaptureStdout();
+	const auto bkg {S3X::read_s3xe(conduction())};
+	const std::string out {testing::internal::GetCapturedStdout()};
+	EXPECT_NE(out.find("Parallel heat fluxes from the conduction "
+		"(s3x_heat_flux = \"conduction\")"), std::string::npos) << out;
+	EXPECT_NE(out.find("flux limiters no limit (input), no limit (input)"),
+		std::string::npos) << out;
+
+	// The test case has 6 planes, so the 3D warning is printed
+	EXPECT_NE(out.find("Warning! The heat fluxes are calculated from the "
+		"conduction on a 3D"), std::string::npos) << out;
+
+	const double T0 {100.0};
+	for (const auto [zone, i, j, k] : std::vector<std::array<int, 4>>
+		{{0, 5, 7, 0}, {0, 5, 0, 3}, {1, 3, 25, 2}, {2, 3, 10, 1},
+		{2, 6, 30, 4}})
+	for (int t {}; t < 2; ++t)
+	{
+		const double R {S3XTest::cell_R(m_mesh, zone, i, j)};
+		const double Z {S3XTest::cell_Z(m_mesh, zone, i, j)};
+		const double th {std::atan2(Z, R - m_mesh.R0)};
+		const double g {-0.1 * T0 * bpol * std::sin(th)
+			/ std::sqrt(1.0 + bpol * bpol)};
+		const auto [k_e, k_i] = kappas(bkg, zone, t, i, j, k);
+		const std::string where {std::to_string(zone) + " "
+			+ std::to_string(i) + " " + std::to_string(j)};
+		EXPECT_NEAR(bkg.get_q_par_e()(zone, t, i, j, k), -k_e * g,
+			3e-3 * std::abs(k_e * g)) << where;
+		EXPECT_NEAR(bkg.get_q_par_i()(zone, t, i, j, k), -k_i * g,
+			3e-3 * std::abs(k_i * g)) << where;
+	}
+}
+
+// Cells inside the wall (chi = 1) conduct nothing. A cell with a wall on
+// one side in y, a target face or a wall cell, has q_par = half the flux
+// through the face to its other neighbor: -1/2 (kappa_c + kappa_n) / 2
+// times the one-sided gradient between them.
+TEST_F(S3XConduction, WallsAndTargets)
+{
+	write_files();
+	testing::internal::CaptureStdout();
+	const auto bkg {S3X::read_s3xe(conduction())};
+	testing::internal::GetCapturedStdout();
+	const int t {1};
+	const int k {2};
+	const int ny {m_mesh.ntheta};
+
+	// In the wall: the block across zone 3 and its last psi row
+	for (int i {}; i < m_mesh.npsi_sol; ++i)
+	for (const int j : {block[0], block[1]})
+	{
+		EXPECT_EQ(bkg.get_q_par_e()(2, t, i, j, k), 0.0) << i << " " << j;
+		EXPECT_EQ(bkg.get_q_par_i()(2, t, i, j, k), 0.0) << i << " " << j;
+	}
+	for (const int j : {0, 10, ny - 1})
+	{
+		EXPECT_EQ(bkg.get_q_par_e()(2, t, m_mesh.npsi_sol - 1, j, k), 0.0);
+		EXPECT_EQ(bkg.get_q_par_i()(2, t, m_mesh.npsi_sol - 1, j, k), 0.0);
+	}
+
+	// {cell, neighbor away from the wall}: the targets at both ends of
+	// zone 3, and the cells on either side of the block
+	for (const auto [j, nb] : std::vector<std::array<int, 2>> {{0, 1},
+		{ny - 1, ny - 2}, {block[0] - 1, block[0] - 2},
+		{block[1] + 1, block[1] + 2}})
+	for (const int i : {0, 4})
+	{
+		const auto kc {kappas(bkg, 2, t, i, j, k)};
+		const auto kn {kappas(bkg, 2, t, i, nb, k)};
+		const double dy {static_cast<double>(j - nb)};
+		const double g_e {b_grad_y(bkg, 2, t, i, j, k)
+			* (bkg.get_te()(2, t, i, j, k) - bkg.get_te()(2, t, i, nb, k))
+			/ dy};
+		const double g_i {b_grad_y(bkg, 2, t, i, j, k)
+			* (bkg.get_ti()(2, t, i, j, k) - bkg.get_ti()(2, t, i, nb, k))
+			/ dy};
+		const double want_e {-0.25 * (kc[0] + kn[0]) * g_e};
+		const double want_i {-0.25 * (kc[1] + kn[1]) * g_i};
+		EXPECT_NEAR(bkg.get_q_par_e()(2, t, i, j, k), want_e,
+			1e-5 * std::abs(want_e)) << i << " " << j;
+		EXPECT_NEAR(bkg.get_q_par_i()(2, t, i, j, k), want_i,
+			1e-5 * std::abs(want_i)) << i << " " << j;
+	}
+}
+
+// The flux limiter divides kappa by 1 + |q_SH / q_fl|, with q_fl = alpha n
+// T sqrt(T / m), so q_par = q_SH / (1 + |q_SH| / q_fl), each species with
+// its own alpha. Left negative, the limiters come from KappaFluxLimiter
+// in s3x_dir/param_raptorX.txt (electrons first), and set in the input
+// they're used instead.
+TEST_F(S3XConduction, FluxLimiter)
+{
+	write_files();
+	testing::internal::CaptureStdout();
+	const auto free {S3X::read_s3xe(conduction())};
+	testing::internal::GetCapturedStdout();
+
+	const double a_e {2e-3};
+	const double a_i {5e-2};
+	auto opts {conduction()};
+	opts.set_s3x_kappa_limit_e(a_e);
+	opts.set_s3x_kappa_limit_i(a_i);
+	testing::internal::CaptureStdout();
+	const auto lim {S3X::read_s3xe(opts)};
+	testing::internal::GetCapturedStdout();
+
+	const double e {Braginskii::qe};
+	const double mi {Braginskii::mp * lim.get_ion_mass_amu()};
+	int limited_e {}, limited_i {};
+	for (const auto [zone, i, j, k] : std::vector<std::array<int, 4>>
+		{{0, 5, 7, 0}, {1, 3, 25, 2}, {2, 3, 10, 1}, {2, 6, 30, 4}})
+	{
+		const int t {0};
+		const double n {lim.get_ne()(zone, t, i, j, k)};
+		const double te {lim.get_te()(zone, t, i, j, k)};
+		const double ti {lim.get_ti()(zone, t, i, j, k)};
+		const double qfl_e {a_e * n * e * te * std::sqrt(e * te
+			/ Braginskii::me)};
+		const double qfl_i {a_i * n * e * ti * std::sqrt(e * ti / mi)};
+		const double q_e {free.get_q_par_e()(zone, t, i, j, k)};
+		const double q_i {free.get_q_par_i()(zone, t, i, j, k)};
+		const double want_e {q_e / (1.0 + std::abs(q_e) / qfl_e)};
+		const double want_i {q_i / (1.0 + std::abs(q_i) / qfl_i)};
+		EXPECT_NEAR(lim.get_q_par_e()(zone, t, i, j, k), want_e,
+			1e-6 * std::abs(want_e));
+		EXPECT_NEAR(lim.get_q_par_i()(zone, t, i, j, k), want_i,
+			1e-6 * std::abs(want_i));
+		if (std::abs(want_e) < 0.9 * std::abs(q_e)) ++limited_e;
+		if (std::abs(want_i) < 0.9 * std::abs(q_i)) ++limited_i;
+	}
+
+	// The limiters were chosen to matter, or this checks nothing
+	EXPECT_GT(limited_e, 0);
+	EXPECT_GT(limited_i, 0);
+
+	// The same limiters from the run's input file
+	{
+		std::ofstream param {m_dir / "param_raptorX.txt"};
+		param << "&FL_LST\n  ! KappaFluxLimiter = 9., 9.\n"
+			"  KappaFluxLimiter = 2.d-3, 5.E-2  ! electrons, ions\n"
+			"  ZhdanovFluxLimiter = 0.2, 0.2\n/\n";
+	}
+	testing::internal::CaptureStdout();
+	const auto from_file {S3X::read_s3xe([&]
+		{
+			auto o {conduction()};
+			o.set_s3x_kappa_limit_e(-1.0);
+			o.set_s3x_kappa_limit_i(-1.0);
+			return o;
+		}())};
+	const std::string out {testing::internal::GetCapturedStdout()};
+	EXPECT_NE(out.find("param_raptorX.txt"), std::string::npos) << out;
+	EXPECT_EQ(from_file.get_q_par_e().get_data(), lim.get_q_par_e()
+		.get_data());
+	EXPECT_EQ(from_file.get_q_par_i().get_data(), lim.get_q_par_i()
+		.get_data());
+
+	// Set in the input, the file's are not used
+	testing::internal::CaptureStdout();
+	const auto input {S3X::read_s3xe(conduction())};
+	testing::internal::GetCapturedStdout();
+	EXPECT_EQ(input.get_q_par_e().get_data(), free.get_q_par_e().get_data());
+}
+
+// KappaFluxLimiter is read from a Fortran namelist line, in any case, with
+// "!" comments and numbers like "2.", "1.E5" or "1.d5". Commented-out
+// lines, other keys that contain the name, and a missing file give
+// nothing.
+TEST(S3XKappaFluxLimiter, Parse)
+{
+	const std::string path {temp_path("param") + ".txt"};
+	auto parse = [&](const std::string& text)
+	{
+		{
+			std::ofstream f {path};
+			f << text;
+		}
+		return S3X::read_kappa_flux_limiter(path);
+	};
+
+	auto a {parse("  KappaFluxLimiter = 0.2, 2.\n")};
+	ASSERT_TRUE(a);
+	EXPECT_DOUBLE_EQ((*a)[0], 0.2);
+	EXPECT_DOUBLE_EQ((*a)[1], 2.0);
+
+	a = parse("! KappaFluxLimiter = 9, 9\n kappafluxlimiter=1.d5,3.E-1 ! x\n");
+	ASSERT_TRUE(a);
+	EXPECT_DOUBLE_EQ((*a)[0], 1e5);
+	EXPECT_DOUBLE_EQ((*a)[1], 0.3);
+
+	EXPECT_FALSE(parse("  ! KappaFluxLimiter = 0.2, 2.\n"));
+	EXPECT_FALSE(parse("  OtherKappaFluxLimiter = 0.2, 2.\n"));
+	EXPECT_FALSE(parse("  KappaFluxLimiter = 0.2\n"));
+	std::filesystem::remove(path);
+	EXPECT_FALSE(S3X::read_kappa_flux_limiter(path));
+}
+
+// A 2D save (one plane, no phi ghost cells) gives the same heat fluxes as
+// a 3D one whose planes are all the same, in every plane: nothing changes
+// along phi, so only the theta term of the parallel gradient counts.
+TEST_F(S3XConduction, TwoDimensionalSave)
+{
+	m_mesh.nphi = 6;
+	write_files();
+	testing::internal::CaptureStdout();
+	const auto three {S3X::read_s3xe(conduction())};
+	testing::internal::GetCapturedStdout();
+
+	m_mesh.nphi = 1;
+	for (auto& f : m_frames) f.no_phi_ghosts = true;
+	write_files();
+	testing::internal::CaptureStdout();
+	const auto two {S3X::read_s3xe(conduction())};
+	const std::string out {testing::internal::GetCapturedStdout()};
+	ASSERT_EQ(two.get_zones().get_nz(0), 1);
+	EXPECT_EQ(out.find("on a 3D"), std::string::npos) << out;
+
+	const auto& zones {two.get_zones()};
+	std::size_t bad {};
+	for (int zone {}; zone < zones.get_nzones(); ++zone)
+	for (int t {}; t < 2; ++t)
+	for (int i {}; i < zones.get_nx(zone); ++i)
+	for (int j {}; j < zones.get_ny(zone); ++j)
+	for (int k {}; k < three.get_zones().get_nz(zone); ++k)
+	for (const bool ions : {false, true})
+	{
+		const auto& a {ions ? three.get_q_par_i() : three.get_q_par_e()};
+		const auto& b {ions ? two.get_q_par_i() : two.get_q_par_e()};
+		const double want {b(zone, t, i, j, 0)};
+		if (std::abs(a(zone, t, i, j, k) - want)
+			> 1e-9 * std::abs(want) + 1e-12) ++bad;
+	}
+	EXPECT_EQ(bad, 0u);
+}
+
+// "auto" uses the conduction for files without the phi face fluxes and
+// says so. "faces" stops the run for them, pointing to the conduction.
+TEST_F(S3XConduction, Choice)
+{
+	write_files();
+	testing::internal::CaptureStdout();
+	const auto bkg {S3X::read_s3xe(options())};
+	const std::string out {testing::internal::GetCapturedStdout()};
+	EXPECT_NE(out.find("Parallel heat fluxes from the conduction "
+		"(s3x_heat_flux = \"auto\")"), std::string::npos) << out;
+	EXPECT_FALSE(bkg.get_q_par_e().get_data().empty());
+
+	auto opts {options()};
+	opts.set_s3x_heat_flux("faces");
+	EXPECT_EXIT(S3X::read_s3xe(opts), testing::ExitedWithCode(EXIT_FAILURE),
+		"doesn't have the spec0 fluxes on the phi faces, which "
+		"s3x_heat_flux = \"faces\" needs");
 }

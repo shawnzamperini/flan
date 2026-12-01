@@ -192,8 +192,8 @@ namespace Collisions
 		{
 			warn("The background has no parallel heat fluxes, so the "
 				"thermal force isn't\nincluded (imp_thermal_force = \"on\" "
-				"needs SOLEDGE3X plasma files with\nthe fluxes on the phi "
-				"faces, or a HERMES background with hermes_heat_flux =\n"
+				"needs a SOLEDGE3X background with\ns3x_heat_flux not \"off\", "
+				"or a HERMES background with hermes_heat_flux =\n"
 				"\"conduction\"). The collisions use Maxwellians.");
 			return;
 		}
