@@ -360,6 +360,47 @@ with the thermal force on and off, CPU and GPU, to see that it runs and
 that the difference goes the expected way (the ion thermal force pushes
 impurities up the Ti gradient, toward the upstream SOL).
 
+### H5 results (2026-12-01)
+
+The case: tungsten sputtered off the walls of a 2D steady background by
+the D⁺ ions, with the Brooks sheath, Nanbu collisions, ionization and
+recombination, radial anomalous diffusion of 1 m²/s, and the heat fluxes
+from the conduction (`"auto"`, since the file has no face fluxes).
+Particles were followed for up to 5e-4 s at 1e-8 s steps. On the GPU
+there were 200 000 particles, two seeds each with the thermal force on
+and off; on the CPU, 20 000 with it on and off. A scratch driver set
+them up. All runs completed without problems. The GPU runs took about
+4–5 minutes each on a shared login node, most of it in the long tail of
+the last particles.
+
+About 99.7% of the sputtered tungsten is redeposited, almost all
+promptly, so 0.25–0.3% of the particles are still alive at 5e-4 s and the
+inventory is mostly in the divertor legs. What stands out from the seed
+spread:
+
+| | Thermal force on | Off |
+|---|---|---|
+| Alive at 5e-4 s, of 200 000 (GPU) | 595, 576 | 484, 487 |
+| Alive at 5e-4 s, of 20 000 (CPU) | 59 | 57 |
+| W inventory (atoms, GPU) | 1.44e13, 1.41e13 | 1.34e13, 1.32e13 |
+| Share in the leg zone nearest the targets | 0.646, 0.627 | 0.684, 0.672 |
+| Leg zone toward the SOL: mean distance from the target (cells) | 19.29, 19.31 (CPU 19.5) | 18.21, 18.20 (CPU 17.8) |
+
+So with the thermal force on, more tungsten survives prompt
+redeposition (about 20% more), there's about 7% more of it, and in the
+legs it sits further from the targets. That's the expected direction:
+the ion thermal force pushes it up the temperature gradient, away from
+the targets. The CPU runs show the same shift in the leg, though with
+too few particles for the other numbers.
+
+**Not resolved:** the core and main SOL. Only a handful of particles get
+there in these runs, and the inventories there change by orders of
+magnitude between seeds, in both directions. One seed seemed to show the
+thermal force spreading tungsten along the main SOL, but the other seed
+showed the opposite. Seeing the thermal force upstream in a sputtered run
+would take far more particles, or a source started in the SOL as in H4,
+where the effect on the parallel velocity is clear.
+
 **H6. Docs.** `running/soledge3x.md` (where the heat fluxes come from,
 and that 2D runs use the conduction), `physics/thermal-force.md`,
 `input-options.md`, and this plan's results.
