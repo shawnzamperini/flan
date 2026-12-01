@@ -170,6 +170,8 @@ namespace Options
 		std::string m_imp_thermal_force             {"on"};
 		double m_imp_coll_subcycle_target           {0.03};
 		int m_imp_coll_subcycle_cap                  {128};
+		double m_imp_anom_diff_rad                   {0.0};
+		double m_imp_anom_diff_binorm                {0.0};
 		std::string m_imp_time_step_opt       {"constant"};
 		double m_imp_time_step                      {1e-8};
 		double m_imp_time_step_min                 {1e-12};
@@ -366,6 +368,8 @@ namespace Options
 		void set_imp_thermal_force(std::string imp_thermal_force);
 		void set_imp_coll_subcycle_target(double imp_coll_subcycle_target);
 		void set_imp_coll_subcycle_cap(int imp_coll_subcycle_cap);
+		void set_imp_anom_diff_rad(double imp_anom_diff_rad);
+		void set_imp_anom_diff_binorm(double imp_anom_diff_binorm);
 		void set_var_red_split(std::string var_red_split);
 		void set_var_red_import(std::string var_red_import);
 		void set_var_red_freq(double var_red_freq);
@@ -505,6 +509,8 @@ namespace Options
 		const std::string& imp_thermal_force() const;
 		double imp_coll_subcycle_target() const;
 		int imp_coll_subcycle_cap() const;
+		double imp_anom_diff_rad() const;
+		double imp_anom_diff_binorm() const;
 		const std::string& var_red_split() const;
 		const std::string& var_red_import() const;
 		double var_red_freq() const;

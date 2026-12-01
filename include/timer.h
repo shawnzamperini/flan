@@ -21,6 +21,7 @@ namespace Timer
 		Boris,
 		IonRec,
 		Step,
+		Diffusion,
 		Coll,
 		Bounds,
 		FillSlots,

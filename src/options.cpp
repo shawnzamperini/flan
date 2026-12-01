@@ -1832,6 +1832,50 @@ namespace Options
 	}
 
 	/**
+	* Sets the imp_anom_diff_rad option.
+	*
+	* The anomalous diffusion coefficient across the flux surfaces (m^2/s).
+	* On a steady background there is no turbulent E x B transport, so
+	* charged impurities are random walked along the radial direction
+	* (the part of the gradient of the background's radial coordinate
+	* across B) to stand in for it. 0, the default, turns it off. Must
+	* not be negative (nor NaN), or the run is stopped.
+	*
+	* @param imp_anom_diff_rad New value of the imp_anom_diff_rad option
+	*        (m^2/s).
+	*/
+	void Options::set_imp_anom_diff_rad(double imp_anom_diff_rad)
+	{
+		if (!(imp_anom_diff_rad >= 0.0))
+		{
+			Errors::fatal_error("imp_anom_diff_rad must be 0 or above, got "
+				+ std::to_string(imp_anom_diff_rad) + ".");
+		}
+		m_imp_anom_diff_rad = imp_anom_diff_rad;
+	}
+
+	/**
+	* Sets the imp_anom_diff_binorm option.
+	*
+	* The anomalous diffusion coefficient in the binormal direction,
+	* b x r: within the flux surface and across B (m^2/s). See
+	* set_imp_anom_diff_rad. 0, the default, turns it off. Must not be
+	* negative (nor NaN), or the run is stopped.
+	*
+	* @param imp_anom_diff_binorm New value of the imp_anom_diff_binorm
+	*        option (m^2/s).
+	*/
+	void Options::set_imp_anom_diff_binorm(double imp_anom_diff_binorm)
+	{
+		if (!(imp_anom_diff_binorm >= 0.0))
+		{
+			Errors::fatal_error("imp_anom_diff_binorm must be 0 or above, "
+				"got " + std::to_string(imp_anom_diff_binorm) + ".");
+		}
+		m_imp_anom_diff_binorm = imp_anom_diff_binorm;
+	}
+
+	/**
 	* Sets the var_red_split option.
 	*
 	* When particles are split for variance reduction: never, at
@@ -3457,6 +3501,24 @@ namespace Options
 	*/
 	int Options::imp_coll_subcycle_cap() const
 		{return m_imp_coll_subcycle_cap;}
+
+	/**
+	* Returns the imp_anom_diff_rad option, the anomalous diffusion
+	* coefficient across the flux surfaces.
+	*
+	* @return Value of the imp_anom_diff_rad option (m^2/s).
+	*/
+	double Options::imp_anom_diff_rad() const
+		{return m_imp_anom_diff_rad;}
+
+	/**
+	* Returns the imp_anom_diff_binorm option, the anomalous diffusion
+	* coefficient within the flux surface and across B.
+	*
+	* @return Value of the imp_anom_diff_binorm option (m^2/s).
+	*/
+	double Options::imp_anom_diff_binorm() const
+		{return m_imp_anom_diff_binorm;}
 
 	/**
 	* Returns the var_red_split option.

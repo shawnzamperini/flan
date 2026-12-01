@@ -113,6 +113,11 @@ target_link_libraries(test_s3x_bkg_cpu PRIVATE flan gtest_main hdf5
 	OpenMP::OpenMP_CXX)
 add_test(NAME S3XBkgCPUTest COMMAND test_s3x_bkg_cpu)
 
+add_executable(test_anom_diffusion_cpu test_anom_diffusion_cpu.cpp)
+target_link_libraries(test_anom_diffusion_cpu PRIVATE flan gtest_main hdf5
+	netcdf-cxx4 netcdf OpenMP::OpenMP_CXX)
+add_test(NAME AnomDiffusionCPUTest COMMAND test_anom_diffusion_cpu)
+
 add_executable(test_wedge_cpu test_wedge_cpu.cpp)
 target_link_libraries(test_wedge_cpu PRIVATE flan gtest_main hdf5
 	OpenMP::OpenMP_CXX)
@@ -247,6 +252,11 @@ if(ENABLE_CUDA)
 	# GPU at the same time (ctest -j)
 	set_tests_properties(GpuMemoryCUDATest PROPERTIES RUN_SERIAL TRUE)
 	add_test(NAME SheathCUDATest COMMAND test_sheath_cuda)
+
+	add_executable(test_anom_diffusion_cuda test_anom_diffusion_cuda.cpp)
+	target_link_libraries(test_anom_diffusion_cuda PRIVATE flan gtest_main
+		CUDA::cudart hdf5 OpenMP::OpenMP_CXX)
+	add_test(NAME AnomDiffusionCUDATest COMMAND test_anom_diffusion_cuda)
 	add_test(NAME BoundaryCUDATest COMMAND test_boundary_cuda)
 	add_test(NAME InterpolateCUDATest COMMAND test_interpolate_cuda)
 	add_test(NAME ZonesCUDATest COMMAND test_zones_cuda)

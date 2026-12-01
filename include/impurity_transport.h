@@ -23,7 +23,8 @@ namespace ImpurityTransport
 	/// GPU memory a run needs on each GPU, by what it's for (bytes)
 	struct GpuMemoryNeed
 	{
-		std::size_t background {};	///< Background::device_bytes
+		std::size_t background {};	///< Background::device_bytes, plus
+									///< the anomalous diffusion fields
 		std::size_t statistics {};	///< Statistics::device_bytes
 		std::size_t slots {};		///< Particle slots and their generators
 	};

@@ -696,6 +696,12 @@ namespace SaveResults
 		save_scalar(input_group, opts.imp_coll_subcycle_cap(),
 			"imp_coll_subcycle_cap", dim_scalar, "largest number of "
 			"sub-steps per collision (1 = no sub-cycling)", "");
+		save_scalar(input_group, opts.imp_anom_diff_rad(),
+			"imp_anom_diff_rad", dim_scalar, "anomalous diffusion "
+			"coefficient across the flux surfaces", "(m2/s)");
+		save_scalar(input_group, opts.imp_anom_diff_binorm(),
+			"imp_anom_diff_binorm", dim_scalar, "anomalous diffusion "
+			"coefficient within the flux surface, across B", "(m2/s)");
 		save_string(input_group, opts.imp_time_step_opt(), "imp_time_step_opt", 
 			dim_str, "impurity time step option");
 		save_scalar(input_group, opts.imp_time_step(), "imp_time_step", 
