@@ -141,6 +141,11 @@ namespace Axisym
 		/// Electron and ion flux limiters, <= 0 for none
 		double limit_alpha_e {-1.0};
 		double limit_alpha_i {-1.0};
+		/// Whether the electron collision time includes e-e collisions,
+		/// tau_e = 1 / (nu_ee + nu_ei), as in Hermes-3, or is
+		/// Braginskii's electron-ion time alone, tau_e = 1 / nu_ei, whose
+		/// coefficient 3.16 already accounts for e-e collisions
+		bool elec_ee {true};
 		double ion_z {1.0};			///< Main ion charge
 		double ion_aa {2.0};		///< Main ion mass (amu)
 

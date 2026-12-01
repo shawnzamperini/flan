@@ -978,7 +978,13 @@ namespace S3X
 	* background, for SOLEDGE3X files without the phi face fluxes (e.g. 2D
 	* runs). The plasma, field and wall mask must already be in bkg.
 	*
-	* The conductivity coefficients are s3x_kappa_coef_e and _i. Each flux
+	* The conductivities are Braginskii's, kappa = coef n T tau / m with
+	* coef s3x_kappa_coef_e (3.16) and s3x_kappa_coef_i (3.9), tau_e his
+	* electron-ion collision time and tau_i his ion-ion one. (Comparing
+	* with the heat fluxes a 3D run saved through its phi faces showed
+	* that this is SOLEDGE3X's; Hermes-3's form, which adds e-e collisions
+	* to tau_e with coefficient 3.16 / sqrt(2), gives about half the
+	* electron heat flux.) Each flux
 	* limiter is its s3x_kappa_limit_e or _i option if that's 0 or more (0
 	* for no limit), and otherwise KappaFluxLimiter from param_raptorX.txt
 	* in s3x_dir, the run's own (no limit if it isn't there). The main ion
@@ -1025,11 +1031,29 @@ namespace S3X
 		std::string from_e {}, from_i {};
 		c.limit_alpha_e = limiter(opts.s3x_kappa_limit_e(), 0, from_e);
 		c.limit_alpha_i = limiter(opts.s3x_kappa_limit_i(), 1, from_i);
+		c.elec_ee = false;
 		c.ion_z = ion_z;
 		c.ion_aa = bkg.get_ion_mass_amu();
 		c.wall_mask = &bkg.get_chi();
 		c.flux_surface_x = true;
 		Axisym::calc_conductive_heat_fluxes(bkg, c);
+
+		// On a turbulent 3D run, field-aligned structures cross many theta
+		// cells between phi planes, so b . grad T from differences on the
+		// grid picks up their perpendicular gradients and isn't the
+		// parallel gradient. The phi face fluxes are the run's own.
+		const Zones::Zones& zones {bkg.get_zones()};
+		bool three_d {};
+		for (int z {}; z < zones.get_nzones(); ++z)
+			if (zones.get_nz(z) > 1) three_d = true;
+		if (three_d)
+		{
+			std::cout << "Warning! The heat fluxes are calculated from the "
+				"conduction on a 3D\nbackground. Where it's turbulent, the "
+				"parallel gradient from the grid\nisn't reliable. If the run "
+				"can save its face fluxes (saveFluxes), use\n"
+				"s3x_heat_flux = \"faces\" instead.\n";
+		}
 
 		auto lim = [](const double a)
 		{

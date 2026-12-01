@@ -796,7 +796,10 @@ namespace Axisym
 	* Braginskii::kappa_par), and tau = 1 / nu from all of the species'
 	* collisions, as in Hermes-3's default ("multispecies") conduction:
 	* nu_ee + nu_ei for the electrons and nu_ii + nu_ie for the ions, with
-	* nu_ie = nu_ei (me / mi) (ne / ni) from momentum conservation. Each
+	* nu_ie = nu_ei (me / mi) (ne / ni) from momentum conservation. With
+	* c.elec_ee false the electrons' is nu_ei alone, as in Braginskii's
+	* kappa_e = 3.16 n T tau_e / me (nu_ei here is exactly Braginskii's
+	* 1 / tau_e, and nu_ii his 1 / tau_i). Each
 	* species' optional flux limiter is applied if its c.limit_alpha_e or
 	* c.limit_alpha_i is above 0.
 	*
@@ -961,7 +964,8 @@ namespace Axisym
 
 				const double nu_ei {Braginskii::nu_ei(n_e, n_i, t_e, t_i,
 					c.ion_z, c.ion_aa)};
-				const double nu_e {Braginskii::nu_ee(n_e, t_e) + nu_ei};
+				const double nu_e {c.elec_ee
+					? Braginskii::nu_ee(n_e, t_e) + nu_ei : nu_ei};
 				const double nu_ie {n_i > 0.0
 					? nu_ei * (me / mi) * (n_e / n_i) : 0.0};
 				const double nu_i {Braginskii::nu_ii(n_i, t_i, c.ion_z,

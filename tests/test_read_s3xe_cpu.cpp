@@ -866,8 +866,10 @@ TEST_F(ReadS3XEPlasma, TwoDimensionalSave)
 namespace
 {
 	/// Unlimited Braginskii kappa_par of the electrons and ions at a cell,
-	/// for one ion species of charge 1 with ni = ne, as
-	/// Axisym::calc_conductive_heat_fluxes calculates them
+	/// for one ion species of charge 1 with ni = ne, as the SOLEDGE3X
+	/// reader has Axisym::calc_conductive_heat_fluxes calculate them:
+	/// 3.16 with the electron-ion collision time for the electrons, 3.9
+	/// with the ion-ion one (plus the negligible ion-electron) for the ions
 	std::array<double, 2> kappas(const Background::Background& b,
 		const int zone, const int t, const int i, const int j, const int k)
 	{
@@ -878,12 +880,11 @@ namespace
 		const double mi {Braginskii::mp * aa};
 		const double me {Braginskii::me};
 		const double nu_ei {Braginskii::nu_ei(n, n, te, ti, 1.0, aa)};
-		const double nu_e {Braginskii::nu_ee(n, te) + nu_ei};
+		const double nu_e {nu_ei};
 		const double nu_i {Braginskii::nu_ii(n, ti, 1.0, aa, n, ti, 1.0, aa)
 			+ nu_ei * me / mi};
-		return {Braginskii::kappa_par(Braginskii::kappa_coef_e_default, n,
-			te, nu_e, me), Braginskii::kappa_par(
-			Braginskii::kappa_coef_i_default, n, ti, nu_i, mi)};
+		return {Braginskii::kappa_par(3.16, n, te, nu_e, me),
+			Braginskii::kappa_par(3.9, n, ti, nu_i, mi)};
 	}
 
 	/// b . grad y at a cell, from the background's field and basis
@@ -942,6 +943,10 @@ TEST_F(S3XConduction, Interior)
 		"(s3x_heat_flux = \"conduction\")"), std::string::npos) << out;
 	EXPECT_NE(out.find("flux limiters no limit (input), no limit (input)"),
 		std::string::npos) << out;
+
+	// The test case has 6 planes, so the 3D warning is printed
+	EXPECT_NE(out.find("Warning! The heat fluxes are calculated from the "
+		"conduction on a 3D"), std::string::npos) << out;
 
 	const double T0 {100.0};
 	for (const auto [zone, i, j, k] : std::vector<std::array<int, 4>>
@@ -1144,8 +1149,9 @@ TEST_F(S3XConduction, TwoDimensionalSave)
 	write_files();
 	testing::internal::CaptureStdout();
 	const auto two {S3X::read_s3xe(conduction())};
-	testing::internal::GetCapturedStdout();
+	const std::string out {testing::internal::GetCapturedStdout()};
 	ASSERT_EQ(two.get_zones().get_nz(0), 1);
+	EXPECT_EQ(out.find("on a 3D"), std::string::npos) << out;
 
 	const auto& zones {two.get_zones()};
 	std::size_t bad {};

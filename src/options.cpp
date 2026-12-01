@@ -734,9 +734,9 @@ namespace Options
 	* Sets the s3x_kappa_coef_e option.
 	*
 	* Electron coefficient of the parallel conductivity used with
-	* s3x_heat_flux = "conduction", kappa = coef n T e^2 / (m_e nu_e). The
-	* default, 3.16 / sqrt(2), is Braginskii's 3.16 for Flan's nu_ee,
-	* which (as Hermes-3's) is defined without Braginskii's sqrt(2).
+	* s3x_heat_flux = "conduction", kappa = coef n T e^2 / (m_e nu_ei),
+	* with Braginskii's electron-ion collision time. The default, 3.16, is
+	* Braginskii's.
 	*
 	* @param s3x_kappa_coef_e New value of the s3x_kappa_coef_e option.
 	*/

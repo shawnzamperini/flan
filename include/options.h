@@ -62,7 +62,7 @@ namespace Options
 		std::string m_s3x_plasma_file             {"none"};
 		std::string m_s3x_chi_absorb                {"on"};
 		std::string m_s3x_heat_flux               {"auto"};
-		double m_s3x_kappa_coef_e {3.16 / 1.4142135623730951};
+		double m_s3x_kappa_coef_e {3.16};
 		double m_s3x_kappa_coef_i {3.9};
 		double m_s3x_kappa_limit_e {-1.0};
 		double m_s3x_kappa_limit_i {-1.0};

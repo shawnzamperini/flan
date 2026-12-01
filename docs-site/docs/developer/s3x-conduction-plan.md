@@ -225,6 +225,94 @@ targets, near the X-point, in the far SOL). Decide from it whether the
 default coefficients or limiter form change (decisions 2 and 3), and
 record the results here in general terms.
 
+### H3 results (2026-12-01)
+
+The comparison used one frame of a 3D turbulent run (full torus, 32
+planes, Braginskii closure, `KappaFluxLimiter = 0.2, 2.`) that saved its
+face fluxes. A small scratch driver read the frame with `"faces"` and
+with `"conduction"` and dumped both per cell, with n, T, chi and b·∇x,
+b·∇y, b·∇z, for Python scripts. These stay out of the repository: they
+need a run with face fluxes, and they're about this check rather than
+something to run again. The fitted face constant was within 1% of
+−2π c0 / a0.
+
+**The electron conductivity was half of SOLEDGE3X's.** Where the plasma
+is quiet (the divertor legs), conduction and faces agreed in shape
+(correlation 0.99), but the electron heat flux came out at 0.45–0.52 of
+the faces' in every leg zone, while the ions agreed. The cause is the
+collision time. Flan's `nu_ei` is exactly Braginskii's 1/τ_e, and its
+`nu_ii` his 1/τ_i. The HERMES path follows Hermes-3: coefficient 3.16/√2
+with τ_e = 1/(ν_ee + ν_ei), and ν_ee ≈ 0.71 ν_ei, which gives about 0.41
+of Braginskii's κ_e = 3.16 n T τ_e / m_e. In Braginskii's form, τ_e is the
+electron-ion time alone, since his 3.16 already accounts for e-e
+collisions. So, under decision 2, the SOLEDGE3X path now uses
+Braginskii's form: `s3x_kappa_coef_e` defaults to 3.16, and
+`Axisym::Conduction::elec_ee = false` leaves ν_ee out of τ_e. HERMES
+keeps Hermes-3's form. After the change, in the legs:
+
+| | Electrons, slope (median ratio) | Ions, slope (median ratio) |
+|---|---|---|
+| Leg zones, each | 1.00–1.03 (1.08) to 1.57 (1.18) | 0.92–0.98 (0.78–0.99) |
+| Cells within 3 of a wall in y | 1.035 (1.11), corr 0.995 | 0.999 (1.28), corr 0.996 |
+
+The cells next to walls (where the half-face treatment of H1 applies)
+agree as well as the rest, so that treatment matches the run.
+
+**Flux limiter form: not tested.** In the legs the limiter changes κ_e by
+only 1–15%, so this comparison can't tell limiter forms apart. The
+harmonic form stays (decision 3).
+
+**Turbulent 3D zones: conduction isn't reliable cell by cell.** In the
+core and main SOL there was no correlation between the two (correlation
+about 0), and the conducted heat flux sat at the flux limiter. A field
+line moves about 10–30 theta cells between neighboring phi planes, so a
+difference in phi at fixed theta compares unrelated turbulent structures,
+and the theta difference at fixed phi mostly measures their perpendicular
+gradient. This is a limit of taking the parallel gradient from
+differences on a grid that isn't field-aligned, and SOLEDGE3X's own
+operator isn't available to Flan. The faces are right for those runs,
+and `"auto"` already uses them when a 3D run saved them. With
+`"conduction"` on a 3D background, Flan now prints a warning that
+suggests `"faces"`.
+
+**Toroidal averages (the closest a 3D run gets to a 2D one).**
+Conduction from the toroidally averaged n and T, against the toroidally
+averaged face heat flux, away from walls:
+
+| Region | Electrons, median ratio | Ions, median ratio |
+|---|---|---|
+| Divertor legs | 1.08–1.12 | 0.77–0.99 |
+| Far SOL | 1.07 | 1.05 |
+| Near SOL | 1.3–3.6 | 1.05–1.5 |
+| Core | 7–49 | 1.3–6.7 |
+
+The signs agree in 96–100% of cells. Where the averages disagree, the
+cause is the averaging rather than the closure. In the near SOL,
+SOLEDGE3X limits each cell's conduction with its local, turbulent
+gradient (a median factor of 0.23 there, against 0.85–0.99 in the legs
+and far SOL), so its mean heat flux is smaller than conduction from the
+mean gradient. In the core, κ is so large that the tiny averaged
+gradient left by the 3D run is enough to reach the limiter.
+
+**The psi term has to be left out (confirms H1).** On the 2D run, the
+theta term of b·∇Te in the core is 0.005 eV/m (rms), as it should be on
+closed surfaces in a converged run. The psi term would be 50–60 times
+that: the psi lines are within about 1e-4 of the flux surfaces, but the
+radial gradient is steep. Kept, the psi term would make the core's
+heat flux an artifact of the grid. In the SOL and legs it would be 0–60%
+of the theta term, mostly a few percent.
+
+**On the 2D run** (with the new electron form), the core electrons are
+far from the limiter (|q| / q_fs at most 0.008), and in the near SOL the
+electron and ion heat fluxes are now comparable (medians 4.2e5 and
+5.5e5 W/m²). That answers most of the question H1 left open: the
+electron heat flux had been halved.
+
+**Not checked:** the 2D run uses the Zhdanov closure and the 3D run the
+Braginskii one, so the difference between them (decision 2) isn't
+tested. The terms left out (decision 5) are within the 3–10% the legs
+agree to, at least there.
+
 **H4. GPU.** A short run on the GPU with `"conduction"` on a 2D
 background, checking the heat fluxes are copied (the memory check
 already counts them) and the thermal force gives the same within the
