@@ -386,6 +386,11 @@ namespace Boundary
 	* dead past the last background time) or periodic (1, wrapped between
 	* the first and last), with no buffer.
 	*
+	* A background with one time frame (t_max == t_min) is steady: the
+	* plasma is the same at every time, so there is no time range to leave
+	* or wrap around, and the time boundary does nothing. Particles then
+	* run until they are absorbed or reach imp_max_time.
+	*
 	* @param[in,out] t Particle's time.
 	* @param p Boundary settings.
 	* @param[in,out] tally Counts, added to.
@@ -394,6 +399,7 @@ namespace Boundary
 	FLAN_HD inline int time_bc(double& t, const BoundaryParams& p,
 		FateTally& tally)
 	{
+		if (p.t_max <= p.t_min) return 0;
 		if (p.tbound_type == 0)
 		{
 			const int state {absorbing_bc(t, p.t_max, true)};

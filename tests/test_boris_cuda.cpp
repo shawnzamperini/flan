@@ -158,10 +158,25 @@ TEST(UpdateVelocityGPU, UniformFieldBorisRotation)
 
 namespace
 {
-	void push_matches_cpu(const Background::Background& bkg_in)
+	/**
+	* @param bkg_in The background.
+	* @param t If not negative, every particle is put at this time (e.g.,
+	*        away from a steady background's one frame).
+	*/
+	void push_matches_cpu(const Background::Background& bkg_in,
+		const double t = -1.0)
 	{
 		Background::Background bkg {bkg_in};
 		Slots::Slots cpu {MultiZone::spread_particles(bkg, 400, 7)};
+		if (t >= 0.0)
+		{
+			for (int i {}; i < cpu.N(); ++i)
+			{
+				cpu.set_t(i, t);
+				cpu.set_tidx(i, Indices::get_nearest_index_cpu(
+					bkg.get_times(), static_cast<BkgFPType>(t)));
+			}
+		}
 		Slots::Slots gpu {cpu};
 		const Options::Options opts {};
 		const double dt {1e-8};
@@ -232,4 +247,20 @@ TEST(UpdateVelocityGPU, MatchesCPUOnS3XGrid)
 	std::filesystem::remove_all(dir);
 	ASSERT_GT(bkg.get_zones().get_nzones(), 1);
 	push_matches_cpu(bkg);
+}
+
+// A steady SOLEDGE3X background (one frame): the GPU push takes that frame
+// at any time, like the CPU's, with no division by a frame spacing of 0.
+// spread_particles puts every particle at the frame's time, so it's moved
+// away from it too.
+TEST(UpdateVelocityGPU, MatchesCPUOnSteadyS3X)
+{
+	const auto dir {std::filesystem::temp_directory_path()
+		/ ("flan_test_boris_cuda_s3x_steady_" + std::to_string(getpid()))};
+	const Background::Background bkg {MultiZone::s3x_background(dir, 1, 1)};
+	std::filesystem::remove_all(dir);
+	ASSERT_EQ(bkg.get_times().size(), 1u);
+	push_matches_cpu(bkg);
+	push_matches_cpu(bkg, 0.0);
+	push_matches_cpu(bkg, 7.0 * bkg.get_times()[0]);
 }

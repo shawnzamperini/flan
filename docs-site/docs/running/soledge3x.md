@@ -22,7 +22,11 @@ Everything is read from the directory `s3x_dir`:
   normalizes its output by.
 - The plasma files `plasma_%05d.h5` from `s3x_frame_start` to
   `s3x_frame_end`, with the electron and ion density and temperature, the
-  potential and the parallel ion flux of each frame.
+  potential and the parallel ion flux of each frame. Or one plasma file,
+  `s3x_plasma_file` (see [Steady backgrounds](#steady-backgrounds)).
+
+The mesh, reference and plasma file options can also be full paths, so
+files shared between runs can stay where they are.
 
 The plasma is unnormalized with the reference values: densities by n0,
 temperatures by T0, the potential by phi0, the parallel ion flow is G / n
@@ -107,6 +111,30 @@ stores its boundary conditions, and at the X-point corners, which
 SOLEDGE3X computes in its own way. Flan uses the average of the cells on
 either side there. Only interpolation in the cells touching the X-point
 is affected.
+
+## Steady backgrounds
+
+A converged SOLEDGE3X run, such as a 2D transport run's final save
+(`plasmaFinal.h5`), can be used as a steady background: set
+`s3x_plasma_file` to it, or load a single numbered frame
+(`s3x_frame_start = s3x_frame_end`). With one frame:
+
+- The plasma is the same at all times. The fields are that frame's
+  wherever the particles' clocks are.
+- There is no time range, so the time boundary (`tbound_type`) does
+  nothing. Particles run until they are absorbed or reach
+  `imp_max_time`, which then sets how long they're followed.
+- The density is the steady-state density for a constant source, with
+  `imp_source_scale_fact` (or the sputtered rate) read as a rate in
+  atoms/s whatever `imp_tstart_opt` is: each particle's weight times the
+  time it spends in a cell, summed, over the cell's volume. The start
+  times don't matter, since the plasma doesn't change.
+
+A 2D save has one toroidal plane and no ghost cells in phi. Flan makes
+them as copies of the plane, which is what they would be for an
+axisymmetric plasma. Such a save also has no fluxes on the phi faces, so
+there are no parallel heat fluxes, and the thermal force isn't included
+(a warning says so).
 
 ## Output
 

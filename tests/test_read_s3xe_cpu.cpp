@@ -15,10 +15,13 @@
 #include <vector>
 
 #include "background.h"
+#include "boris.h"
 #include "constants.h"
 #include "options.h"
 #include "read_s3xe.h"
+#include "multizone_cases.h"
 #include "s3x_test_files.h"
+#include "utilities.h"
 #include "zones.h"
 
 
@@ -648,14 +651,16 @@ TEST_F(ReadS3XEPlasma, BadFrames)
 			testing::ExitedWithCode(EXIT_FAILURE), message);
 	};
 
-	// Fewer than two frames
+	// The last frame before the first
 	write_files();
 	auto opts {options()};
+	opts.set_s3x_frame_start(1);
 	opts.set_s3x_frame_end(0);
 	EXPECT_EXIT(S3X::read_s3xe(opts), testing::ExitedWithCode(EXIT_FAILURE),
-		"at least two frames");
+		"s3x_frame_end \\(0\\) is before s3x_frame_start \\(1\\)");
 
 	// A frame that doesn't exist
+	opts.set_s3x_frame_start(0);
 	opts.set_s3x_frame_end(2);
 	EXPECT_EXIT(S3X::read_s3xe(opts), testing::ExitedWithCode(EXIT_FAILURE),
 		"plasma_00002.h5 does not exist");
@@ -675,4 +680,160 @@ TEST_F(ReadS3XEPlasma, BadFrames)
 	m_frames[1].extra_theta = 1;
 	expect_fail("/zone2/spec0/n .* has shape \\(16, 45, 10\\), but should "
 		"have shape \\(16, 44, 10\\)");
+}
+
+// One plasma file gives a steady background with one time frame, the same
+// as that frame of a two-frame read: either one numbered frame
+// (s3x_frame_start = s3x_frame_end) or a named file (s3x_plasma_file). The
+// mesh and reference file can be given by full path, from elsewhere.
+TEST_F(ReadS3XEPlasma, SteadyOneFile)
+{
+	const auto both {read()};
+
+	// A named file in another directory, with the mesh and reference
+	// given by full path
+	const std::filesystem::path other {m_dir / "steady"};
+	std::filesystem::create_directories(other);
+	std::filesystem::copy_file(m_dir / "plasma_00001.h5",
+		other / "plasmaFinal.h5");
+	Options::Options named {options()};
+	named.set_s3x_dir(other.string());
+	named.set_s3x_plasma_file("plasmaFinal.h5");
+	named.set_s3x_mesh_file((m_dir / "mesh_S3X.h5").string());
+	named.set_s3x_ref_file((m_dir / "refParam_raptorX.h5").string());
+
+	Options::Options numbered {options()};
+	numbered.set_s3x_frame_start(1);
+	numbered.set_s3x_frame_end(1);
+
+	for (const auto& opts : {named, numbered})
+	{
+		const auto bkg {S3X::read_s3xe(opts)};
+		ASSERT_EQ(bkg.get_times().size(), 1u);
+		EXPECT_DOUBLE_EQ(bkg.get_times()[0], both.get_times()[1]);
+		EXPECT_EQ(bkg.get_t_min(), bkg.get_t_max());
+		for (const auto [zone, i, j, k] : std::vector<std::array<int, 4>>
+			{{0, 0, 0, 0}, {1, 6, 21, 3}, {2, 7, 39, 5}})
+		{
+			EXPECT_DOUBLE_EQ(bkg.get_ne()(zone, 0, i, j, k),
+				both.get_ne()(zone, 1, i, j, k));
+			EXPECT_DOUBLE_EQ(bkg.get_te()(zone, 0, i, j, k),
+				both.get_te()(zone, 1, i, j, k));
+			EXPECT_DOUBLE_EQ(bkg.get_eX()(zone, 0, i, j, k),
+				both.get_eX()(zone, 1, i, j, k));
+			EXPECT_DOUBLE_EQ(bkg.get_uZ()(zone, 0, i, j, k),
+				both.get_uZ()(zone, 1, i, j, k));
+			EXPECT_DOUBLE_EQ(bkg.get_bmag()(zone, 0, i, j, k),
+				both.get_bmag()(zone, 1, i, j, k));
+		}
+	}
+
+	// A named file that doesn't exist
+	named.set_s3x_plasma_file("nothere.h5");
+	EXPECT_EXIT(S3X::read_s3xe(named), testing::ExitedWithCode(EXIT_FAILURE),
+		"nothere.h5 does not exist");
+}
+
+// The push on a steady background (one frame) uses that frame's fields at
+// any time: the same velocities as on the two-frame background for
+// particles exactly at that frame's time (where the time weight is 0),
+// and the same again for particles at times far from it, which the time
+// interpolation must not extrapolate to (or divide by a frame spacing of
+// 0).
+TEST(ReadS3XESteady, PushUsesTheOneFrame)
+{
+	const auto dir {std::filesystem::temp_directory_path()
+		/ ("flan_test_s3x_steady_push_" + std::to_string(getpid()))};
+	const Background::Background two {MultiZone::s3x_background(dir)};
+	const Background::Background one {MultiZone::s3x_background(dir, 1, 1)};
+	std::filesystem::remove_all(dir);
+	ASSERT_EQ(one.get_times().size(), 1u);
+	const double t1 {two.get_times()[1]};
+
+	// Particles in every zone, at the second frame's time
+	Slots::Slots base {MultiZone::spread_particles(one, 100, 3)};
+	for (int i {}; i < base.N(); ++i) base.set_t(i, t1);
+	Slots::Slots ref {base};
+	for (int i {}; i < ref.N(); ++i) ref.set_tidx(i, 1);
+
+	const Options::Options opts {};
+	const double dt {1e-8};
+	Boris::update_velocity_cpu(ref, two, opts, dt);
+
+	for (const double t : {t1, 0.0, 10.0 * t1})
+	{
+		Slots::Slots s {base};
+		for (int i {}; i < s.N(); ++i) s.set_t(i, t);
+		Boris::update_velocity_cpu(s, one, opts, dt);
+		for (int i {}; i < s.N(); ++i)
+		{
+			ASSERT_TRUE(std::isfinite(s.vX()[i])) << "t " << t << " i " << i;
+			EXPECT_NEAR(s.vX()[i], ref.vX()[i], 1e-9 * 1e4);
+			EXPECT_NEAR(s.vY()[i], ref.vY()[i], 1e-9 * 1e4);
+			EXPECT_NEAR(s.vZ()[i], ref.vZ()[i], 1e-9 * 1e4);
+		}
+	}
+
+	// interp_vec4d too
+	const auto& zones {one.get_zones()};
+	for (const double t : {0.0, t1, 10.0 * t1})
+	{
+		const double x {0.5 * (zones.get_min(1, 0) + zones.get_max(1, 0))};
+		const double y {0.3 * zones.get_min(1, 1) + 0.7 * zones.get_max(1, 1)};
+		const double z {zones.get_min(1, 2)};
+		const std::vector<double> t_one(one.get_times().begin(),
+			one.get_times().end());
+		const std::vector<double> t_two(two.get_times().begin(),
+			two.get_times().end());
+		EXPECT_DOUBLE_EQ(Utilities::interp_vec4d(one.get_ne(), 1, zones,
+			t_one, t, x, y, z), Utilities::interp_vec4d(two.get_ne(), 1,
+			two.get_zones(), t_two, t1, x, y, z));
+	}
+}
+
+// A 2D save (one toroidal plane, no ghost cells in phi) reads the same as
+// the same plasma written with the phi ghost cells: the reader makes them
+// as the periodic copies of the plane. A phi ghost count other than 0 or
+// Flan's 2 stops the run.
+TEST_F(ReadS3XEPlasma, TwoDimensionalSave)
+{
+	m_mesh.nphi = 1;
+	const auto with_ghosts {read()};
+	ASSERT_EQ(with_ghosts.get_zones().get_nz(0), 1);
+
+	for (auto& f : m_frames) f.no_phi_ghosts = true;
+	const auto without {read()};
+
+	for (const auto* name : {"ne", "te", "ti", "vp", "eX", "eZ", "uX",
+		"uZ"})
+	{
+		const std::string n {name};
+		auto get = [&](const Background::Background& b)
+			-> const Vectors::ZonedVector<BkgFPType>&
+		{
+			if (n == "ne") return b.get_ne();
+			if (n == "te") return b.get_te();
+			if (n == "ti") return b.get_ti();
+			if (n == "vp") return b.get_vp();
+			if (n == "eX") return b.get_eX();
+			if (n == "eZ") return b.get_eZ();
+			if (n == "uX") return b.get_uX();
+			return b.get_uZ();
+		};
+		const auto& a {get(with_ghosts).get_data()};
+		const auto& b {get(without).get_data()};
+		ASSERT_EQ(a.size(), b.size()) << n;
+		std::size_t bad {};
+		for (std::size_t i {}; i < a.size(); ++i)
+			if (a[i] != b[i]) ++bad;
+		EXPECT_EQ(bad, 0u) << n;
+	}
+
+	// One phi ghost cell isn't something Flan can use
+	for (auto& f : m_frames) f.no_phi_ghosts = false;
+	m_frames[0].nghosts = 1;
+	write_files();
+	EXPECT_EXIT(S3X::read_s3xe(options()),
+		testing::ExitedWithCode(EXIT_FAILURE),
+		"has 1 ghost cells on a side, but Flan expects 2");
 }
