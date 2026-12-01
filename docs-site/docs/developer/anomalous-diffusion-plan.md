@@ -1,6 +1,6 @@
 # Anomalous Diffusion Plan
 
-Status: decisions accepted (2026-11-30). D1 to D4 done (2026-11-30). Branch
+Status: decisions accepted (2026-11-30). D1 to D5 done (2026-11-30). Branch
 `anomalous-diffusion`.
 
 ## Why
@@ -350,6 +350,32 @@ background with D_r = 0.3 and 1 m²/s on CPU and GPU: the cost per step
 against D = 0, the step-size warning, and the radial spread of the
 tungsten density looking sensible, including near the X-point and across
 zone boundaries. Kept out of the docs as results, per the conventions.
+
+### D5 results (2026-11-30)
+
+Run on a steady 2D SOLEDGE3X background (one plasma file, which needed
+the steady-background support merged from `steady-bkg` first), with
+ionization, collisions and the sheath field, at D_r = 0, 0.3 and 1 m²/s
+on the GPU and 0 and 1 m²/s on the CPU. Per the conventions, only what
+the check showed about the method is kept here:
+
+- Cost: the diffusion step is about a third of a Boris push on the GPU
+  (2.3 against 6.5 µs per step) and a seventh on the CPU, adding 3 to 5%
+  to a run.
+- The step-size warning fires at D_r = 1 with a 1e-8 s step (rms step
+  0.15 of the smallest radial cell width) and not at 0.3. A run with a
+  quarter of the step gives the same profiles and losses within the
+  counting noise, so a step somewhat above the warning threshold is
+  harmless there.
+- With tungsten started across the near SOL, the density spreads across
+  the separatrix into the core and out to the far SOL, more with larger
+  D, and more of it reaches the wall mask and the core boundary.
+  Profiles are continuous across the zone faces, and the maps show no
+  seams at the X-point or between zones. A small dip just outside the
+  separatrix is there at D_r = 0 too, so it isn't from the diffusion.
+- With tungsten sputtered from the targets, nearly all of it is
+  redeposited promptly, so that source says little about the radial
+  spread in the main chamber; it was used for the cost only.
 
 **D6. Docs.** A section on anomalous diffusion in
 `physics/impurity-transport.md` (the directions, the step, V_geo, the
