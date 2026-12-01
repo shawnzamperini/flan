@@ -405,6 +405,25 @@ where the effect on the parallel velocity is clear.
 and that 2D runs use the conduction), `physics/thermal-force.md`,
 `input-options.md`, and this plan's results.
 
+### H6 results (2026-12-01)
+
+- `running/soledge3x.md` has a new **Heat fluxes** section (the anchor
+  the `s3x_heat_flux` option links to): the four choices, the face
+  fluxes and why 2D runs don't have them, the conduction (coefficients,
+  per-species limiters read from the run, the parallel gradient along
+  the flux surface, walls), how it compares with the face fluxes in
+  general terms, a warning for 3D turbulent runs, and what is left out.
+  The paragraphs in Files and Steady backgrounds that said the heat
+  fluxes come only from the phi faces now point to it.
+- `physics/thermal-force.md`: the availability note, "Where the heat
+  fluxes come from" and "Using it" cover the conduction and
+  `s3x_heat_flux`. The run now stops (not warns) when `"faces"` files
+  lack the fluxes in a frame, and the table says so.
+- `input-options.md`: the link points to the new section.
+
+Not done here: H3's comparison scripts and the H4/H5 drivers and plots
+stay in scratch.
+
 ## Later
 
 - The Zhdanov coupling terms and the electron heat flux from the
