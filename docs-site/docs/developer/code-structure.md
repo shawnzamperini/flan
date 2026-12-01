@@ -93,6 +93,7 @@ Then each pass through the loop runs these steps, in order:
 | Collisions (if on) | `collision_wrapper` | `collision_cpu` | `Collisions::collisions_gpu` |
 | Boris push | `boris_wrapper` | `Boris::update_velocity_cpu` | `Boris::update_velocity_gpu` |
 | Step | `step_wrapper` | `step_cpu` | `step_gpu` |
+| Anomalous diffusion (if on) | `anom_diffusion_wrapper` | `AnomDiffusion::Diffusion::step_cpu` | `AnomDiffusion::step_gpu` |
 | Bounds check | `check_bounds_wrapper` | `Boundary::check_bounds_cpu` | `Boundary::check_bounds_gpu` |
 | Fill slots | `fill_slots_wrapper` | `Slots::fill_slots_cpu` | `Slots::fill_slots_gpu` |
 | Find cell | `find_containing_cell_wrapper` | `find_containing_cell_cpu` | `find_containing_cell_gpu` |
@@ -132,6 +133,17 @@ A sputtered source and the sheath hook into these steps
   slot's generator. It sets bits of a device flag (`SelfFlag`) for either
   stop, which `check_bounds_wrapper` reads after each step. The tallies
   are added to the host's after the run (`SelfSource::add_from_device`).
+
+Anomalous diffusion (`src/anom_diffusion.cpp`) is set up by
+`follow_impurities` only when `imp_anom_diff_rad` or
+`imp_anom_diff_binorm` is above 0: it makes an `AnomDiffusion::Diffusion`,
+which works out the per-cell fields from the background, and copies it to
+each GPU (`Diffusion::to_device`, freed with `free_diffusion`; its size is
+counted in the GPU memory check). `main_loop` and `gpu_worker` get a
+pointer to it, null when it's off, and skip the step then. The step comes
+after the position step, so the Boris push before it saw positions that
+match the cell indices, and before the bounds check, which handles any
+face or zone the step crosses.
 
 The physics of each step is described in
 [Impurity Transport](../physics/impurity-transport.md),
@@ -221,6 +233,13 @@ in CSR form. `distance`, `field_at` and `substeps` on a view are what
 `Sheath::Sheath`'s members call, and what the GPU's push
 (`Boris::push_one` in `cuda/boris.cu`) and `substep_kernel` call on a
 device copy (`Sheath::to_device`, freed with `free_sheath`).
+
+The anomalous diffusion is shared through `include/anom_diffusion_hd.h`:
+`radial_dirs` (the radial and binormal directions from B and the
+gradient of the radial coordinate), and `step_one` on a
+`DiffusionView` of the twelve per-cell fields, which
+`Diffusion::step_cpu` and the GPU's `step_kernel` call with the normals
+each drew from the particle's generator.
 
 The thermal force's sampler is shared the same way: `Collisions::sample_bkg`
 and the skew helpers (`skew_at`, `skew_factor`, `skew_envelope_at`, `skew_envelope`) are in
@@ -407,6 +426,7 @@ is between them.
 | `Collisions` | The Nanbu collision model. |
 | `OpenADAS` | Reading the OpenADAS rate coefficients, and ionization/recombination. |
 | `Boundary` | The boundary conditions. |
+| `AnomDiffusion` | Anomalous cross-field diffusion: the per-cell fields and the CPU and GPU steps. |
 | `Impurity` | The `Statistics` class holding the results, recording them on the CPU, and `reduce_stats`. |
 | `ImpurityStats` | Recording the statistics on the GPU, and the device-side `StatisticsDevice`. |
 | `SaveResults` | Writing the netCDF output file. |

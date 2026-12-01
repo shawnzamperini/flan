@@ -1,6 +1,7 @@
 # Anomalous Diffusion Plan
 
-Status: decisions accepted (2026-11-30). D1 to D5 done (2026-11-30). Branch
+Status: decisions accepted (2026-11-30). D1 to D5 done (2026-11-30), D6 docs
+done (2026-12-01). Branch
 `anomalous-diffusion`.
 
 ## Why

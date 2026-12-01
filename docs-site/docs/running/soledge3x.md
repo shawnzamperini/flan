@@ -136,6 +136,11 @@ for an axisymmetric plasma. The heat fluxes for the thermal force come
 from the fluxes on the phi faces as for any other file, if the run saved
 them.
 
+A transport run averages out the turbulence that carries impurities
+across the field, so on a steady background that transport is usually
+added back with `imp_anom_diff_rad` (and `imp_anom_diff_binorm`); see
+[Anomalous diffusion](../physics/impurity-transport.md#anomalous-diffusion).
+
 ## Output
 
 With more than one zone, the netCDF file is laid out differently from a
