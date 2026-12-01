@@ -1801,7 +1801,12 @@ namespace SaveResults
 		// Details about the simulation (system, time run, time spent, etc.)
 		// To-do
 
-		// Save commit hash.
+		// Save the version and commit hash, so results can be traced to
+		// the code that made them
+		const std::string version {Version::version};
+		desc = "flan version (YEAR.MONTH.N, from the git tag)";
+		save_string(nc_file, version, "version", dim_str, desc);
+
 		const std::string commit_hash {Version::git_commit};
 		desc = "commit hash";
 		save_string(nc_file, commit_hash, "commit", dim_str, desc);

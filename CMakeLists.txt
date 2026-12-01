@@ -1,5 +1,8 @@
 cmake_minimum_required(VERSION 3.26)
-project(flan VERSION 1.0.0)
+# Date-based version, YEAR.MONTH.N. Builds take their version from the git
+# release tag (vYEAR.MONTH.N, see cmake/git_commit.cmake); this one is only
+# the fallback for builds without git, so set it when tagging a release.
+project(flan VERSION 2026.12.0)
 
 # ------------------------------------------------------------
 # Build types (Debug, Release, RelWithDebInfo, MinSizeRel)
@@ -22,7 +25,7 @@ message(STATUS "FLANROOT set to ${FLANROOT}")
 # ------------------------------------------------------------
 # Version header
 # ------------------------------------------------------------
-message(STATUS "Flan version: ${flan_VERSION}")
+message(STATUS "Flan fallback version: ${flan_VERSION} (the build uses the git tag)")
 configure_file(config.h.in config.h)
 include_directories(${CMAKE_BINARY_DIR})
 
@@ -125,7 +128,7 @@ endif()
 add_library(flan SHARED ${SOURCES})
 
 # ------------------------------------------------------------
-# Git commit, written on every build (see cmake/git_commit.cmake)
+# Version and git commit, written on every build (see cmake/git_commit.cmake)
 # ------------------------------------------------------------
 set(GIT_COMMIT_CPP ${CMAKE_BINARY_DIR}/git_commit.cpp)
 add_custom_target(git_commit ALL
@@ -133,9 +136,10 @@ add_custom_target(git_commit ALL
         -DSOURCE_DIR=${CMAKE_CURRENT_SOURCE_DIR}
         -DIN=${CMAKE_CURRENT_SOURCE_DIR}/cmake/git_commit.cpp.in
         -DOUT=${GIT_COMMIT_CPP}
+        -DFALLBACK_VERSION=${PROJECT_VERSION}
         -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/git_commit.cmake
     BYPRODUCTS ${GIT_COMMIT_CPP}
-    COMMENT "Checking the git commit"
+    COMMENT "Checking the version and git commit"
 )
 target_sources(flan PRIVATE ${GIT_COMMIT_CPP})
 add_dependencies(flan git_commit)

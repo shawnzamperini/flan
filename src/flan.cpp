@@ -78,7 +78,7 @@ void flan(const Inputs& inpts)
 	// For printing output, flush buffer after every output operation
 	std::cout << std::unitbuf;
 
-	// Load version info from config.h file, print MPI/OMP usage
+	// Print version info (git_commit.h) and MPI/OMP usage
 	if (rank == 0)
 	{
 		int omp_threads = 0;
@@ -95,7 +95,7 @@ R"(
 ============================================================
 )" ;
 
-		std::cout << " Version:           " << PROJECT_VERSION << "\n";
+		std::cout << " Version:           " << Version::version << "\n";
 		std::cout << " Git Commit:        " << Version::git_commit << "\n";
 		std::cout << " MPI Processes:     " << nprocs << "\n";
 		std::cout << " OMP Threads/Rank:  " << omp_threads << "\n";

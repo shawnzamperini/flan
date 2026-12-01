@@ -4,5 +4,7 @@
 #define PROJECT_VERSION_MINOR @PROJECT_VERSION_MINOR@
 #define PROJECT_VERSION_PATCH @PROJECT_VERSION_PATCH@
 
-// The git commit is in git_commit.h (Version::git_commit), written at
+// PROJECT_VERSION is only the fallback version from CMakeLists.txt. The
+// version builds report, from the git tag, and the git commit are in
+// git_commit.h (Version::version, Version::git_commit), written at
 // build time rather than here at configure time

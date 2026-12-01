@@ -3,5 +3,6 @@
 
 namespace Version
 {
+	const char* const version {"@FLAN_VERSION@"};
 	const char* const git_commit {"@GIT_COMMIT_HASH@"};
 }

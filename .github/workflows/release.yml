@@ -1,0 +1,20 @@
+# Makes a GitHub Release when a version tag (vYEAR.MONTH.N) is pushed, with
+# notes listing the commits since the previous release. See "Making a
+# release" in docs-site/docs/developer/contributing.md.
+name: Release
+
+on:
+  push:
+    tags: ['v[0-9]*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "${{ github.ref_name }}" --repo "${{ github.repository }}" --title "Flan ${{ github.ref_name }}" --generate-notes --verify-tag
