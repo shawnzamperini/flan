@@ -79,9 +79,14 @@ namespace MultiZone
 		return Hermes::read_hermes(opts);
 	}
 
-	/// Writes the SOLEDGE3X test mesh and two frames in dir and reads them
+	/**
+	* Writes the SOLEDGE3X test mesh and two frames in dir and reads them,
+	* or only frames first to last of them (first = last gives a steady
+	* background with one frame).
+	*/
 	inline Background::Background s3x_background(
-		const std::filesystem::path& dir)
+		const std::filesystem::path& dir, const int first = 0,
+		const int last = 1)
 	{
 		std::filesystem::create_directories(dir);
 		const S3XTest::TestMesh m {};
@@ -91,8 +96,8 @@ namespace MultiZone
 		Options::Options opts {};
 		opts.set_bkg_source("soledge3x");
 		opts.set_s3x_dir(dir.string());
-		opts.set_s3x_frame_start(0);
-		opts.set_s3x_frame_end(1);
+		opts.set_s3x_frame_start(first);
+		opts.set_s3x_frame_end(last);
 		return S3X::read_s3xe(opts);
 	}
 

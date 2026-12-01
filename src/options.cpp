@@ -618,7 +618,7 @@ namespace Options
 	/**
 	* Sets the s3x_mesh_file option.
 	*
-	* Name of the SOLEDGE3X mesh file in s3x_dir.
+	* Name of the SOLEDGE3X mesh file in s3x_dir, or its full path.
 	*
 	* @param s3x_mesh_file New value of the s3x_mesh_file option.
 	*/
@@ -640,8 +640,8 @@ namespace Options
 	* Sets the s3x_frame_end option.
 	*
 	* Last SOLEDGE3X plasma frame to load. The range from
-	* s3x_frame_start to s3x_frame_end is inclusive, and must have at least
-	* two frames.
+	* s3x_frame_start to s3x_frame_end is inclusive. One frame gives a
+	* steady background.
 	*
 	* @param s3x_frame_end New value of the s3x_frame_end option.
 	*/
@@ -651,13 +651,26 @@ namespace Options
 	/**
 	* Sets the s3x_ref_file option.
 	*
-	* Name of the SOLEDGE3X file in s3x_dir with the reference values the
+	* Name of the SOLEDGE3X file in s3x_dir (or its full path) with the
+	* reference values the
 	* output is normalized by (n0, T0, c0, tau0, phi0, ...).
 	*
 	* @param s3x_ref_file New value of the s3x_ref_file option.
 	*/
 	void Options::set_s3x_ref_file(std::string s3x_ref_file) 
 		{m_s3x_ref_file = s3x_ref_file;}
+
+	/**
+	* Sets the s3x_plasma_file option.
+	*
+	* A single SOLEDGE3X plasma file to load (e.g., plasmaFinal.h5) in
+	* place of the numbered frames, giving a steady background. "none"
+	* loads the frames s3x_frame_start to s3x_frame_end.
+	*
+	* @param s3x_plasma_file New value of the s3x_plasma_file option.
+	*/
+	void Options::set_s3x_plasma_file(std::string s3x_plasma_file) 
+		{m_s3x_plasma_file = s3x_plasma_file;}
 
 	/**
 	* Sets the s3x_chi_absorb option.
@@ -2340,7 +2353,7 @@ namespace Options
 	/**
 	* Returns the s3x_mesh_file option.
 	*
-	* Name of the SOLEDGE3X mesh file in s3x_dir.
+	* Name of the SOLEDGE3X mesh file in s3x_dir, or its full path.
 	*
 	* @return Value of the s3x_mesh_file option.
 	*/
@@ -2362,8 +2375,8 @@ namespace Options
 	* Returns the s3x_frame_end option.
 	*
 	* Last SOLEDGE3X plasma frame to load. The range from
-	* s3x_frame_start to s3x_frame_end is inclusive, and must have at least
-	* two frames.
+	* s3x_frame_start to s3x_frame_end is inclusive. One frame gives a
+	* steady background.
 	*
 	* @return Value of the s3x_frame_end option.
 	*/
@@ -2373,13 +2386,25 @@ namespace Options
 	/**
 	* Returns the s3x_ref_file option.
 	*
-	* Name of the SOLEDGE3X file in s3x_dir with the reference values the
+	* Name of the SOLEDGE3X file in s3x_dir (or its full path) with the
+	* reference values the
 	* output is normalized by (n0, T0, c0, tau0, phi0, ...).
 	*
 	* @return Value of the s3x_ref_file option.
 	*/
 	const std::string& Options::s3x_ref_file() const 
 		{return m_s3x_ref_file;}
+
+	/**
+	* Returns the s3x_plasma_file option.
+	*
+	* A single SOLEDGE3X plasma file to load in place of the numbered
+	* frames, or "none".
+	*
+	* @return Value of the s3x_plasma_file option.
+	*/
+	const std::string& Options::s3x_plasma_file() const 
+		{return m_s3x_plasma_file;}
 
 	/**
 	* Returns the s3x_chi_absorb option.

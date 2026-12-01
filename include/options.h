@@ -59,6 +59,7 @@ namespace Options
 		int m_s3x_frame_start                          {0};
 		int m_s3x_frame_end                            {1};
 		std::string m_s3x_ref_file {"refParam_raptorX.h5"};
+		std::string m_s3x_plasma_file             {"none"};
 		std::string m_s3x_chi_absorb                {"on"};
 
 		// Options related to reading in HERMES (Hermes-3, JAX-Hermes3) runs
@@ -268,6 +269,7 @@ namespace Options
 		void set_s3x_frame_start(int s3x_frame_start);
 		void set_s3x_frame_end(int s3x_frame_end);
 		void set_s3x_ref_file(std::string s3x_ref_file);
+		void set_s3x_plasma_file(std::string s3x_plasma_file);
 		void set_s3x_chi_absorb(std::string s3x_chi_absorb);
 		void set_hermes_format(std::string hermes_format);
 		void set_hermes_grid_file(std::string hermes_grid_file);
@@ -408,6 +410,7 @@ namespace Options
 		int s3x_frame_start() const;
 		int s3x_frame_end() const;
 		const std::string& s3x_ref_file() const;
+		const std::string& s3x_plasma_file() const;
 		const std::string& s3x_chi_absorb() const;
 		const std::string& hermes_format() const;
 		const std::string& hermes_grid_file() const;

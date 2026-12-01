@@ -487,6 +487,9 @@ namespace SaveResults
 			"last SOLEDGE3X plasma frame to load", "");
 		save_string(input_group, opts.s3x_ref_file(), "s3x_ref_file", dim_str,
 			"name of SOLEDGE3X reference (normalization) file");
+		save_string(input_group, opts.s3x_plasma_file(), "s3x_plasma_file",
+			dim_str, "single SOLEDGE3X plasma file for a steady background, "
+			"or none");
 		save_string(input_group, opts.s3x_chi_absorb(), "s3x_chi_absorb", dim_str,
 			"absorb particles inside the SOLEDGE3X wall option");
 

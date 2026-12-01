@@ -328,6 +328,10 @@ namespace S3XTest
 		double tsimu {};
 		int extra_theta {0};	// Extra theta cells in zone 2's datasets
 
+		// If true, written as a 2D save is: no ghost cells in phi
+		// (Nghosts phi = 0, and only the nz planes of each zone)
+		bool no_phi_ghosts {false};
+
 		// If true, also write the electron and ion fluxes through the phi
 		// faces, with fluxn = flux_C G b_phi A_pol / a0^2 and fluxE =
 		// (5/2 T + 1/2 m u^2) fluxn + flux_C q_par b_phi A_pol / a0^2
@@ -347,7 +351,10 @@ namespace S3XTest
 		const int g {2};
 		write(file, "/NZones", {1},
 			std::vector<int64_t> {frame.nzones_written});
-		write(file, "/Nghosts", {6}, std::vector<int64_t>(6, frame.nghosts));
+		std::vector<int64_t> nghosts(6, frame.nghosts);
+		if (frame.no_phi_ghosts) nghosts[4] = nghosts[5] = 0;
+		write(file, "/Nghosts", {6}, nghosts);
+		const int gz {frame.no_phi_ghosts ? 0 : g};
 		write(file, "/tsimu", {1}, std::vector<double> {frame.tsimu});
 		write(file, "/plasma_composition/spec0/mass", {1},
 			std::vector<double> {0.00054858});
@@ -375,7 +382,7 @@ namespace S3XTest
 				std::vector<double> data {};
 				for (int i {-g}; i < nx + g; ++i)
 				for (int j {-g}; j < ny + g; ++j)
-				for (int k {-g}; k < nz + g; ++k)
+				for (int k {-gz}; k < nz + gz; ++k)
 				{
 					// Average over the cells this one is filled from
 					const auto sources {zones.resolve_cell({zone, i,
@@ -390,7 +397,7 @@ namespace S3XTest
 				}
 				write(file, zg + name, {static_cast<hsize_t>(nx + 2 * g),
 					static_cast<hsize_t>(ny + 2 * g),
-					static_cast<hsize_t>(nz + 2 * g)}, data);
+					static_cast<hsize_t>(nz + 2 * gz)}, data);
 			}
 
 			// Nothing depends on phi, so the face values are the cell's

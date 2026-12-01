@@ -79,11 +79,12 @@ Used with `bkg_source = "soledge3x"`. See [SOLEDGE3X Backgrounds](running/soledg
 
 | Option | Type | Default | Description |
 |---|---|---|---|
-| `s3x_dir` | string | `"undefined"` | Full path to the directory containing the SOLEDGE3X files: the mesh (`s3x_mesh_file`), the reference file (`s3x_ref_file`) and the plasma files `plasma_00000.h5`, `plasma_00001.h5`, etc. Must be set when `bkg_source = "soledge3x"`. |
-| `s3x_mesh_file` | string | `"mesh_S3X.h5"` | Name of the SOLEDGE3X mesh file within `s3x_dir`. It must be the mesh the plasma was run on. |
-| `s3x_ref_file` | string | `"refParam_raptorX.h5"` | Name of the SOLEDGE3X reference file within `s3x_dir`, which holds the values SOLEDGE3X's output is normalized by (n0, T0, c0, tau0, phi0, ...). Its R0, a0 and B0 must agree with the mesh file. |
+| `s3x_dir` | string | `"undefined"` | Full path to the directory containing the SOLEDGE3X files: the mesh (`s3x_mesh_file`), the reference file (`s3x_ref_file`) and the plasma files `plasma_00000.h5`, `plasma_00001.h5`, etc. (or `s3x_plasma_file`). Must be set when `bkg_source = "soledge3x"`. |
+| `s3x_mesh_file` | string | `"mesh_S3X.h5"` | Name of the SOLEDGE3X mesh file within `s3x_dir` (a relative path such as `"../mesh.h5"` works), or its full path. It must be the mesh the plasma was run on. |
+| `s3x_ref_file` | string | `"refParam_raptorX.h5"` | Name of the SOLEDGE3X reference file within `s3x_dir` (or its full path, e.g., for a run directory without one, from another run with the same reference values), which holds the values SOLEDGE3X's output is normalized by (n0, T0, c0, tau0, phi0, ...). Its R0, a0 and B0 must agree with the mesh file. |
 | `s3x_frame_start` | int | `0` | First SOLEDGE3X plasma frame to load, i.e., the number in `plasma_%05d.h5`. |
-| `s3x_frame_end` | int | `1` | Last SOLEDGE3X plasma frame to load. The frames from `s3x_frame_start` to `s3x_frame_end` are loaded, which must be at least two, since the background is interpolated in time between frames. |
+| `s3x_frame_end` | int | `1` | Last SOLEDGE3X plasma frame to load. The frames from `s3x_frame_start` to `s3x_frame_end` are loaded, and the background is interpolated in time between them. One frame (`s3x_frame_end = s3x_frame_start`) gives a steady background. |
+| `s3x_plasma_file` | string | `"none"` | A single SOLEDGE3X plasma file to load instead of the numbered frames, e.g., `"plasmaFinal.h5"`: its name within `s3x_dir`, or its full path. This gives a steady background (see [Steady backgrounds](running/soledge3x.md#steady-backgrounds)). With `"none"`, `s3x_frame_start` to `s3x_frame_end` are loaded. |
 | `s3x_chi_absorb` | string | `"on"` | SOLEDGE3X marks the cells inside the wall with chi = 1 (its penalization mask). With `"on"`, a particle that ends a time step in a cell with chi = 1 is absorbed, as if it hit the wall. With `"off"`, particles move through the wall cells, which hold SOLEDGE3X's penalized plasma. Valid values: `"on"`, `"off"`. |
 
 ## HERMES
@@ -132,7 +133,7 @@ backgrounds work and what isn't included.
 
 | Option | Type | Default | Description |
 |---|---|---|---|
-| `tbound_type` | string | `"absorbing"` | Boundary condition at the start and end of the background time range. Valid values: `"absorbing"`, `"periodic"`. |
+| `tbound_type` | string | `"absorbing"` | Boundary condition at the start and end of the background time range. Valid values: `"absorbing"`, `"periodic"`. A background with one time frame is steady and has no time range, so this does nothing there: particles run until they are absorbed or reach `imp_max_time`. |
 | `min_xbound_type` | string | `"absorbing"` | Boundary condition at the minimum x boundary. Valid values: `"absorbing"`, `"periodic"`, `"core"`. |
 | `max_xbound_type` | string | `"absorbing"` | Boundary condition at the maximum x boundary. Valid values: `"absorbing"`, `"periodic"`, `"core"`. |
 | `min_ybound_type` | string | `"absorbing"` | Boundary condition at the minimum y boundary. Valid values: `"absorbing"`, `"periodic"`, `"core"`. |

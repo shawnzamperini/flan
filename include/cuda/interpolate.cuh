@@ -314,7 +314,10 @@ namespace Interpolate
 				s.dx, s.dy, s.dz, verts1[0], verts1[4], verts1[2], verts1[6],
 				verts1[1], verts1[5], verts1[3], verts1[7], x, y, z);
 
-		// Now linearly interpolate in time (this is just point slope)
+		// Now linearly interpolate in time (this is just point slope).
+		// With one time frame (a steady background) frame_dt is 0 and
+		// both frames are the same one.
+		if (s.frame_dt == 0.0) return comp0;
 		return comp0 + (comp1 - comp0) * ((t - s.t0) / s.frame_dt);
 
 	} // interpolate_field_4d
