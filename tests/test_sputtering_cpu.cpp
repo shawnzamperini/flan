@@ -1277,6 +1277,59 @@ TEST_F(SputteringTable, SourceBohmFloor)
 	}
 }
 
+// The background ions are the source's first and (without sput_proj_*)
+// only projectile: Z = 1, at ne, singly charged, with Lambda from the
+// table's masses. Its yield is the source's yield.
+TEST_F(SputteringTable, SourceProjectiles)
+{
+	const auto bkg {diagonal_with_plasma(Plasma {})};
+	const Sputtering::Surface surface(bkg);
+	write(constant_table(0.02));
+	const Sputtering::Source source(surface, bkg,
+		Sputtering::YieldTable {m_path}, source_options());
+	ASSERT_EQ(source.projectiles().size(), 1u);
+	const Sputtering::Projectile& d {source.projectiles()[0]};
+	EXPECT_EQ(d.spec.atom_num, 1);
+	EXPECT_EQ(d.spec.conc, 1.0);
+	EXPECT_EQ(d.spec.charge, 1);
+	EXPECT_EQ(d.table.path(), m_path);
+	EXPECT_NEAR(d.lambda, 4.0 * 2.014 * 183.84 / std::pow(2.014 + 183.84,
+		2), 1e-15);
+	EXPECT_EQ(source.projectile_yield(0), source.yield());
+	EXPECT_THROW(source.projectile_yield(1), std::out_of_range);
+}
+
+// make_projectile: an impurity projectile's table must be for that
+// impurity on the wall
+TEST_F(SputteringTable, MakeProjectile)
+{
+	Table oxygen {constant_table(0.5)};
+	oxygen.projectile_Z = 8.0;
+	oxygen.projectile_mass_amu = 15.9994;
+	write(oxygen);
+	const Sputtering::YieldTable table(m_path);
+	Options::SputProjectile spec {};
+	spec.atom_num = 8;
+	spec.conc = 0.01;
+	spec.charge = 6;
+	const auto p {Sputtering::make_projectile(spec, table,
+		source_options())};
+	EXPECT_EQ(p.spec.atom_num, 8);
+	EXPECT_EQ(p.spec.conc, 0.01);
+	EXPECT_NEAR(p.lambda, 4.0 * 15.9994 * 183.84 / std::pow(15.9994
+		+ 183.84, 2), 1e-15);
+
+	const auto fails {testing::ExitedWithCode(EXIT_FAILURE)};
+	spec.atom_num = 6;
+	EXPECT_EXIT(Sputtering::make_projectile(spec, table, source_options()),
+		fails, "given for Z = 6 in sput_proj_tables");
+	spec.atom_num = 8;
+	auto carbon_wall {source_options()};
+	carbon_wall.set_imp_atom_num(6);
+	EXPECT_EXIT(Sputtering::make_projectile(spec, table, carbon_wall),
+		fails, "imp_atom_num");
+}
+
 // A table for the wrong impurity or projectile, or a bad angle, stops the
 // run. A projectile mass far from the background's, or energies past the
 // end of the table, are reported.

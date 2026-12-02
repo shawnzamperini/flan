@@ -265,6 +265,24 @@ namespace Sputtering
 	// Birth is in sputtering_hd.h, shared with the GPU
 
 	/**
+	* A species of ion that sputters the wall: the background ions, always
+	* the first in a Source's list, or an impurity from the sput_proj_*
+	* options.
+	*/
+	struct Projectile
+	{
+		Options::SputProjectile spec {};	///< Atomic number, density over
+											///< ne, table path and charge
+											///< (1 for the background ions)
+		YieldTable table {};	///< Its yield table on the wall
+		double lambda {};		///< Largest energy fraction it can give a
+								///< wall atom, 4 m1 m2 / (m1 + m2)^2
+	};
+
+	Projectile make_projectile(const Options::SputProjectile& spec,
+		const YieldTable& table, const Options::Options& opts);
+
+	/**
 	* The rate atoms are sputtered off each surface element by the
 	* background plasma, in each background time frame. See sputtering.cpp
 	* for how it's calculated and the member function docs.
@@ -288,11 +306,14 @@ namespace Sputtering
 		int m_num_above_table {};	///< Element-frames past the table
 		std::vector<std::string> m_warnings {};	///< For print_summary
 
+		/// The species sputtering the wall, the background ions first
+		std::vector<Projectile> m_projectiles {};
+		/// Each projectile's effective yield per idx, averaged over its
+		/// charge states (m_yield is these weighted by the densities)
+		std::vector<std::vector<double>> m_proj_yield {};
+
 		// For starting particles (see sample_birth)
-		YieldTable m_table {};				///< The yield table
 		double m_angle {};					///< Ion angle of incidence (deg)
-		double m_lambda {};				///< Largest energy fraction an ion
-										///< can give a target atom
 		double m_imp_mass_kg {};		///< Mass of the sputtered atoms
 		double m_phi_sign {1.0};		///< Background's toroidal handedness
 		std::vector<double> m_e_sheath {};	///< Sheath energy (eV), per idx
@@ -354,6 +375,8 @@ namespace Sputtering
 		const std::vector<double>& frame_lo() const;
 		const std::vector<double>& frame_hi() const;
 		const YieldTable& table() const;
+		const std::vector<Projectile>& projectiles() const;
+		const std::vector<double>& projectile_yield(std::size_t p) const;
 		const std::vector<std::array<double, 4>>& cell_bounds() const;
 		const std::vector<double>& phi_wall() const;
 		double phi_sign() const;

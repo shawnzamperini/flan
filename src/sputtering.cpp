@@ -1277,6 +1277,52 @@ namespace Sputtering
 	}
 
 	/**
+	* Makes a projectile for a Source from its species and yield table,
+	* checking the table is for it.
+	*
+	* The run stops if the table's target isn't the impurity being
+	* followed (imp_atom_num), since that's what the source starts, or
+	* its projectile isn't the species' atomic number (1 for the
+	* background ions).
+	*
+	* @param spec The species: atomic number, density over ne, table path
+	*        and charge.
+	* @param table Its sputtering yield table on the wall.
+	* @param opts Simulation options: imp_atom_num.
+	* @return The projectile, with Lambda = 4 m1 m2 / (m1 + m2)^2 from the
+	*         table's projectile and target masses.
+	*/
+	Projectile make_projectile(const Options::SputProjectile& spec,
+		const YieldTable& table, const Options::Options& opts)
+	{
+		if (static_cast<int>(std::lround(table.target_Z()))
+			!= opts.imp_atom_num())
+		{
+			Errors::fatal_error("The sputtering yield table " + table.path()
+				+ " is for a target with Z = "
+				+ std::to_string(table.target_Z()) + ", but the impurity "
+				"(imp_atom_num) is " + std::to_string(opts.imp_atom_num())
+				+ ".");
+		}
+		if (std::lround(table.projectile_Z()) != spec.atom_num)
+		{
+			Errors::fatal_error("The sputtering yield table " + table.path()
+				+ " is for a projectile with Z = "
+				+ std::to_string(table.projectile_Z()) + ", but "
+				+ (spec.atom_num == 1 ? std::string {"the background ions "
+				"are singly charged (D+)."} : "it was given for Z = "
+				+ std::to_string(spec.atom_num) + " in sput_proj_tables."));
+		}
+		Projectile out {};
+		out.spec = spec;
+		out.table = table;
+		const double m1 {table.projectile_mass_amu()};
+		const double m2 {table.target_mass_amu()};
+		out.lambda = 4.0 * m1 * m2 / ((m1 + m2) * (m1 + m2));
+		return out;
+	}
+
+	/**
 	* Calculates the sputtered source on every surface element in every
 	* background time frame.
 	*
@@ -1294,16 +1340,23 @@ namespace Sputtering
 	* 4. flux_par and flux_exb are n_i times those, and are positive into
 	*    the wall. The flux is n_i max(0, sum of the two), or
 	*    max(0, flux_par) with sput_flux_opt = "parallel".
-	* 5. The yield is effective_yield with E_sheath from sheath_energy (with
-	*    the background's electron and ion masses) and the angle
-	*    sput_angle_val. Te and Ti are held at or above min_te and
-	*    min_ti. The mean impact energy saved is E_sheath + 2 Ti.
+	* 5. Each projectile's yield (projectile_yield) is effective_yield
+	*    with its table at the angle sput_angle_val, averaged over its
+	*    charge states q (charge_fractions), each with E_sheath from
+	*    sheath_energy with charge q (and the background's electron and
+	*    ion masses). The background ions are the first projectile, all
+	*    singly charged; with the sheath model their yield comes from the
+	*    impact table instead. The yield saved (yield()) is the sum of the
+	*    projectiles' yields times their densities over ne, i.e. atoms per
+	*    background ion. Te and Ti are held at or above min_te and min_ti.
+	*    The mean impact energy saved is the background ions',
+	*    E_sheath + 2 Ti.
 	* 6. The rate is flux x yield x area.
 	*
-	* The run stops if the table's sputtered atoms aren't the impurity
-	* being followed (imp_atom_num), its projectile isn't singly charged
-	* (the background ions are D+), or sput_angle_val isn't between 0 and
-	* 90. A projectile whose mass is more than 5% off the background ion
+	* The run stops if a table's sputtered atoms aren't the impurity
+	* being followed (imp_atom_num) or its projectile isn't the species it
+	* was given for (make_projectile), or sput_angle_val isn't between 0
+	* and 90. A projectile whose mass is more than 5% off the background ion
 	* mass, and element-frames where more than 1% of the ions hit with more
 	* energy than the table covers, are reported by print_summary.
 	*
@@ -1321,24 +1374,16 @@ namespace Sputtering
 		m_nframes {static_cast<int>(bkg.get_times().size())},
 		m_phi_sign {bkg.get_phi_sign()}
 	{
-		// The table has to be for the impurity being followed, sputtered by
-		// the background's singly charged ions
-		if (static_cast<int>(std::lround(table.target_Z()))
-			!= opts.imp_atom_num())
-		{
-			Errors::fatal_error("The sputtering yield table " + table.path()
-				+ " is for a target with Z = "
-				+ std::to_string(table.target_Z()) + ", but the impurity "
-				"(imp_atom_num) is " + std::to_string(opts.imp_atom_num())
-				+ ".");
-		}
-		if (std::lround(table.projectile_Z()) != 1)
-		{
-			Errors::fatal_error("The sputtering yield table " + table.path()
-				+ " is for a projectile with Z = "
-				+ std::to_string(table.projectile_Z()) + ", but the "
-				"background ions are singly charged (D+).");
-		}
+		// The background ions are the first projectile: singly charged,
+		// at ne. The table has to be for the impurity being followed,
+		// sputtered by them (make_projectile checks).
+		Options::SputProjectile bkg_ions {};
+		bkg_ions.atom_num = 1;
+		bkg_ions.conc = 1.0;
+		bkg_ions.table = table.path();
+		bkg_ions.charge = 1;
+		bkg_ions.openadas_year = -1;
+		m_projectiles.push_back(make_projectile(bkg_ions, table, opts));
 		const double angle {opts.sput_angle_val()};
 		if (!(angle >= 0.0 && angle <= 90.0))
 		{
@@ -1387,6 +1432,18 @@ namespace Sputtering
 			v->assign(n_all, 0.0);
 		}
 		m_point.assign(n_all, -1);
+		m_proj_yield.assign(m_projectiles.size(),
+			std::vector<double>(n_all, 0.0));
+
+		// The yield per background ion: each projectile's yield weighted
+		// by its density over ne (1 for the background ions)
+		auto weighted_yield = [&](const std::size_t idx)
+		{
+			double y {};
+			for (std::size_t p {}; p < m_projectiles.size(); ++p)
+				y += m_projectiles[p].spec.conc * m_proj_yield[p][idx];
+			return y;
+		};
 
 		// D+ impacts from the sheath model: each element and frame gets a
 		// point of the table, sampled once they're all known
@@ -1397,11 +1454,7 @@ namespace Sputtering
 		}
 
 		// Kept for starting particles
-		m_table = table;
 		m_angle = angle;
-		const double m1 {table.projectile_mass_amu()};
-		const double m2 {table.target_mass_amu()};
-		m_lambda = 4.0 * m1 * m2 / ((m1 + m2) * (m1 + m2));
 		m_imp_mass_kg = opts.imp_mass_amu() * Constants::amu_to_kg;
 		m_total_rate.assign(m_nframes, 0.0);
 
@@ -1471,9 +1524,11 @@ namespace Sputtering
 			const double flux {std::max(0.0,
 				use_exb ? flux_par + flux_exb : flux_par)};
 
-			// 5. Effective yield at the fixed angle, or (with the sheath
-			// model) a point of the impact table, whose yield is found
-			// once the table is sampled, below
+			// 5. Effective yield of each projectile at the fixed angle,
+			// averaged over its charge states, each with its own sheath
+			// energy. With the sheath model the background ions instead
+			// get a point of the impact table, whose yield is found once
+			// the table is sampled, below.
 			const double e_sheath {sheath_energy(te_c, ti_c, me_amu, mi_amu,
 				1)};
 			if (m_impacts && B2 > 0.0)
@@ -1488,15 +1543,33 @@ namespace Sputtering
 			m_e_sheath[idx] = e_sheath;
 			m_ti[idx] = ti_c;
 			m_te[idx] = te_c;
+			for (std::size_t p {}; p < m_projectiles.size(); ++p)
+			{
+				if (p == 0 && m_point[idx] >= 0) continue;
+				const Projectile& proj {m_projectiles[p]};
+				const std::vector<double> f {charge_fractions(proj.spec,
+					nullptr, nullptr, n_i, te_c)};
+				double y {};
+				double above {};
+				for (int q {1}; q < static_cast<int>(f.size()); ++q)
+				{
+					if (!(f[q] > 0.0)) continue;
+					const EffectiveYield yq {effective_yield(proj.table,
+						sheath_energy(te_c, ti_c, me_amu, mi_amu, q), ti_c,
+						angle)};
+					y += f[q] * yq.yield;
+					above += f[q] * yq.frac_above;
+				}
+				m_proj_yield[p][idx] = y;
+				if (above > 0.01) ++m_num_above_table;
+			}
 			if (m_point[idx] < 0)
 			{
-				const EffectiveYield y {effective_yield(table, e_sheath,
-					ti_c, angle)};
-				if (y.frac_above > 0.01) ++m_num_above_table;
+				// The background ions' mean impact energy and angle
 				m_energy[idx] = e_sheath + 2.0 * ti_c;
-				m_yield[idx] = y.yield;
 				m_impact_angle[idx] = angle;
 			}
+			m_yield[idx] = weighted_yield(idx);
 
 			// 6. Rate
 			m_rate[idx] = flux * m_yield[idx] * el.area;
@@ -1543,6 +1616,7 @@ namespace Sputtering
 		if (m_impacts)
 		{
 			m_impacts->build();
+			const YieldTable& bkg_table {m_projectiles.front().table};
 
 			// The samples flattened, for SourceView
 			m_sample_offset.assign(1, 0);
@@ -1595,11 +1669,13 @@ namespace Sputtering
 					for (const auto& smp : m_impacts->samples(point))
 					{
 						const double en {smp.energy * m_te[idx]};
-						const double ys {table.get_yield(en, smp.angle)};
+						const double ys {bkg_table.get_yield(en,
+							smp.angle)};
 						y += smp.weight * ys;
 						energy += smp.weight * en;
 						ang += smp.weight * smp.angle;
-						if (en > table.energy_max()) above += smp.weight;
+						if (en > bkg_table.energy_max())
+							above += smp.weight;
 						if (!(ions > 0.0)) continue;
 
 						const double w {ions * smp.weight};
@@ -1616,10 +1692,11 @@ namespace Sputtering
 						sput_a[abin] += w * ys;
 					}
 					if (above > 0.01) ++num_above;
-					m_yield[idx] = y;
+					m_proj_yield[0][idx] = y;
+					m_yield[idx] = weighted_yield(idx);
 					m_energy[idx] = energy;
 					m_impact_angle[idx] = ang;
-					m_rate[idx] = m_flux[idx] * y
+					m_rate[idx] = m_flux[idx] * m_yield[idx]
 						* m_surface.elements()[e].area;
 				}
 
@@ -1719,7 +1796,22 @@ namespace Sputtering
 	/**
 	* The D+ yield table the source was made with.
 	*/
-	const YieldTable& Source::table() const {return m_table;}
+	const YieldTable& Source::table() const
+		{return m_projectiles.front().table;}
+
+	/**
+	* The species sputtering the wall, the background ions first, and one
+	* species' effective yield per idx (frame * size() + element),
+	* averaged over its charge states. yield() is these weighted by the
+	* species' densities over ne.
+	*
+	* @param p Index of the species in projectiles().
+	* @return Its yields.
+	*/
+	const std::vector<Projectile>& Source::projectiles() const
+		{return m_projectiles;}
+	const std::vector<double>& Source::projectile_yield(const std::size_t p)
+		const {return m_proj_yield.at(p);}
 
 	/**
 	* Computational x and y edges of each element's plasma cell,
@@ -1935,7 +2027,7 @@ namespace Sputtering
 	{
 		SourceView v {};
 		v.el = m_surface.view();
-		v.table = m_table.view();
+		v.table = m_projectiles.front().table.view();
 		v.quad = quadrature_view();
 		v.n_idx = m_cdf.size();
 		v.cdf = m_cdf.data();
@@ -1955,7 +2047,7 @@ namespace Sputtering
 		v.sample_angle = m_sample_angle.data();
 		v.sample_weight = m_sample_weight.data();
 		v.angle = m_angle;
-		v.lambda = m_lambda;
+		v.lambda = m_projectiles.front().lambda;
 		v.imp_mass_kg = m_imp_mass_kg;
 		v.phi_sign = m_phi_sign;
 		return v;
