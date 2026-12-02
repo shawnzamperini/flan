@@ -14,6 +14,7 @@
 #include <cmath>
 #include <fstream>
 #include <iostream>
+#include <limits>
 #include <omp.h>
 #include <sstream>
 #include <string>
@@ -429,6 +430,86 @@ namespace OpenADAS
 		// Perform bilinear interpolation. In this case, x = Te and y = ne.
 		return Utilities::bilinear_interpolate(te0, ne0, te1, ne1,
 			rate00, rate10, rate01, rate11, te, ne);
+	}
+
+	/**
+	* The atomic number of the element, from the file's header.
+	*
+	* @return The atomic number, or 0 for an object made with the default
+	*         constructor.
+	*/
+	int OpenADAS::atomic_number() const {return m_atomic_number;}
+
+	/**
+	* The coronal-equilibrium distribution of an element's ions over their
+	* charge states, at a given ne and Te.
+	*
+	* In coronal equilibrium ionization out of each charge state balances
+	* recombination into it from the next, ne S_Z n_Z = ne alpha_(Z+1)
+	* n_(Z+1), so f_(Z+1) / f_Z = S_Z / alpha_(Z+1) (ne cancels except in
+	* the rates' own density dependence). There is no transport and no
+	* charge exchange. The ratios are chained up from Z = 1 in logs, so
+	* that a distribution spanning many decades doesn't overflow, and
+	* normalized over the ions only (Z >= 1): this is for ions hitting
+	* the wall, and the neutrals among the element are not part of that
+	* flux.
+	*
+	* Ionization at or below negligible_rate (the file's floor, e.g.
+	* stripping C4+ at a few eV) ends the chain: the higher charge states
+	* get 0, rather than a ratio of two floored rates making them look
+	* populated. Recombination at the floor with ionization above it gives
+	* a large ratio, as it should.
+	*
+	* ne and Te outside the files' grids are clamped to them, as in
+	* get_rate_coeff. The run stops if the two files are for different
+	* elements.
+	*
+	* @param scd Ionization rates of the element.
+	* @param acd Recombination rates of the element.
+	* @param ne Electron density (m^-3).
+	* @param te Electron temperature (eV).
+	* @return f_Z for Z = 0 to the atomic number, summing to 1, with
+	*         f_0 = 0.
+	*/
+	std::vector<double> coronal_fractions(const OpenADAS& scd,
+		const OpenADAS& acd, const double ne, const double te)
+	{
+		const int z_max {scd.atomic_number()};
+		if (acd.atomic_number() != z_max || z_max < 1)
+		{
+			Errors::fatal_error("coronal_fractions needs ionization and "
+				"recombination rates of one element, but they're for Z = "
+				+ std::to_string(z_max) + " and Z = "
+				+ std::to_string(acd.atomic_number()) + ".");
+		}
+
+		// log(f_Z / f_1), -inf for states the chain doesn't reach. The
+		// rate tables are indexed by the lower charge of the pair: scd
+		// block Z is Z -> Z+1, acd block Z is Z+1 -> Z.
+		constexpr double unreached {-std::numeric_limits<double>::infinity()};
+		std::vector<double> log_f(z_max + 1, unreached);
+		log_f[1] = 0.0;
+		for (int z {1}; z < z_max; ++z)
+		{
+			const double s {scd.get_rate_coeff(z, ne, te)};
+			if (!(s > negligible_rate)) break;
+			const double a {std::max(acd.get_rate_coeff(z, ne, te), 1e-80)};
+			log_f[z + 1] = log_f[z] + std::log(s) - std::log(a);
+		}
+
+		// Normalize, dividing by the largest first so the biggest term is
+		// exp(0)
+		const double top {*std::max_element(log_f.begin() + 1,
+			log_f.end())};
+		std::vector<double> f(z_max + 1, 0.0);
+		double total {};
+		for (int z {1}; z <= z_max; ++z)
+		{
+			f[z] = std::exp(log_f[z] - top);
+			total += f[z];
+		}
+		for (double& v : f) v /= total;
+		return f;
 	}
 
 #ifndef USE_CUDA

@@ -423,6 +423,81 @@ TEST(LoadDeathTest, BadElementOrRateTypeIsFatal)
 
 
 // -------------------------------------------------------------------------
+// Coronal equilibrium
+// -------------------------------------------------------------------------
+
+// The fractions chain f_(Z+1) / f_Z = S_Z / alpha_(Z+1) over the ions,
+// with f_0 = 0 and a sum of 1. The fake rates are exact at the grid
+// points, so the ratios are too.
+TEST(CoronalFractions, MatchesRatios)
+{
+	const fs::path root {write_fake_adas_dir("coronal", scd_rate,
+		acd_rate)};
+	auto [scd, acd] = load_fake(root);
+	EXPECT_EQ(scd.atomic_number(), fake_Z);
+	for (const double te : fake_te)
+	for (const double ne : {1e18, 1e20})
+	{
+		const auto f {OpenADAS::coronal_fractions(scd, acd, ne, te)};
+		ASSERT_EQ(f.size(), static_cast<std::size_t>(fake_Z + 1));
+		EXPECT_EQ(f[0], 0.0);
+		EXPECT_NEAR(f[1] + f[2] + f[3], 1.0, 1e-14);
+		// Ionization block z is z -> z+1, recombination block z is
+		// z+1 -> z
+		EXPECT_NEAR(f[2] / f[1], scd_rate(1, te, ne) / acd_rate(1, te, ne),
+			1e-9 * f[2] / f[1]) << "Te = " << te << ", ne = " << ne;
+		EXPECT_NEAR(f[3] / f[2], scd_rate(2, te, ne) / acd_rate(2, te, ne),
+			1e-9 * f[3] / f[2]) << "Te = " << te << ", ne = " << ne;
+	}
+}
+
+namespace
+{
+	// Ionizing Li2+ is at the OpenADAS floor (1e-80 m^3/s)
+	double scd_floored(int c, double te, double ne)
+	{
+		return c == 2 ? 1e-80 : scd_rate(c, te, ne);
+	}
+
+	// Recombination into Li2+ is at the floor too
+	double acd_floored(int c, double te, double ne)
+	{
+		return c == 2 ? 1e-80 : acd_rate(c, te, ne);
+	}
+}
+
+// Floored ionization ends the chain: with both rates of a pair at the
+// floor their ratio would be 1, which would put ions in a state nothing
+// ionizes into
+TEST(CoronalFractions, FloorEndsChain)
+{
+	const fs::path root {write_fake_adas_dir("coronal_floor", scd_floored,
+		acd_floored)};
+	auto [scd, acd] = load_fake(root);
+	const auto f {OpenADAS::coronal_fractions(scd, acd, 1e19, 10.0)};
+	EXPECT_EQ(f[3], 0.0);
+	EXPECT_NEAR(f[1] + f[2], 1.0, 1e-14);
+	EXPECT_NEAR(f[2] / f[1], scd_rate(1, 10.0, 1e19)
+		/ acd_rate(1, 10.0, 1e19), 1e-9 * f[2] / f[1]);
+}
+
+// Floored recombination with real ionization is a large ratio, and ratios
+// over hundreds of decades don't overflow: everything ends in the top
+// state
+TEST(CoronalFractions, ExtremeRatios)
+{
+	const fs::path root {write_fake_adas_dir("coronal_extreme", huge_rate,
+		[](int, double, double) {return 1e-80;})};
+	auto [scd, acd] = load_fake(root);
+	const auto f {OpenADAS::coronal_fractions(scd, acd, 1e19, 10.0)};
+	for (const double v : f) EXPECT_TRUE(std::isfinite(v));
+	EXPECT_DOUBLE_EQ(f[3], 1.0);
+	// Two steps of S / alpha = 1e-4 / 1e-80 below the top
+	EXPECT_NEAR(f[1], 1e-152, 1e-160);
+	EXPECT_GT(f[1], 0.0);
+}
+
+// -------------------------------------------------------------------------
 // Real files for light impurities
 // -------------------------------------------------------------------------
 
@@ -463,6 +538,48 @@ TEST(RealFiles, LightImpuritiesYear89)
 					<< "Z = " << z << ", scd block " << c << ", Te = " << te;
 				last = s;
 			}
+		}
+	}
+}
+
+// Coronal C and O from the real files: the distribution sums to 1 and
+// moves up in charge as Te rises, from mostly singly charged at 1 eV to
+// fully stripped at 1 keV
+TEST(RealFiles, CoronalLightImpurities)
+{
+	const char* root {std::getenv("OPENADAS_ROOT")};
+	if (root == nullptr) GTEST_SKIP() << "OPENADAS_ROOT isn't set";
+
+	for (const int z : {6, 8})
+	{
+		const OpenADAS::OpenADAS scd(root, 89, z, "scd");
+		const OpenADAS::OpenADAS acd(root, 89, z, "acd");
+		double last_mean {};
+		for (const double te : {1.0, 3.0, 10.0, 30.0, 100.0, 1000.0})
+		{
+			const auto f {OpenADAS::coronal_fractions(scd, acd, 1e19, te)};
+			ASSERT_EQ(f.size(), static_cast<std::size_t>(z + 1));
+			double total {};
+			double mean {};
+			for (int c {}; c <= z; ++c)
+			{
+				total += f[c];
+				mean += c * f[c];
+			}
+			EXPECT_NEAR(total, 1.0, 1e-12);
+			EXPECT_GE(mean, last_mean) << "Z = " << z << ", Te = " << te;
+			last_mean = mean;
+			if (te == 1.0) EXPECT_GT(f[1], 0.5) << "Z = " << z;
+			if (te == 1000.0) EXPECT_GT(f[z], 0.9) << "Z = " << z;
+		}
+
+		// Ionization and recombination of different elements
+		if (z == 8)
+		{
+			GTEST_FLAG_SET(death_test_style, "threadsafe");
+			const OpenADAS::OpenADAS c_scd(root, 89, 6, "scd");
+			EXPECT_EXIT(OpenADAS::coronal_fractions(c_scd, acd, 1e19, 10.0),
+				testing::ExitedWithCode(EXIT_FAILURE), "one element");
 		}
 	}
 }

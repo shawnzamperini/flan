@@ -199,6 +199,7 @@
 #include "errors.h"
 #include "hdf5_utils.h"
 #include "indices.h"
+#include "openadas.h"
 #include "options.h"
 #include "sheath.h"
 #include "sputtering.h"
@@ -1146,6 +1147,51 @@ namespace Sputtering
 			* me_mi * (1.0 + ti / te))};
 		const double presheath {0.5 * te};
 		return charge * (sheath + presheath);
+	}
+
+	/**
+	* The charge states an impurity projectile (sput_proj_*) hits the wall
+	* in, as fractions of its ions.
+	*
+	* With a fixed charge (sput_proj_charges) all of them are in that
+	* state. With "coronal" (charge 0) it's the coronal-equilibrium
+	* distribution over the ions at the wall's ne and Te
+	* (OpenADAS::coronal_fractions). The source works from this
+	* distribution either way, so it doesn't need to know the mode.
+	*
+	* The run stops if a coronal projectile has no rates, or rates for a
+	* different element.
+	*
+	* @param p The projectile.
+	* @param scd Its ionization rates, or nullptr with a fixed charge.
+	* @param acd Its recombination rates, or nullptr with a fixed charge.
+	* @param ne Electron density at the wall (m^-3).
+	* @param te Electron temperature at the wall (eV).
+	* @return f_Z for Z = 0 to p.atom_num, summing to 1, with f_0 = 0.
+	*/
+	std::vector<double> charge_fractions(const Options::SputProjectile& p,
+		const OpenADAS::OpenADAS* scd, const OpenADAS::OpenADAS* acd,
+		const double ne, const double te)
+	{
+		if (p.charge > 0)
+		{
+			std::vector<double> f(p.atom_num + 1, 0.0);
+			f[p.charge] = 1.0;
+			return f;
+		}
+		if (scd == nullptr || acd == nullptr)
+		{
+			Errors::fatal_error("Projectile Z = " + std::to_string(
+				p.atom_num) + " has coronal charge states, but no OpenADAS "
+				"rates were loaded for it.");
+		}
+		if (scd->atomic_number() != p.atom_num)
+		{
+			Errors::fatal_error("Projectile Z = " + std::to_string(
+				p.atom_num) + " was given OpenADAS rates for Z = "
+				+ std::to_string(scd->atomic_number()) + ".");
+		}
+		return OpenADAS::coronal_fractions(*scd, *acd, ne, te);
 	}
 
 	namespace

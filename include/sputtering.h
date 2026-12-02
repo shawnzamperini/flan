@@ -19,6 +19,12 @@
 #include "background.h"
 #include "options.h"
 
+// charge_fractions only takes pointers to the rates
+namespace OpenADAS
+{
+	class OpenADAS;
+}
+
 // Only YieldTable::read_reflection takes a file
 namespace Hdf5
 {
@@ -233,6 +239,10 @@ namespace Sputtering
 
 	double sheath_energy(double te, double ti, double elec_mass_amu,
 		double ion_mass_amu, int charge);
+
+	std::vector<double> charge_fractions(const Options::SputProjectile& p,
+		const OpenADAS::OpenADAS* scd, const OpenADAS::OpenADAS* acd,
+		double ne, double te);
 
 	/// An effective yield and how much of the energy distribution was past
 	/// the end of the yield table

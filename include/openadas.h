@@ -52,6 +52,8 @@ namespace OpenADAS
 
 		double get_rate_coeff(const int charge, double ne, double te) const;
 
+		int atomic_number() const;
+
 
 		// Create a device-side struct with the OpenADAS data. Defined in
 		// src/cuda/openadas.cu
@@ -64,6 +66,14 @@ namespace OpenADAS
 		const OpenADAS& oa_recomb, const double dt, 
 		int& ioniz_warnings, int& recomb_warnings, std::vector<pcg32>& rngs,
 		int max_charge = -1);
+
+	/// Rates at or below this (m^3/s) are taken as zero. OpenADAS files
+	/// floor negligible rates at 1e-74 cm^3/s (1e-80 m^3/s); this is well
+	/// above the floor and far below any rate that matters.
+	inline constexpr double negligible_rate {1e-70};
+
+	std::vector<double> coronal_fractions(const OpenADAS& scd,
+		const OpenADAS& acd, double ne, double te);
 
 	// Free memory of device-side OpenADAS struct
 	void free_oa(OpenADASDevice& oa_d, int device_id);

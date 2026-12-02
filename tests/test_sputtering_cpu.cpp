@@ -36,6 +36,8 @@
 #include "hdf5.h"
 #include "hdf5_utils.h"
 #include "load_options.h"
+#include "openadas.h"
+#include "openadas_test_utils.h"
 #include "options.h"
 #include "pcg32.h"
 #include "read_bkg.h"
@@ -2640,6 +2642,42 @@ TEST(SputteringOptions, ImpactOpt)
 	EXPECT_EQ(opts.sput_impact_opt_int(), 1);
 	EXPECT_EXIT(opts.set_sput_impact_opt("bogus"),
 		testing::ExitedWithCode(EXIT_FAILURE), "sput_impact_opt");
+}
+
+// A projectile with a fixed charge hits the wall all in that state, and
+// needs no rates
+TEST(ProjectileCharge, Fixed)
+{
+	Options::SputProjectile p {};
+	p.atom_num = 8;
+	p.charge = 6;
+	const auto f {Sputtering::charge_fractions(p, nullptr, nullptr, 1e19,
+		10.0)};
+	ASSERT_EQ(f.size(), 9u);
+	for (int z {}; z <= 8; ++z) EXPECT_EQ(f[z], z == 6 ? 1.0 : 0.0);
+}
+
+// A coronal projectile takes the coronal distribution of its rates, and
+// stops the run without them or with another element's
+TEST(ProjectileCharge, Coronal)
+{
+	using namespace OpenADASTest;
+	const fs::path root {write_fake_adas_dir("proj_coronal", scd_rate,
+		acd_rate)};
+	const OpenADAS::OpenADAS scd(root.string(), fake_year, fake_Z, "scd");
+	const OpenADAS::OpenADAS acd(root.string(), fake_year, fake_Z, "acd");
+	Options::SputProjectile p {};
+	p.atom_num = fake_Z;
+	p.charge = 0;
+	EXPECT_EQ(Sputtering::charge_fractions(p, &scd, &acd, 1e19, 10.0),
+		OpenADAS::coronal_fractions(scd, acd, 1e19, 10.0));
+
+	const auto fails {testing::ExitedWithCode(EXIT_FAILURE)};
+	EXPECT_EXIT(Sputtering::charge_fractions(p, nullptr, nullptr, 1e19,
+		10.0), fails, "no OpenADAS rates");
+	p.atom_num = 6;
+	EXPECT_EXIT(Sputtering::charge_fractions(p, &scd, &acd, 1e19, 10.0),
+		fails, "was given OpenADAS rates for Z = 3");
 }
 
 // sput_proj_*: impurity ions sputtering the wall besides the background
