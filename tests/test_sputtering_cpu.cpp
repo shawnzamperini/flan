@@ -1507,6 +1507,144 @@ TEST_F(SputteringTable, ImpurityCoronal)
 		testing::ExitedWithCode(EXIT_FAILURE), "no OpenADAS rates");
 }
 
+// Births with an impurity projectile (O3+ at 1%, a step at 220 eV, near
+// its sheath energy): which projectile sputtered an atom is picked in
+// proportion to the channels' weights; an O birth's impact energy follows
+// Y(E) p(E) above the step, with q times the D sheath energy; and each
+// atom's energy is cut off at its own projectile's Lambda times the
+// impact energy (0.29 for O, 0.043 for D).
+TEST_F(SputteringTable, ImpurityBirths)
+{
+	const auto bkg {diagonal_with_plasma(Plasma {})};
+	const Sputtering::Surface surface(bkg);
+	write(constant_table(0.02));
+	write(oxygen_step(220.0, 0.5), m_self_path);
+	const Sputtering::YieldTable o_table {m_self_path};
+	const auto opts {source_options()};
+	Options::SputProjectile spec {};
+	spec.atom_num = 8;
+	spec.conc = 0.01;
+	spec.charge = 3;
+	const Sputtering::Source source(surface, bkg,
+		Sputtering::YieldTable {m_path}, opts, Sheath::Model::off,
+		{Sputtering::make_projectile(spec, o_table, opts)});
+	const double lam_d {source.projectiles()[0].lambda};
+	const double lam_o {source.projectiles()[1].lambda};
+	EXPECT_NEAR(lam_o, 0.294, 1e-3);
+
+	// The O table in the view is the one read
+	const auto v {source.view()};
+	ASSERT_EQ(v.n_proj, 2);
+	const Sputtering::YieldView o_view {Sputtering::projectile_table(v.proj,
+		1)};
+	for (const double e : {100.0, 221.0, 500.0})
+		EXPECT_EQ(Sputtering::get_yield(o_view, e, 30.0),
+			o_table.get_yield(e, 30.0));
+
+	// Analytic: the share of O births, and their mean impact energy
+	const double e_s {Sputtering::sheath_energy(20.0, 20.0, me_amu, mi_amu,
+		3)};
+	double wy {}, wye {};
+	for (int n {}; n < v.quad.n; ++n)
+	{
+		const double e {e_s + v.quad.x[n] * 20.0};
+		const double y {o_table.get_yield(e, opts.sput_angle_val())};
+		wy += v.quad.w[n] * y;
+		wye += v.quad.w[n] * y * e;
+	}
+	const double y_o {wy};
+	const double share {0.01 * y_o / (0.02 + 0.01 * y_o)};
+	ASSERT_TRUE(share > 0.05 && share < 0.25) << share;
+	const double mean_e {wye / wy};
+
+	pcg32 rng(11, 1);
+	constexpr int n {40000};
+	int n_o {};
+	double sum_e {}, sum_e2 {};
+	bool beyond_d {};
+	for (int k {}; k < n; ++k)
+	{
+		const auto b {source.sample_birth(rng)};
+		if (b.projectile == 1)
+		{
+			++n_o;
+			EXPECT_EQ(b.charge, 3);
+			EXPECT_GT(b.e_impact, 220.0);
+			EXPECT_EQ(b.a_impact, opts.sput_angle_val());
+			EXPECT_LE(b.e_atom, lam_o * b.e_impact * (1.0 + 1e-12));
+			beyond_d = beyond_d || b.e_atom > lam_d * b.e_impact;
+			sum_e += b.e_impact;
+			sum_e2 += b.e_impact * b.e_impact;
+		}
+		else
+		{
+			EXPECT_EQ(b.projectile, 0);
+			EXPECT_EQ(b.charge, 1);
+			EXPECT_LE(b.e_atom, lam_d * b.e_impact * (1.0 + 1e-12));
+		}
+	}
+	EXPECT_TRUE(beyond_d);
+	EXPECT_NEAR(static_cast<double>(n_o) / n, share,
+		4.0 * std::sqrt(share * (1.0 - share) / n));
+	const double m {sum_e / n_o};
+	const double sd {std::sqrt(sum_e2 / n_o - m * m)};
+	EXPECT_NEAR(m, mean_e, 4.0 * sd / std::sqrt(n_o));
+}
+
+// Coronal charge states are picked in proportion to their weights, and
+// with a constant yield that's their coronal fractions
+TEST_F(SputteringTable, ImpurityBirthCharges)
+{
+	using namespace OpenADASTest;
+	const fs::path root {write_fake_adas_dir("birth_charges", scd_rate,
+		acd_rate)};
+	const auto bkg {diagonal_with_plasma(Plasma {})};
+	const Sputtering::Surface surface(bkg);
+	write(constant_table(0.02));
+	Table li {constant_table(0.3)};
+	li.projectile_Z = fake_Z;
+	li.projectile_mass_amu = 6.94;
+	write(li, m_self_path);
+	const auto opts {source_options()};
+	Options::SputProjectile spec {};
+	spec.atom_num = fake_Z;
+	spec.conc = 0.1;
+	spec.charge = 0;
+	Sputtering::Projectile p {Sputtering::make_projectile(spec,
+		Sputtering::YieldTable {m_self_path}, opts)};
+	p.scd = std::make_shared<const OpenADAS::OpenADAS>(root.string(),
+		fake_year, fake_Z, "scd");
+	p.acd = std::make_shared<const OpenADAS::OpenADAS>(root.string(),
+		fake_year, fake_Z, "acd");
+	const Sputtering::Source source(surface, bkg,
+		Sputtering::YieldTable {m_path}, opts, Sheath::Model::off, {p});
+	const auto f {OpenADAS::coronal_fractions(*p.scd, *p.acd, 1e19, 20.0)};
+
+	pcg32 rng(5, 2);
+	constexpr int n {40000};
+	std::array<int, 4> count {};
+	int n_li {};
+	for (int k {}; k < n; ++k)
+	{
+		const auto b {source.sample_birth(rng)};
+		if (b.projectile == 1)
+		{
+			++n_li;
+			++count[b.charge];
+		}
+	}
+	// Li sputters 0.1 x 0.3 per D ion, D 0.02
+	const double share {0.03 / 0.05};
+	EXPECT_NEAR(static_cast<double>(n_li) / n, share,
+		4.0 * std::sqrt(share * (1.0 - share) / n));
+	for (int q {1}; q <= fake_Z; ++q)
+	{
+		EXPECT_NEAR(static_cast<double>(count[q]) / n_li, f[q],
+			4.0 * std::sqrt(f[q] * (1.0 - f[q]) / n_li) + 1e-12)
+			<< "q = " << q;
+	}
+}
+
 // load_projectiles reads each species' table and, for coronal ones, its
 // OpenADAS rates
 TEST_F(SputteringTable, LoadProjectiles)
@@ -3261,4 +3399,48 @@ TEST_F(SputteringTable, ImpurityRareChargeFormula)
 		EXPECT_NEAR(source.projectile_yield(1)[idx], 0.3, 1e-12);
 	}
 	expect_channels_add_up(source);
+}
+
+// With the sheath model, an impurity birth's impact energy (over Te) and
+// angle are one of its channel's impact samples
+TEST_F(SputteringTable, ImpurityBirthsSheath)
+{
+	auto opts {slab_wall_options("ymin", 10.0)};
+	opts.set_slab_flow(1e4);	// Something to sputter
+	const auto bkg {Background::read_bkg(opts)};
+	const Sputtering::Surface surface(bkg);
+	write(constant_table(0.02));
+	write(oxygen_step(220.0, 0.5), m_self_path);
+	Options::SputProjectile spec {};
+	spec.atom_num = 8;
+	spec.conc = 0.01;
+	spec.charge = 3;
+	const Sputtering::Source source(surface, bkg,
+		Sputtering::YieldTable {m_path}, opts, Sheath::Model::brooks,
+		{Sputtering::make_projectile(spec,
+		Sputtering::YieldTable {m_self_path}, opts)});
+	const int o_point {source.channel_point()[1]};
+	ASSERT_GE(o_point, 0);
+	const auto& smp {source.impacts()->samples(o_point)};
+
+	pcg32 rng(3, 4);
+	int n_o {};
+	for (int k {}; k < 5000; ++k)
+	{
+		const auto b {source.sample_birth(rng)};
+		if (b.projectile != 1) continue;
+		++n_o;
+		EXPECT_GT(b.e_impact, 220.0);
+		bool found {};
+		for (const auto& h : smp)
+		{
+			if (h.energy * 20.0 == b.e_impact && h.angle == b.a_impact)
+			{
+				found = true;
+				break;
+			}
+		}
+		EXPECT_TRUE(found) << b.e_impact << " " << b.a_impact;
+	}
+	EXPECT_GT(n_o, 100);
 }

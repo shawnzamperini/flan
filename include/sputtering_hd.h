@@ -450,7 +450,54 @@ namespace Sputtering
 		double e_impact {};		///< Energy of the sputtering ion (eV)
 		double a_impact {};		///< Its angle from the normal (degrees)
 		double e_atom {};		///< Energy of the sputtered atom (eV)
+		int projectile {};		///< Which projectile the ion was (0 for
+								///< the background ions)
+		int charge {1};			///< Its charge
 	};
+
+	/**
+	* The yield tables and Lambdas of a source's projectiles, flattened:
+	* projectile p's energies are log_energy[e_off[p]] onward (n_energy[p]
+	* of them), its angles angle[a_off[p]] onward and its yields
+	* yield[y_off[p]] onward. Index 0 is the background ions.
+	*/
+	struct ProjTablesView
+	{
+		const int* n_energy {};
+		const int* n_angle {};
+		const int* e_off {};
+		const int* a_off {};
+		const int* y_off {};
+		const double* log_energy {};
+		const double* angle {};
+		const double* yield {};
+		const double* energy_min {};
+		const double* target_Es {};
+		const double* lambda {};	///< Largest energy fraction it can give
+									///< a wall atom
+	};
+
+	/**
+	* Projectile p's yield table, as a YieldView into the flat arrays
+	* (without reflection, which the sputtered source doesn't use).
+	*
+	* @param t The flattened tables.
+	* @param p The projectile.
+	* @return Its table.
+	*/
+	FLAN_HD inline YieldView projectile_table(const ProjTablesView& t,
+		const int p)
+	{
+		YieldView v {};
+		v.n_energy = t.n_energy[p];
+		v.n_angle = t.n_angle[p];
+		v.log_energy = t.log_energy + t.e_off[p];
+		v.angle = t.angle + t.a_off[p];
+		v.yield = t.yield + t.y_off[p];
+		v.energy_min = t.energy_min[p];
+		v.target_Es = t.target_Es[p];
+		return v;
+	}
 
 	/**
 	* What sample_birth needs from a Source, as flat arrays. idx is
@@ -484,15 +531,33 @@ namespace Sputtering
 										///< can give a target atom
 		double imp_mass_kg {};			///< Mass of the sputtered atoms
 		double phi_sign {1.0};			///< Handedness of (R, phi, Z)
+
+		// Impurity projectiles. table and lambda above are the background
+		// ions' (projectile 0); with n_proj = 1 nothing below is read, and
+		// no channel is drawn.
+		int n_proj {1};					///< Projectiles, the background
+										///< ions included
+		ProjTablesView proj {};			///< Their tables and Lambdas
+		const int* chan_offset {};		///< First channel of each idx
+										///< (n_idx + 1 values)
+		const int* chan_proj {};		///< Each channel's projectile
+		const int* chan_charge {};		///< Its charge
+		const int* chan_point {};		///< Its impact table point, -1 for
+										///< the formula
+		const double* chan_weight {};	///< Atoms it sputters per
+										///< background ion
 	};
 
 	/**
 	* Starts a sputtered atom (see Source::sample_birth for the steps):
 	* the frame and element in proportion to the atoms they sputter, the
 	* time in the frame's window, the place along the face just inside the
-	* plasma cell, the energy and angle of the ion that sputtered it, the
-	* atom's Thompson energy and a cosine direction about the normal. The
-	* random numbers are drawn in the same order on the CPU and the GPU.
+	* plasma cell, which projectile and charge sputtered it (only with
+	* impurity projectiles, so a source of the background ions alone draws
+	* the same numbers as before they were added), the energy and angle of
+	* that ion, the atom's Thompson energy with that projectile's Lambda
+	* and a cosine direction about the normal. The random numbers are
+	* drawn in the same order on the CPU and the GPU.
 	*
 	* The source must sputter something (cdf[n_idx - 1] > 0); the CPU
 	* checks this before calling.
@@ -555,19 +620,50 @@ namespace Sputtering
 		b.z = s.el.phi_min[e] + rng.next_double()
 			* (s.el.phi_max[e] - s.el.phi_min[e]);
 
-		// 3. Energy (and angle) of the ion that sputtered it: from the
-		// impact samples of the element's point, weighted by their share
-		// of the flux times their yield, or from the formula at
-		// sput_angle_val. The running sum over the samples is formed
-		// twice, as in sample_impact_energy.
-		const int point {s.point[idx]};
+		// 3. Which ion sputtered it: with impurity projectiles, a channel
+		// (projectile, charge) in proportion to the atoms it sputters
+		// there. Without them it's the background ions, and nothing is
+		// drawn.
+		int point {s.point[idx]};
+		YieldView table {s.table};
+		double lambda {s.lambda};
+		if (s.n_proj > 1)
+		{
+			const int c0 {s.chan_offset[idx]};
+			const int c1 {s.chan_offset[idx + 1]};
+			double total {};
+			for (int c {c0}; c < c1; ++c) total += s.chan_weight[c];
+			const double target {rng.next_double() * total};
+			double running {};
+			int pick {c0};
+			for (int c {c0}; c < c1; ++c)
+			{
+				running += s.chan_weight[c];
+				if (s.chan_weight[c] > 0.0) pick = c;
+				if (running > target) break;
+			}
+			b.projectile = s.chan_proj[pick];
+			b.charge = s.chan_charge[pick];
+			point = s.chan_point[pick];
+			if (b.projectile > 0)
+			{
+				table = projectile_table(s.proj, b.projectile);
+				lambda = s.proj.lambda[b.projectile];
+			}
+		}
+
+		// Its energy (and angle): from the impact samples of the channel's
+		// point, weighted by their share of the flux times their yield,
+		// or from the formula at sput_angle_val with its charge's sheath
+		// energy. The running sum over the samples is formed twice, as in
+		// sample_impact_energy.
 		if (point >= 0)
 		{
 			const int k0 {s.sample_offset[point]};
 			const int k1 {s.sample_offset[point + 1]};
 			auto share = [&](const int k)
 			{
-				return s.sample_weight[k] * get_yield(s.table,
+				return s.sample_weight[k] * get_yield(table,
 					s.sample_energy[k] * s.te[idx], s.sample_angle[k]);
 			};
 			double total {};
@@ -597,14 +693,18 @@ namespace Sputtering
 		}
 		else
 		{
-			b.e_impact = sample_impact_energy(s.table, s.quad,
-				s.e_sheath[idx], s.ti[idx], s.angle, rng.next_double());
+			// The sheath energy is in proportion to the charge
+			// (sheath_energy)
+			b.e_impact = sample_impact_energy(table, s.quad,
+				b.charge * s.e_sheath[idx], s.ti[idx], s.angle,
+				rng.next_double());
 			b.a_impact = s.angle;
 		}
 
-		// 4. Energy of the atom, Thompson cut off at Lambda E_ion
-		b.e_atom = sample_thompson(s.table.target_Es,
-			s.lambda * b.e_impact, rng.next_double());
+		// 4. Energy of the atom, Thompson cut off at Lambda E_ion, with
+		// the projectile's Lambda
+		b.e_atom = sample_thompson(table.target_Es,
+			lambda * b.e_impact, rng.next_double());
 		const double speed {std::sqrt(2.0 * b.e_atom * Constants::ev_to_j
 			/ s.imp_mass_kg)};
 

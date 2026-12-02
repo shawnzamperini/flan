@@ -137,15 +137,21 @@
 *    weight, and the time uniformly in the frame's window.
 * 2. Where. Uniformly along the element's face and its range of phi, just
 *    inside the plasma cell (a thousandth of a cell from the face).
-* 3. Which ion did it. Only the fast ions sputter near threshold, so the
-*    energy of the ion is picked from the ions that sputter, whose
-*    energies go as Y(E) p(eps), the same integrand as Y_eff
-*    (sample_impact_energy).
+* 3. Which ion did it. With impurity ions sputtering too (sput_proj_*),
+*    first which projectile and charge (a channel), in proportion to the
+*    atoms each sputters at the element; without them it's always the
+*    background ions and nothing is drawn. Only the fast ions sputter
+*    near threshold, so the energy of the ion is picked from the ions
+*    that sputter, whose energies go as Y(E) p(eps), the same integrand
+*    as Y_eff (sample_impact_energy), with the projectile's table and its
+*    charge's sheath energy (or from its impact samples with the sheath
+*    model).
 * 4. How fast. The sputtered atom's energy is from the Thompson
 *    distribution, f(E) ~ E / (E + E_b)^3, with E_b the target's surface
 *    binding energy from the yield table. It's cut off at the most energy
 *    the ion can give a target atom in one collision,
-*    Lambda E_ion, Lambda = 4 m1 m2 / (m1 + m2)^2 (0.043 for D on W)
+*    Lambda E_ion, Lambda = 4 m1 m2 / (m1 + m2)^2 (0.043 for D on W, 0.23
+*    for C, 0.29 for O)
 *    (sample_thompson).
 * 5. Which way. A cosine distribution about the element's normal, which
 *    is the most common angular distribution of sputtered atoms
@@ -1897,6 +1903,26 @@ namespace Sputtering
 				m_total_rate[idx / n_elem] += m_rate[idx];
 		}
 
+		// The projectiles' tables flattened, for starting particles
+		for (const Projectile& proj : m_projectiles)
+		{
+			FlatTables& f {m_flat_tables};
+			const YieldView v {proj.table.view()};
+			f.n_energy.push_back(v.n_energy);
+			f.n_angle.push_back(v.n_angle);
+			f.e_off.push_back(static_cast<int>(f.log_energy.size()));
+			f.a_off.push_back(static_cast<int>(f.angle.size()));
+			f.y_off.push_back(static_cast<int>(f.yield.size()));
+			f.log_energy.insert(f.log_energy.end(), v.log_energy,
+				v.log_energy + v.n_energy);
+			f.angle.insert(f.angle.end(), v.angle, v.angle + v.n_angle);
+			f.yield.insert(f.yield.end(), v.yield, v.yield
+				+ static_cast<std::size_t>(v.n_energy) * v.n_angle);
+			f.energy_min.push_back(v.energy_min);
+			f.target_Es.push_back(v.target_Es);
+			f.lambda.push_back(proj.lambda);
+		}
+
 		// Computational x and y edges of each element's plasma cell, for
 		// placing atoms on its face
 		const Zones::Zones& zones {bkg.get_zones()};
@@ -2255,6 +2281,25 @@ namespace Sputtering
 		v.lambda = m_projectiles.front().lambda;
 		v.imp_mass_kg = m_imp_mass_kg;
 		v.phi_sign = m_phi_sign;
+
+		v.n_proj = static_cast<int>(m_projectiles.size());
+		const FlatTables& f {m_flat_tables};
+		v.proj.n_energy = f.n_energy.data();
+		v.proj.n_angle = f.n_angle.data();
+		v.proj.e_off = f.e_off.data();
+		v.proj.a_off = f.a_off.data();
+		v.proj.y_off = f.y_off.data();
+		v.proj.log_energy = f.log_energy.data();
+		v.proj.angle = f.angle.data();
+		v.proj.yield = f.yield.data();
+		v.proj.energy_min = f.energy_min.data();
+		v.proj.target_Es = f.target_Es.data();
+		v.proj.lambda = f.lambda.data();
+		v.chan_offset = m_chan_offset.data();
+		v.chan_proj = m_chan_proj.data();
+		v.chan_charge = m_chan_charge.data();
+		v.chan_point = m_chan_point.data();
+		v.chan_weight = m_chan_weight.data();
 		return v;
 	}
 
@@ -3230,6 +3275,12 @@ namespace Sputtering
 		{
 			Errors::fatal_error("Can't start sputtered atoms, since nothing "
 				"is sputtered (the source is 0 everywhere).");
+		}
+		if (m_projectiles.size() > 1)
+		{
+			Errors::fatal_error("Impurity ions sputtering the wall "
+				"(sput_proj_*) aren't on the GPU yet; run on the CPU "
+				"(use_gpu = \"off\").");
 		}
 		Errors::check_cuda(cudaSetDevice(device_id), "Source::to_device");
 		const SourceView h {view()};

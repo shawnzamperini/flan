@@ -343,6 +343,23 @@ namespace Sputtering
 												///< over ne x share of the
 												///< charge x its yield
 
+		// The projectiles' yield tables and Lambdas flattened, for
+		// SourceView (ProjTablesView)
+		struct FlatTables
+		{
+			std::vector<int> n_energy {};
+			std::vector<int> n_angle {};
+			std::vector<int> e_off {};
+			std::vector<int> a_off {};
+			std::vector<int> y_off {};
+			std::vector<double> log_energy {};
+			std::vector<double> angle {};
+			std::vector<double> yield {};
+			std::vector<double> energy_min {};
+			std::vector<double> target_Es {};
+			std::vector<double> lambda {};
+		} m_flat_tables {};
+
 		// For starting particles (see sample_birth)
 		double m_angle {};					///< Ion angle of incidence (deg)
 		double m_imp_mass_kg {};		///< Mass of the sputtered atoms

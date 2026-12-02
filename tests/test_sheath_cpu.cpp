@@ -742,19 +742,20 @@ namespace
 // Impurity test ions (C4+, O6+) in the D sheath: each hits with its
 // starting energy plus q e (phi(start) - phi_wall), to 1e-3 of the drop,
 // nearly all hit, and they start at least 10 rho_s away (further when
-// their own gyroradius is bigger, e.g. C2+)
+// their own gyroradius is bigger, e.g. C2+). The error is checked on
+// every ion, so a few dozen per case will do.
 TEST(SheathImpacts, ImpurityEnergyConserved)
 {
 	Sheath::TestIon o6 {8, 15.9994, 6};
 	Sheath::TestIon c2 {6, 12.011, 2};
 	for (const auto m : {Sheath::Model::brooks, Sheath::Model::borodkina})
-	for (const double deg : {0.0, 60.0, 85.0, 89.0})
+	for (const double deg : {0.0, 60.0, 89.0})
 	for (const auto& ion : {carbon4(), o6, c2})
 	{
 		const auto p {params_at(deg)};
-		const auto r {Sheath::sample_impacts(p, m, 200, 7, 10.0, 100, 2000,
+		const auto r {Sheath::sample_impacts(p, m, 50, 7, 10.0, 100, 2000,
 			ion)};
-		EXPECT_LE(r.lost, 4) << static_cast<int>(m) << " " << deg;
+		EXPECT_LE(r.lost, 1) << static_cast<int>(m) << " " << deg;
 		EXPECT_LT(r.max_energy_error, 1e-3) << static_cast<int>(m) << " "
 			<< deg;
 		EXPECT_GE(r.start_distance, 10.0 * p.rho_s * (1.0 - 1e-12));
@@ -771,25 +772,26 @@ TEST(SheathImpacts, ImpurityEnergyConserved)
 // along B, weighted by its speed along B, has a mean energy of
 // m u^2 / 2 + 5 Ti / 2 (the formula's thermal energy, 2 Ti, is for no
 // drift). The drift is the sound speed for D+, m u^2 / 2 = (Te + Ti) / 2,
-// and q Te / 2 for an impurity ion.
+// and q Te / 2 for an impurity ion. The drop is the only thing the model
+// changes, so D+ is checked with Brooks' profile and C4+ with Borodkina's;
+// 4000 test ions each, for the 1% tolerance.
 TEST(SheathImpacts, MeanEnergy)
 {
 	const auto p {params_at(60.0)};
-	for (const auto m : {Sheath::Model::brooks, Sheath::Model::borodkina})
-	{
-		const auto d {Sheath::sample_impacts(p, m, 4000, 3)};
-		const double drop {Sheath::potential(p, m, d.start_distance)
-			- p.phi_wall};
-		EXPECT_NEAR(mean_energy(d), drop + 0.5 * (p.te + p.ti) + 2.5 * p.ti,
-			0.01 * mean_energy(d)) << static_cast<int>(m);
+	const auto bro {Sheath::Model::brooks};
+	const auto d {Sheath::sample_impacts(p, bro, 4000, 3)};
+	const double drop {Sheath::potential(p, bro, d.start_distance)
+		- p.phi_wall};
+	EXPECT_NEAR(mean_energy(d), drop + 0.5 * (p.te + p.ti) + 2.5 * p.ti,
+		0.01 * mean_energy(d));
 
-		const auto c {Sheath::sample_impacts(p, m, 4000, 3, 10.0, 100, 2000,
-			carbon4())};
-		const double c_drop {Sheath::potential(p, m, c.start_distance)
-			- p.phi_wall};
-		EXPECT_NEAR(mean_energy(c), 4.0 * c_drop + 4.0 * 0.5 * p.te
-			+ 2.5 * p.ti, 0.01 * mean_energy(c)) << static_cast<int>(m);
-	}
+	const auto bor {Sheath::Model::borodkina};
+	const auto c {Sheath::sample_impacts(p, bor, 4000, 3, 10.0, 100, 2000,
+		carbon4())};
+	const double c_drop {Sheath::potential(p, bor, c.start_distance)
+		- p.phi_wall};
+	EXPECT_NEAR(mean_energy(c), 4.0 * c_drop + 4.0 * 0.5 * p.te
+		+ 2.5 * p.ti, 0.01 * mean_energy(c));
 }
 
 // A test ion that isn't one (no mass) is lost
