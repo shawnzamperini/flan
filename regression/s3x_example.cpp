@@ -24,6 +24,12 @@ Inputs create_inputs()
 	inpts["s3x_frame_end"] = 1;
 	inpts["s3x_chi_absorb"] = "on";
 
+	// Parallel conductive heat fluxes for the thermal force. "auto" uses
+	// the fluxes SOLEDGE3X saved through the phi faces if the plasma files
+	// have them (3D runs with saveFluxes), and otherwise calculates them
+	// from the conduction, -kappa_par grad_par T (s3x_kappa_* options).
+	inpts["s3x_heat_flux"] = "auto";
+
 	// The two frames are only 0.5 us apart, so loop over them in time to
 	// treat the background as steady
 	inpts["tbound_type"] = "periodic";
@@ -33,6 +39,16 @@ Inputs create_inputs()
 	inpts["imp_time_step"] = 1e-9;
 	inpts["imp_max_time"] = 1e-3;
 	inpts["imp_collisions"] = "nanbu";
+
+	// Thermal force: Nanbu collides impurities with background ions and
+	// electrons sampled from distributions skewed by the heat fluxes above.
+	// When a step is too collisional for Nanbu, the collision is split into
+	// sub-steps (at most imp_coll_subcycle_cap of them) so each has s0 <=
+	// imp_coll_subcycle_target, which keeps friction and the thermal force
+	// near their fluid values.
+	inpts["imp_thermal_force"] = "on";
+	inpts["imp_coll_subcycle_target"] = 0.03;
+	inpts["imp_coll_subcycle_cap"] = 128;
 	inpts["imp_atom_num"] = 74;
 	inpts["imp_mass_amu"] = 183.84;
 	inpts["imp_init_charge"] = 1;
