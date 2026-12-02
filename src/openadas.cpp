@@ -22,6 +22,7 @@
 
 #include "background.h"
 #include "constants.h"
+#include "errors.h"
 #include "openadas.h"
 #include "openadas_device.h"
 #include "pcg32.h"
@@ -50,6 +51,9 @@ namespace OpenADAS
 	* @param openadas_year Year of the OpenADAS data to load, e.g., 50.
 	* @param imp_atom_num Atomic number of the impurity to load data for.
 	* @param rate_type Either "scd" (ionization) or "acd" (recombination).
+	*
+	* The run stops if the file can't be opened or its header is for a
+	* different element.
 	*/
 	OpenADAS::OpenADAS(const std::string_view openadas_root,
 		const int openadas_year, const int imp_atom_num,
@@ -61,12 +65,31 @@ namespace OpenADAS
 			openadas_year, imp_atom_num, rate_type)};
 		std::cout << "ADAS: Loading " << openadas_path << '\n' << std::flush;
 
-		// Open file
+		// Open file. A wrong root or a year that doesn't exist for this
+		// element would otherwise be read as an empty file and give
+		// garbage rates, so stop here instead.
 		std::ifstream openadas_stream {openadas_path};
+		if (!openadas_stream.is_open())
+		{
+			Errors::fatal_error("Can't open the OpenADAS file "
+				+ openadas_path + ". Check openadas_root and that this "
+				"year has data for Z = " + std::to_string(imp_atom_num)
+				+ ".");
+		}
 
 		// Read in the rate coefficients along with all the header info.
 		// Everything is stored internally in the class.
 		read_rate_coefficients(openadas_stream);
+
+		// The file names the element by symbol only, so check its header
+		// agrees with the element asked for
+		if (m_atomic_number != imp_atom_num)
+		{
+			Errors::fatal_error("The OpenADAS file " + openadas_path
+				+ " is for Z = " + std::to_string(m_atomic_number)
+				+ ", but Z = " + std::to_string(imp_atom_num)
+				+ " was asked for.");
+		}
 	}
 
 
@@ -74,8 +97,8 @@ namespace OpenADAS
 	* Assembles the full path to an OpenADAS data file, e.g.,
 	* [openadas_root]/scd50/scd50_w.dat.
 	*
-	* An error is printed if rate_type is not "scd" or "acd", or if there is
-	* no OpenADAS data for imp_atom_num. Supported elements are H through Ne,
+	* The run stops if rate_type is not "scd" or "acd", or if there is no
+	* OpenADAS data for imp_atom_num. Supported elements are H through Ne,
 	* Al, Si, Cl, Ar, Fe, Kr, Mo, Xe and W.
 	*
 	* @param openadas_root Full path to the directory containing the
@@ -92,9 +115,8 @@ namespace OpenADAS
 		// Check for valid entry for rate type
 		if (rate_type != "scd" && rate_type != "acd")
 		{
-			std::cerr << "Error! rate_type = " << rate_type << ". Only "
-				<< "\"scd\" and \"acd\" are allowed.\n";
-			// throw exception...
+			Errors::fatal_error("rate_type = " + std::string(rate_type)
+				+ ", but only \"scd\" and \"acd\" are allowed.");
 		}
 
 		// Select element name from atomic number.
@@ -122,9 +144,8 @@ namespace OpenADAS
 		else if (imp_atom_num == 74) imp_name = "w";
 		else
 		{
-			std::cerr << "Error! imp_atom_num = " << imp_atom_num << " is not"
-				<< " a valid option.\n";
-			// throw exception...
+			Errors::fatal_error("There is no OpenADAS data for atomic "
+				"number " + std::to_string(imp_atom_num) + ".");
 		}
 
 		// Assemble the full path. Example:
@@ -151,9 +172,9 @@ namespace OpenADAS
 	* The densities and temperatures are stored in the file as log10(ne
 	* [cm^-3]) and log10(Te [eV]), and the rate coefficients as log10(rate
 	* [cm^3/s]). They are converted to ne (m^-3), Te (eV) and rate (m^3/s).
-	* The rates are stored with dimensions (charge, Te, ne). An error is
-	* printed if there are fewer than two densities or temperatures, since
-	* the bilinear interpolation needs at least two of each.
+	* The rates are stored with dimensions (charge, Te, ne). The run stops
+	* if there are fewer than two densities or temperatures, since the
+	* bilinear interpolation needs at least two of each.
 	*
 	* @param openadas_stream Open file stream of the OpenADAS file.
 	*/
@@ -179,15 +200,12 @@ namespace OpenADAS
 
 		// We need at least two ne and te values in order to do a bilinear
 		// interpolation of the rate coefficients later in the program.
-		if (m_ndens < 2)
+		if (m_ndens < 2 || m_ntemp < 2)
 		{
-			std::cerr << "Error! Only " << m_ndens << " density values are in "
-				<< "the OpenADAS file. The program will not work!\n";
-		}
-		if (m_ntemp < 2)
-		{
-			std::cerr << "Error! Only " << m_ntemp << " temperature values "
-				<< "are in the OpenADAS file. The program will not work!\n";
+			Errors::fatal_error("An OpenADAS file has "
+				+ std::to_string(m_ndens) + " densities and "
+				+ std::to_string(m_ntemp) + " temperatures, but the "
+				"interpolation needs at least two of each.");
 		}
 
 		// Resize m_ne and m_te since we know how big they are now.

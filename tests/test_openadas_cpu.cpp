@@ -1,4 +1,7 @@
 #include <array>
+#include <cmath>
+#include <cstdlib>
+#include <string>
 #include <gtest/gtest.h>
 #include <omp.h>
 #include <vector>
@@ -375,4 +378,91 @@ TEST(IonizRecomb, MaxCharge)
 		ioniz_warnings, recomb_warnings, rngs, -1);
 	for (int i {}; i < free.N(); ++i)
 		EXPECT_EQ(free.q()[i], std::min(i / per_charge + 1, fake_Z));
+}
+
+
+// -------------------------------------------------------------------------
+// Loading errors
+// -------------------------------------------------------------------------
+
+// A year with no file for the element stops the run instead of reading an
+// empty stream as rates. With several impurities each given its own year,
+// a wrong year is an easy mistake.
+TEST(LoadDeathTest, MissingFileIsFatal)
+{
+	GTEST_FLAG_SET(death_test_style, "threadsafe");
+	const fs::path root {write_fake_adas_dir("missing", scd_rate,
+		acd_rate)};
+	EXPECT_DEATH(OpenADAS::OpenADAS(root.string(), fake_year + 1, fake_Z,
+		"scd"), "Can't open the OpenADAS file");
+}
+
+// The file name only carries the element symbol, so a file whose header
+// is for another element (here Li data saved under Be's name) is caught.
+TEST(LoadDeathTest, WrongElementIsFatal)
+{
+	GTEST_FLAG_SET(death_test_style, "threadsafe");
+	const fs::path root {write_fake_adas_dir("wrong_element", scd_rate,
+		acd_rate)};
+	const std::string year {std::to_string(fake_year)};
+	fs::copy_file(root / ("scd" + year) / ("scd" + year + "_li.dat"),
+		root / ("scd" + year) / ("scd" + year + "_be.dat"));
+	EXPECT_DEATH(OpenADAS::OpenADAS(root.string(), fake_year, 4, "scd"),
+		"is for Z = 3, but Z = 4");
+}
+
+// An element with no OpenADAS data at all, or a bad rate type
+TEST(LoadDeathTest, BadElementOrRateTypeIsFatal)
+{
+	GTEST_FLAG_SET(death_test_style, "threadsafe");
+	EXPECT_DEATH(OpenADAS::OpenADAS("/nowhere", 50, 11, "scd"),
+		"no OpenADAS data for atomic number 11");
+	EXPECT_DEATH(OpenADAS::OpenADAS("/nowhere", 50, 6, "plt"),
+		"only \"scd\" and \"acd\" are allowed");
+}
+
+
+// -------------------------------------------------------------------------
+// Real files for light impurities
+// -------------------------------------------------------------------------
+
+// Light impurities sputter the wall too (sputtering by C, O, ... ions),
+// with their charge states from their own ADAS rates. This reads the real
+// year-89 C and O files from OPENADAS_ROOT (skipped if it isn't set) and
+// checks every charge block gives finite, positive rates, and that
+// ionization out of each charge state rises with Te over 1 to 100 eV
+// (or sits at the ADAS floor),
+// which a block read out of order or a mixed-up (ne, Te) grid would break.
+TEST(RealFiles, LightImpuritiesYear89)
+{
+	const char* root {std::getenv("OPENADAS_ROOT")};
+	if (root == nullptr) GTEST_SKIP() << "OPENADAS_ROOT isn't set";
+	constexpr double floor {1.01e-80};
+
+	for (const int z : {6, 8})
+	{
+		const OpenADAS::OpenADAS scd(root, 89, z, "scd");
+		const OpenADAS::OpenADAS acd(root, 89, z, "acd");
+		for (int c {}; c < z; ++c)
+		{
+			double last {};
+			for (const double te : {1.0, 3.0, 10.0, 30.0, 100.0})
+			{
+				const double s {scd.get_rate_coeff(c, 1e19, te)};
+				const double a {acd.get_rate_coeff(c, 1e19, te)};
+				EXPECT_TRUE(std::isfinite(s) && s > 0.0)
+					<< "Z = " << z << ", scd block " << c << ", Te = " << te;
+				EXPECT_TRUE(std::isfinite(a) && a > 0.0)
+					<< "Z = " << z << ", acd block " << c << ", Te = " << te;
+				// ADAS floors negligible rates at 1e-74 cm^3/s (1e-80
+				// m^3/s), e.g. stripping C4+ at a few eV, so equal values
+				// are allowed at the floor
+				if (last > floor) EXPECT_GT(s, last)
+					<< "Z = " << z << ", scd block " << c << ", Te = " << te;
+				else EXPECT_GE(s, last)
+					<< "Z = " << z << ", scd block " << c << ", Te = " << te;
+				last = s;
+			}
+		}
+	}
 }

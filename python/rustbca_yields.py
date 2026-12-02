@@ -109,7 +109,9 @@ import numpy as np
 # Thompson distribution of sputtered atoms. The rest follow RustBCA's
 # scripts/materials.py.
 MATERIALS = {
+	"C": {"Z": 6.0, "m": 12.011, "Es": 7.37, "Ec": 1.0},
 	"D": {"Z": 1.0, "m": 2.014, "Es": 1.5, "Ec": 0.1},
+	"O": {"Z": 8.0, "m": 15.9994, "Es": 2.58, "Ec": 2.0},
 	"W": {"Z": 74.0, "m": 183.84, "Es": 8.79, "Ec": 3.0, "Eb": 0.0,
 		"n": 6.306e28},
 }
