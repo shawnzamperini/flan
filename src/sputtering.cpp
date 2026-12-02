@@ -3492,12 +3492,6 @@ namespace Sputtering
 			Errors::fatal_error("Can't start sputtered atoms, since nothing "
 				"is sputtered (the source is 0 everywhere).");
 		}
-		if (m_projectiles.size() > 1)
-		{
-			Errors::fatal_error("Impurity ions sputtering the wall "
-				"(sput_proj_*) aren't on the GPU yet; run on the CPU "
-				"(use_gpu = \"off\").");
-		}
 		Errors::check_cuda(cudaSetDevice(device_id), "Source::to_device");
 		const SourceView h {view()};
 		SourceView& d {out.view};
@@ -3530,6 +3524,47 @@ namespace Sputtering
 			m_sample_angle.size(), "impact samples");
 		d.sample_weight = copy_to_gpu(h.sample_weight,
 			m_sample_weight.size(), "impact samples");
+
+		// Impurity projectiles: their flattened tables and the channels.
+		// With the background ions alone sample_birth doesn't read them,
+		// so nothing is copied and the view's host pointers aren't kept.
+		d.proj = {};
+		d.chan_offset = nullptr;
+		d.chan_proj = nullptr;
+		d.chan_charge = nullptr;
+		d.chan_point = nullptr;
+		d.chan_weight = nullptr;
+		if (h.n_proj > 1)
+		{
+			const FlatTables& f {m_flat_tables};
+			const std::size_t np {f.n_energy.size()};
+			d.proj.n_energy = copy_to_gpu(h.proj.n_energy, np, "projectiles");
+			d.proj.n_angle = copy_to_gpu(h.proj.n_angle, np, "projectiles");
+			d.proj.e_off = copy_to_gpu(h.proj.e_off, np, "projectiles");
+			d.proj.a_off = copy_to_gpu(h.proj.a_off, np, "projectiles");
+			d.proj.y_off = copy_to_gpu(h.proj.y_off, np, "projectiles");
+			d.proj.log_energy = copy_to_gpu(h.proj.log_energy,
+				f.log_energy.size(), "projectiles");
+			d.proj.angle = copy_to_gpu(h.proj.angle, f.angle.size(),
+				"projectiles");
+			d.proj.yield = copy_to_gpu(h.proj.yield, f.yield.size(),
+				"projectiles");
+			d.proj.energy_min = copy_to_gpu(h.proj.energy_min, np,
+				"projectiles");
+			d.proj.target_Es = copy_to_gpu(h.proj.target_Es, np,
+				"projectiles");
+			d.proj.lambda = copy_to_gpu(h.proj.lambda, np, "projectiles");
+			d.chan_offset = copy_to_gpu(h.chan_offset, m_chan_offset.size(),
+				"channels");
+			d.chan_proj = copy_to_gpu(h.chan_proj, m_chan_proj.size(),
+				"channels");
+			d.chan_charge = copy_to_gpu(h.chan_charge, m_chan_charge.size(),
+				"channels");
+			d.chan_point = copy_to_gpu(h.chan_point, m_chan_point.size(),
+				"channels");
+			d.chan_weight = copy_to_gpu(h.chan_weight, m_chan_weight.size(),
+				"channels");
+		}
 		out.device_id = device_id;
 		out.weight = m_source_rate / imp_num;
 #else
@@ -3570,6 +3605,22 @@ namespace Sputtering
 		free_gpu(d.sample_energy);
 		free_gpu(d.sample_angle);
 		free_gpu(d.sample_weight);
+		free_gpu(d.proj.n_energy);
+		free_gpu(d.proj.n_angle);
+		free_gpu(d.proj.e_off);
+		free_gpu(d.proj.a_off);
+		free_gpu(d.proj.y_off);
+		free_gpu(d.proj.log_energy);
+		free_gpu(d.proj.angle);
+		free_gpu(d.proj.yield);
+		free_gpu(d.proj.energy_min);
+		free_gpu(d.proj.target_Es);
+		free_gpu(d.proj.lambda);
+		free_gpu(d.chan_offset);
+		free_gpu(d.chan_proj);
+		free_gpu(d.chan_charge);
+		free_gpu(d.chan_point);
+		free_gpu(d.chan_weight);
 #endif
 		source_d = {};
 	}

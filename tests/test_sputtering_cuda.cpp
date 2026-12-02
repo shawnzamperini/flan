@@ -6,7 +6,8 @@
 *   Source::sample_birth: on the HERMES test grid (target faces) with the
 *   impact energy from the formula, and on the SOLEDGE3X test mesh (a
 *   staircase wall from chi) with the impact energies and angles of test
-*   ions pushed through the sheath;
+*   ions pushed through the sheath, with the background ions alone and
+*   with C and O ions sputtering too (sput_proj_*);
 * - ionization with a charge limit (imp_iz_max_charge) and the prompt
 *   window started on the first ionization, against OpenADAS::ioniz_recomb;
 * - the deposition tallies from the boundary kernel against
@@ -22,6 +23,8 @@
 
 #include <algorithm>
 #include <cmath>
+#include <memory>
+#include <cstdlib>
 #include <cuda_runtime.h>
 #include <filesystem>
 #include <gtest/gtest.h>
@@ -59,6 +62,11 @@ namespace
 
 	const std::string d_on_w {std::string {FLAN_SOURCE_DIR}
 		+ "/data/sputtering/D_on_W.h5"};
+	const std::string c_on_w {std::string {FLAN_SOURCE_DIR}
+		+ "/data/sputtering/C_on_W.h5"};
+	const std::string o_on_w {std::string {FLAN_SOURCE_DIR}
+		+ "/data/sputtering/O_on_W.h5"};
+
 
 	/// A temporary directory for a test background, removed at the end
 	std::filesystem::path temp_dir(const std::string& name)
@@ -73,6 +81,37 @@ namespace
 		opts.set_imp_atom_num(74);
 		opts.set_imp_num(1000);
 		return opts;
+	}
+
+	/**
+	* An impurity projectile at a fixed charge, from its table in
+	* data/sputtering.
+	*/
+	Sputtering::Projectile fixed_projectile(const int atom_num,
+		const double conc, const int charge, const std::string& table)
+	{
+		Options::SputProjectile spec {};
+		spec.atom_num = atom_num;
+		spec.conc = conc;
+		spec.charge = charge;
+		spec.table = table;
+		return Sputtering::make_projectile(spec,
+			Sputtering::YieldTable {table}, tungsten_options());
+	}
+
+	/**
+	* The share of the CPU's births (slot i's generator, as in
+	* births_match_cpu) sputtered by impurity ions.
+	*/
+	double impurity_share(const Sputtering::Source& source, const int n)
+	{
+		int k {};
+		for (int i {}; i < n; ++i)
+		{
+			pcg32 rng(seed + i, i);
+			if (source.sample_birth(rng).projectile > 0) ++k;
+		}
+		return static_cast<double>(k) / n;
 	}
 
 	/// Relative difference, scaled by the larger magnitude (or 1e-300)
@@ -186,6 +225,70 @@ TEST(SputteringCUDA, BirthsMatchCPUOnS3XStaircaseWithSheath)
 	const Sputtering::Source source(surface, bkg, table, tungsten_options(),
 		Sheath::Model::brooks);
 	ASSERT_GT(source.source_rate(), 0.0);
+	births_match_cpu(bkg, source, 4000);
+}
+
+// HERMES targets with 2% C4+ and 1% O ions sputtering too, from the
+// formula: births pick the projectile and charge, its impact energy and
+// its Lambda the same way on the GPU. O is coronal (from OPENADAS_ROOT's
+// year 89) if it's set, so births pick among its charge states too, or
+// O6+ otherwise.
+TEST(SputteringCUDA, BirthsMatchCPUWithImpurityProjectiles)
+{
+	for (const auto& t : {d_on_w, c_on_w, o_on_w})
+		if (!std::filesystem::exists(t)) GTEST_SKIP() << t;
+	const auto dir {temp_dir("sput_births_proj")};
+	Background::Background bkg {MultiZone::hermes_background(dir)};
+	std::filesystem::remove_all(dir);
+
+	std::vector<Sputtering::Projectile> imps {
+		fixed_projectile(6, 0.02, 4, c_on_w),
+		fixed_projectile(8, 0.01, 6, o_on_w)};
+	const char* adas {std::getenv("OPENADAS_ROOT")};
+	if (adas != nullptr && std::filesystem::exists(std::string {adas}
+		+ "/scd89/scd89_o.dat"))
+	{
+		imps[1].spec.charge = 0;
+		imps[1].scd = std::make_shared<const OpenADAS::OpenADAS>(
+			std::string {adas}, 89, 8, "scd");
+		imps[1].acd = std::make_shared<const OpenADAS::OpenADAS>(
+			std::string {adas}, 89, 8, "acd");
+	}
+
+	const Sputtering::Surface surface(bkg);
+	const Sputtering::YieldTable table(d_on_w);
+	const Sputtering::Source source(surface, bkg, table, tungsten_options(),
+		Sheath::Model::off, imps);
+	ASSERT_GT(source.source_rate(), 0.0);
+	const double share {impurity_share(source, 4000)};
+	EXPECT_GT(share, 0.1);
+	EXPECT_LT(share, 1.0);
+	births_match_cpu(bkg, source, 4000);
+}
+
+// The SOLEDGE3X staircase with the sheath model and 2% C4+: C4+'s impact
+// energies and angles come from its own test ions on both
+TEST(SputteringCUDA, BirthsMatchCPUWithImpurityTestIons)
+{
+	for (const auto& t : {d_on_w, c_on_w})
+		if (!std::filesystem::exists(t)) GTEST_SKIP() << t;
+	const auto dir {temp_dir("sput_births_proj_s3x")};
+	Background::Background bkg {MultiZone::s3x_background(dir)};
+	std::filesystem::remove_all(dir);
+
+	const Sputtering::Surface surface(bkg);
+	const Sputtering::YieldTable table(d_on_w);
+	const Sputtering::Source source(surface, bkg, table, tungsten_options(),
+		Sheath::Model::brooks, {fixed_projectile(6, 0.02, 4, c_on_w)});
+	ASSERT_GT(source.source_rate(), 0.0);
+	bool c_point {};
+	for (std::size_t k {}; k < source.channel_point().size(); ++k)
+	{
+		c_point = c_point || (source.channel_projectile()[k] == 1
+			&& source.channel_point()[k] >= 0);
+	}
+	EXPECT_TRUE(c_point);
+	EXPECT_GT(impurity_share(source, 4000), 0.1);
 	births_match_cpu(bkg, source, 4000);
 }
 

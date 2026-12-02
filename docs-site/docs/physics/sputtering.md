@@ -15,8 +15,7 @@ sheath's electric field pulls the ions they become back to the wall
 ([The sheath](#the-sheath)), and with `sput_self = "on"` the impurities
 landing on the wall sputter more of it
 ([Self-sputtering](#self-sputtering)). All of this runs on GPUs
-as well as the CPU, except impurity ions sputtering the wall, which is
-CPU only for now. How it
+as well as the CPU. How it
 was built and checked is in the
 [Sheath and Self-Sputtering Plan](../developer/sheath-plan.md).
 
@@ -555,12 +554,11 @@ faster, so they get further into the plasma before ionizing.
 - The background ions aren't diluted, so their flux is overestimated by
   up to $\sum_k q_k c_k$ (14% for C$^{4+}$ at 2% and O$^{6+}$ at 1%).
   Where the impurities make most of the source, this hardly matters.
-- Impurity projectiles run on the CPU only for now: a GPU run with
-  `sput_proj_*` stops.
 
 `reg_proj_sputter` (in `regression/`) checks each projectile's rate, the
 coronal fractions, and the atoms started from the source against their
-expected distributions.
+expected distributions, and that the atoms a CPU or GPU run follows leave
+the wall as fast as those predict.
 
 ### Output
 

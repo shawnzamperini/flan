@@ -38,6 +38,15 @@ The checks:
    (m1 + m2)^2 for its own projectile, and Thompson's distribution
    F(E) = E^2 / (E + E_b)^2 cut off there, so F(E) / F(Lambda E_ion) is
    uniform (Kolmogorov-Smirnov at KS_ALPHA).
+ - The atoms the run itself followed, on the CPU or (the _gpu variants)
+   the GPU: without atomic physics or collisions they fly straight, and
+   each is counted at every step, so their mean speed off the wall (v_Y,
+   weighted by the counts) is the mean over the atoms, 2/3 of their mean
+   speed sqrt(2 E / m) for a cosine distribution. It's checked against
+   the births' within NUM_SE standard errors (the run's imp_num atoms and
+   the births). The atoms impurities sputter are faster (their Lambda is
+   larger), so this shows the run started them from the right
+   projectiles.
 
 Projectiles (or charge states) with fewer than MIN_BIRTHS births, such as
 D+ near threshold, are left out of the birth checks.
@@ -151,6 +160,14 @@ class Run:
 			self.angle = num("sput_angle_val")
 			self.mi = num("gkyl_ion_mass_amu")
 			self.me = num("gkyl_elec_mass_amu")
+			self.m_imp = num("imp_mass_amu")
+			self.imp_num = int(num("imp_num"))
+			self.gpu = text("use_gpu") != "off"
+			out = nc["output"]
+			counts = np.asarray(out["Nz"][:], dtype=float)
+			self.n_counts = counts.sum()
+			self.v_off = (np.asarray(out["v_Y"][:], dtype=float)
+				* counts).sum() / max(self.n_counts, 1.0)
 			tables = [text("sput_table_file")] + [s.strip() for s in
 				text("sput_proj_tables").split(",")]
 			self.year = text("sput_proj_openadas_years")
@@ -324,6 +341,18 @@ def check(run):
 		report("{} atom energy Thompson (KS)".format(names[p]),
 			d <= KS_ALPHA_C / np.sqrt(m), "D = {:.2e} (limit {:.2e})".format(
 			d, KS_ALPHA_C / np.sqrt(m)))
+
+	# The atoms the run followed: mean speed off the wall. With cos^2 of
+	# the angle from the normal uniform, <cos> = 2/3 and <cos^2> = 1/2.
+	speed = np.sqrt(2.0 * run.b_atom * 1.602176634e-19
+		/ (run.m_imp * 1.66053906660e-27))
+	expect = 2.0 / 3.0 * speed.mean()
+	var = 0.5 * (speed ** 2).mean() - expect ** 2
+	se = np.sqrt(var / run.imp_num + (2.0 / 3.0) ** 2 * speed.var()
+		/ len(speed))
+	report("atoms' speed off the wall ({})".format("GPU" if run.gpu
+		else "CPU"), abs(run.v_off - expect) <= NUM_SE * se,
+		"{:.1f} vs {:.1f} m/s (se {:.1f})".format(run.v_off, expect, se))
 	return ok
 
 

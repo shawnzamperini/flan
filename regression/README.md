@@ -21,7 +21,7 @@ files in this directory are older and are not part of this set.
 | `reg_self_sputter` | Tungsten landing on the wall sputters more tungsten, with a constant yield Y0 (0.5, 1.25) | The weight in each generation, W_{g+1} = Y0 L_g, and the total S f₀ Y0 / (1 − f₁ Y0), with the self-sputtered atoms coming back as often as the D-sputtered ones |
 | `reg_reflection` | Tungsten landing on the wall is reflected with a constant R0 (0.5), alone or with self-sputtering (Y0 0.3) | The weight per reflection count, V_{k+1} = R0 M_k, the total S f₀ R0 / (1 − f_r R0), the split R0 : Y0 between reflected and sputtered atoms, and the reflected atoms' start against the table |
 | `reg_anom_diffusion` | W⁺ at rest at a point, moved only by the anomalous diffusion (radial, binormal, both, toward a wall, and radially on the bent slab), absorbed at the faces | The diffusion equation with absorbing walls, cell by cell and frame by frame: sine series on the straight slab, the cylindrical equation on the bent slab (where the walk needs the geometric drift D / R), with D and the drift's size fitted |
-| `reg_proj_sputter` | C and O ions (2% and 1% of ne, fixed charges or coronal) sputter the wall besides D⁺, with the formula's impacts; the source is made again from the run's options and atoms are started from it as the main loop starts them | Each projectile's rate, flux × density × Σ f_q Y_eff(q), with the yields averaged over Gamma(2, Ti) and the coronal fractions from the ADF11 files worked out again; the births' share by projectile and charge, their impact energies against Y(E) x e^-x, and the atoms' Thompson energies cut off at each projectile's Lambda |
+| `reg_proj_sputter` | C and O ions (2% and 1% of ne, fixed charges or coronal) sputter the wall besides D⁺, with the formula's impacts; the source is made again from the run's options and atoms are started from it as the main loop starts them | Each projectile's rate, flux × density × Σ f_q Y_eff(q), with the yields averaged over Gamma(2, Ti) and the coronal fractions from the ADF11 files worked out again; the births' share by projectile and charge, their impact energies against Y(E) x e^-x, the atoms' Thompson energies cut off at each projectile's Lambda, and the mean speed off the wall of the atoms the run (CPU or GPU) followed |
 
 Each case has variants (other charge states, collision sub-cycling off,
 the GPU, one heat flux or one drift at a time), chosen by a command-line
@@ -81,7 +81,8 @@ done
 for v in rad binorm both wall bent; do for s in "" _gpu; do
     <build dir>/reg_anom_diffusion $v$s
 done; done
-for v in fixed fixed_te10 fixed_te50 coronal coronal_te10 coronal_te50; do
+for v in fixed fixed_te10 fixed_te50 coronal coronal_te10 coronal_te50 \
+        fixed_gpu coronal_gpu coronal_te10_gpu; do
     <build dir>/reg_proj_sputter $v
 done
 ```
@@ -123,7 +124,9 @@ on 8 cores, or a few seconds on a GPU.
 `data/sputtering/`, and for the `coronal` variants the C and O rates of
 year 89 from `OPENADAS_ROOT`. Each run takes a few seconds and writes,
 besides the `.nc` file, `reg_proj_sputter_<variant>_births.txt`: atoms
-started from the run's source, which the checker needs.
+started from the run's source on the CPU, which the checker needs. The
+checker also compares how fast the atoms the run followed (on the CPU,
+or the GPU for `_gpu`) leave the wall with those births.
 
 ## Checking
 
