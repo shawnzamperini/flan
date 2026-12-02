@@ -8,12 +8,15 @@ material, and the ion's energy and angle of incidence.
 
 With `imp_source_opt = "sputter"`, Flan follows the atoms the background
 plasma sputters off the wall of a SOLEDGE3X background, off the targets of
-a HERMES background, or off a wall face of the slab background. The
+a HERMES background, or off a wall face of the slab background. Impurity
+ions in the plasma, such as C or O, can sputter it too
+([Impurity ions sputtering the wall](#impurity-ions-sputtering-the-wall)). The
 sheath's electric field pulls the ions they become back to the wall
 ([The sheath](#the-sheath)), and with `sput_self = "on"` the impurities
 landing on the wall sputter more of it
 ([Self-sputtering](#self-sputtering)). All of this runs on GPUs
-as well as the CPU. How it
+as well as the CPU, except impurity ions sputtering the wall, which is
+CPU only for now. How it
 was built and checked is in the
 [Sheath and Self-Sputtering Plan](../developer/sheath-plan.md).
 
@@ -162,6 +165,10 @@ with h5py.File("data/sputtering/D_on_W.h5") as f:
 |---|---|---|---|---|
 | `D_on_W.h5` | D | W | 66: 41 from 10 eV to 10 keV, plus 25 from 197 to 672 eV | 20, 0 to 85° every 5°, 87° and 89° |
 | `W_on_W.h5` | W | W | 66: 41 from 10 eV to 10 keV, plus 25 from 17 to 60 eV | 20, as above; with reflection (nR = 256) |
+| `He_on_W.h5` | He | W | 66: 41 from 10 eV to 10 keV, plus 25 from 118 to 400 eV | 20, as for D |
+| `B_on_W.h5` | B | W | 66: 41 from 10 eV to 10 keV, plus 25 from 50 to 169 eV | 20, as for D |
+| `C_on_W.h5` | C | W | 66: 41 from 10 eV to 10 keV, plus 25 from 42 to 142 eV | 20, as for D |
+| `O_on_W.h5` | O | W | 66: 41 from 10 eV to 10 keV, plus 25 from 35 to 119 eV | 20, as for D |
 
 The D on W yields, as a function of energy at a few angles and as a
 function of angle at a few energies (made with `--plot-only` and
@@ -177,6 +184,13 @@ Interpolating this table agrees with RustBCA run at energies and angles
 between the table's points to within the statistical error: within about
 5% above 280 eV, and within the (large) counting error of RustBCA itself
 just above threshold, where the yield is below $10^{-5}$.
+
+The He, B, C and O tables are for
+[impurity ions sputtering the wall](#impurity-ions-sputtering-the-wall).
+The heavier the projectile, the more of its energy it can give a W atom,
+and the lower the threshold: the first sputtering in the tables is near
+120 eV for He, 50 eV for B, 47 eV for C and 42 eV for O, against about
+200 eV for D. Their extra energies are just above threshold, as D's are.
 
 W on W (`W_on_W.h5`, for [self-sputtering](#self-sputtering)) has a much
 lower threshold, about 40 eV at normal incidence, since a W projectile
@@ -318,7 +332,9 @@ ions pushed through the sheath field (see
 this section and a fixed angle. The formula sets out what goes into the
 impact energy, so it comes first.
 
-Only the background ions sputter. Electrons are far too light: one can give
+Without `sput_proj_*`, only the background ions sputter (impurity ions
+can be added, see
+[below](#impurity-ions-sputtering-the-wall)). Electrons are far too light: one can give
 a W atom at most $4m_e M/(m_e + M)^2 \approx 10^{-5}$ of its energy, far
 below the binding energy. $T_e$ comes in only because the electrons set
 the sheath potential the ions are accelerated by. An ion gains energy
@@ -433,10 +449,118 @@ at $c_s$, which the formula counts only through $T_e$.
   `"formula"`, which integrates its thermal distribution to $30\,T_i$,
   gives a tiny one. Those places sputter many orders of magnitude less
   than the hot ones, so the total isn't affected.
-- Only D$^+$ (the background's ion species) sputters, and the sheath
-  model's drop has no secondary electron emission.
+- The sheath model's drop has no secondary electron emission.
 - The test ions are pushed on the CPU, before the impurities are
   followed, whether those are followed on the CPU or the GPU.
+
+### Impurity ions sputtering the wall
+
+Light impurities in the plasma, such as C, O, B or He, hit the wall too.
+They're a small part of the ion flux, but they're heavier than D, so they
+can give a W atom more of their energy, and they're more highly charged,
+so the sheath accelerates them more. Their yields are higher and their
+thresholds lower, and where the plasma is cold enough that D barely
+sputters, a few percent of them can make most of the source.
+
+`sput_proj_atom_nums` lists them by atomic number, and for each one
+`sput_proj_concs` gives its ion density as a fraction $c_k$ of $n_e$,
+`sput_proj_tables` its yield table on the wall material, and
+`sput_proj_charges` and `sput_proj_openadas_years` its charge states (see
+[Input Options](../input-options.md#sputtering)). For C and O at 2% and
+1% of $n_e$, in coronal equilibrium:
+
+```cpp
+inpts["sput_proj_atom_nums"] = "6, 8";
+inpts["sput_proj_concs"] = "0.02, 0.01";
+inpts["sput_proj_tables"] = "<flan>/data/sputtering/C_on_W.h5, "
+    "<flan>/data/sputtering/O_on_W.h5";
+inpts["sput_proj_charges"] = "coronal";
+inpts["sput_proj_openadas_years"] = "89, 89";
+inpts["openadas_root"] = "<directory with scd89/ and acd89/>";
+```
+
+**Flux.** The impurity ions are taken to flow into the wall with the
+background ions, so species $k$'s flux is $c_k\Gamma$, with $\Gamma$ the
+background ion flux above (its parallel and $\mathbf{E}\times\mathbf{B}$
+parts alike). The background ions' own density stays $n_e$: the
+impurities don't dilute them.
+
+**Charge states.** With a fixed charge (an integer in
+`sput_proj_charges`) all of a species' ions hit in that state. With
+`"coronal"` they hit in the coronal-equilibrium distribution at the
+element's $n_e$ and $T_e$, from the species' OpenADAS ionization (scd) and
+recombination (acd) rates, which balance between neighboring states:
+
+$$
+\frac{f_{q+1}}{f_q} = \frac{S_q}{\alpha_{q+1}}.
+$$
+
+$c_k$ is the density of the species' ions, so the fractions are over the
+ions only ($q \ge 1$), adding up to 1. The ladder stops where a rate is
+at the floor OpenADAS fills empty entries with.
+
+**Rate.** Each charge state $q$ falls through $q$ times the drop, so its
+sheath energy is $E_\text{sheath}(q)$ above with $Z = q$. Its thermal
+energy has the same distribution $p(\varepsilon)$ at $T_i$ as the
+background ions', and its effective yield $Y_{\text{eff},k}(q)$ is
+averaged the same way, with the species' own table. The rate is
+
+$$
+S = \Gamma A \left[ Y_\text{eff} + \sum_k c_k \sum_q f_{k,q}\, Y_{\text{eff},k}(q) \right],
+$$
+
+the first term the background ions'. The `yield` saved in the output is
+the bracket: atoms sputtered per background ion.
+
+**With `sput_impact_opt = "sheath"`**, each impurity charge state gets
+test ions of its own, pushed through the same sheath field as the D$^+$
+ones, with its mass (from its yield table) and charge. Ions of charge $q$
+are accelerated through the presheath's $\tfrac{1}{2}T_e$ along
+$\mathbf{B}$, so they enter the magnetic presheath drifting at
+$\tfrac{1}{2}m u^2 = q\,\tfrac{1}{2}T_e$, with a Maxwellian at $T_i$ on
+top (the background ions drift at $c_s$, as above). They start
+$10\rho_s$ from the wall, or 10 of their own gyroradii if those are
+bigger. Their mean impact energy is the formula's plus $\tfrac{1}{2}T_i$
+(a drifting Maxwellian weighted by its flux has $\tfrac{1}{2}mu^2 +
+\tfrac{5}{2}T_i$, against the formula's $2T_i$), where the background
+ions' is the formula's plus $T_i$. Only charge states with more than
+$10^{-3}$ of a species' ions get test ions; rarer ones use the formula.
+Each charge state with test ions adds as many points to the impact table
+as the background ions have, so coronal C and O can make the table a few
+times slower to build.
+
+**Starting the atoms.** An atom is sputtered by one of the projectiles
+(the background ions or an impurity charge state) in proportion to the
+atoms each sputters at its element (see
+[Starting the sputtered atoms](#starting-the-sputtered-atoms)), and its
+energy is cut off at that projectile's $\Lambda$: 0.23 for C and 0.29 for
+O on W, against 0.043 for D. The atoms impurities sputter start much
+faster, so they get further into the plasma before ionizing.
+
+**Limitations.**
+
+- The concentrations are given, the same everywhere along the wall and
+  in every frame, and the impurity ions flow in with the background
+  ions. Forces that move them along the field relative to the background
+  ions, such as the thermal force, aren't in their flux.
+- Coronal equilibrium at the wall's $T_e$ leaves out transport. Ions
+  reaching the wall come along the field from hotter plasma, where they
+  were ionized further, and they don't have time to recombine, so they're
+  usually in higher states than coronal equilibrium at the wall gives.
+  Fixed charges bracket it: a run with each species at a likely upper
+  charge (e.g. C$^{4+}$, O$^{6+}$) beside the coronal run gives the
+  range.
+- The impurities' thermal energy is at $T_i$, the background ions'
+  temperature.
+- The background ions aren't diluted, so their flux is overestimated by
+  up to $\sum_k q_k c_k$ (14% for C$^{4+}$ at 2% and O$^{6+}$ at 1%).
+  Where the impurities make most of the source, this hardly matters.
+- Impurity projectiles run on the CPU only for now: a GPU run with
+  `sput_proj_*` stops.
+
+`reg_proj_sputter` (in `regression/`) checks each projectile's rate, the
+coronal fractions, and the atoms started from the source against their
+expected distributions.
 
 ### Output
 
@@ -455,8 +579,8 @@ The source is saved in the netCDF file's `sputtering` group, which has an
 | `fallback` | (element) | | 1 if the face's own normal and area are used |
 | `flux` | (time, element) | m$^{-2}$s$^{-1}$ | Ion flux onto the wall |
 | `flux_par`, `flux_exb` | (time, element) | m$^{-2}$s$^{-1}$ | Its parallel and E x B parts, positive into the wall |
-| `energy` | (time, element) | eV | Mean impact energy |
-| `yield` | (time, element) | atoms/ion | Effective yield |
+| `energy` | (time, element) | eV | Mean impact energy of the background ions |
+| `yield` | (time, element) | atoms/ion | Effective yield, atoms sputtered per background ion (by every projectile) |
 | `ion_angle` | (time, element) | degrees | Mean angle the ions hit at, from the normal (`sput_angle_val` with `"formula"`) |
 | `rate` | (time, element) | atoms/s | Sputtered atoms |
 | `total_rate` | (time) | atoms/s | Sum over the elements |
@@ -469,7 +593,7 @@ like `source_rate`:
 |---|---|---|---|
 | `ion_energy_edges` | (ion_energy_edge) | eV | Edges of the energy bins, 20 per decade from 0.01 eV to 100 keV |
 | `ion_energy_hist`, `ion_angle_hist` | (ion_energy_bin), (ion_angle_bin) | ions/s | Ions hitting the wall by impact energy, and by angle from the normal in 1° bins |
-| `sputtering_ion_energy_hist`, `sputtering_ion_angle_hist` | (ion_energy_bin), (ion_angle_bin) | atoms/s | The atoms sputtered by the ions in each bin, so they add up to `source_rate` |
+| `sputtering_ion_energy_hist`, `sputtering_ion_angle_hist` | (ion_energy_bin), (ion_angle_bin) | atoms/s | The atoms sputtered by the ions in each bin, so they add up to `source_rate` (to the background ions' share of it, with impurity projectiles) |
 
 and the attributes `ion_impact_points` (points in the table),
 `ion_impact_num_ions` (test ions at each), `ion_impact_lost` and
@@ -477,10 +601,35 @@ and the attributes `ion_impact_points` (points in the table),
 starting energy plus the drop, over the drop). `sput_impact_opt` is saved
 as an attribute either way.
 
+Each projectile, the background ions first and then the `sput_proj_*`
+species, is along a `projectile` dimension (only the background ions
+without them):
+
+| Variable | Shape | Units | Contents |
+|---|---|---|---|
+| `proj_atom_num`, `proj_conc` | (projectile) | | Atomic number, and density over $n_e$ (1 for the background ions) |
+| `proj_charge_opt` | (projectile) | | Fixed charge, or 0 for coronal |
+| `proj_mass_amu`, `proj_lambda` | (projectile) | amu, | Mass (from the yield table) and $\Lambda$ on the target |
+| `proj_source_rate` | (projectile) | atoms/s | Its share of `source_rate`; they add up to it |
+| `proj_sputtering_charge` | (projectile) | | Mean charge of its ions, weighted by the atoms they sputter |
+| `proj_charge_fractions` | (projectile, charge_state) | | Share of its ions in each charge state (0 to its atomic number) over the wall, weighted by their flux and averaged over the frames' windows |
+| `proj_yield` | (projectile, time, element) | atoms/ion | Effective yield per ion of its own, averaged over its charge states |
+| `proj_charge` | (projectile, time, element) | | Mean charge of its ions at the wall |
+| `proj_rate` | (projectile, time, element) | atoms/s | Atoms its ions sputter; they add up to `rate` |
+
+With `"sheath"` there are also `proj_ion_energy_hist`,
+`proj_ion_angle_hist`, `proj_sputtering_ion_energy_hist` and
+`proj_sputtering_ion_angle_hist` (projectile, bin): the histograms above
+for each projectile, the first row the background ions'. Charge states
+that use the formula (less than $10^{-3}$ of a species' ions) aren't in
+them.
+
 A summary is also printed at the start of the run: the total rate, the ion
 flux onto the wall and how much came from each part, and the flux-weighted
 mean impact energy, angle and yield, and with `"sheath"` the size of the
-table. The `source_rate` attribute of the group is the total rate averaged
+table. With impurity projectiles, a line for each projectile gives its
+rate, its share of the source, its yield per ion of its own and its mean
+charge onto the wall and of the ions that sputter. The `source_rate` attribute of the group is the total rate averaged
 over the run (see below).
 
 ## Starting the sputtered atoms
@@ -497,17 +646,21 @@ aren't used:
 2. **Where.** Uniformly along the element's face and its range of
    toroidal angle, a thousandth of a cell inside the plasma cell, so the
    atom doesn't start in the wall cell.
-3. **Which ion sputtered it.** Near threshold only the fast ions sputter,
+3. **Which ion sputtered it.** With impurity projectiles, first which
+   projectile and charge, in proportion to the atoms each sputters at the
+   element; without them it's always the background ions, and nothing is
+   drawn. Near threshold only the fast ions sputter,
    so the energy $E_i$ of the ion is picked from the ions that sputter,
    whose energies go as $Y(E)\,p(\varepsilon)$, the same integrand as
-   $Y_\text{eff}$. With `sput_impact_opt = "sheath"`, one of the point's
-   test ions is picked with weight $w_k Y_k$ instead, which gives its
-   energy.
+   $Y_\text{eff}$, with the projectile's table and its charge's sheath
+   energy. With `sput_impact_opt = "sheath"`, one of the point's test ions
+   is picked with weight $w_k Y_k$ instead, which gives its energy.
 4. **How fast.** The atom's energy is from the Thompson distribution,
    $f(E) \propto E/(E + E_b)^3$, with the target's surface binding energy
    $E_b$ from the yield table (8.79 eV for W). The distribution is cut off
    at the most energy the ion can give a target atom in one collision,
-   $\Lambda E_i$ with $\Lambda = 4m_1m_2/(m_1 + m_2)^2$ (0.043 for D on W),
+   $\Lambda E_i$ with $\Lambda = 4m_1m_2/(m_1 + m_2)^2$ (0.043 for D on W,
+   0.23 for C and 0.29 for O),
    and sampled exactly by inverting its cumulative distribution. So near
    threshold, where most D on W sputtering is, the atoms are slow: a
    300 eV ion can give a W atom at most 13 eV.
