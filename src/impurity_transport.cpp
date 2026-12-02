@@ -400,9 +400,8 @@ namespace ImpurityTransport
 
 	/**
 	* Whether a run fits in a GPU's memory, and if not, a message saying
-	* how much it needs (decision 5 of the GPU plan: a background too big
-	* for one GPU stops the run; keeping only some frames on the device is
-	* left for later). Every GPU holds a whole copy of the background, the
+	* how much it needs. A background too big for one GPU stops the run;
+	* keeping only some frames on the device is not done yet. Every GPU holds a whole copy of the background, the
 	* statistics and the slots, so adding GPUs doesn't help.
 	*
 	* The background and statistics dominate for large runs, about 200

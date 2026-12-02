@@ -15,9 +15,9 @@ sheath's electric field pulls the ions they become back to the wall
 ([The sheath](#the-sheath)), and with `sput_self = "on"` the impurities
 landing on the wall sputter more of it
 ([Self-sputtering](#self-sputtering)). All of this runs on GPUs
-as well as the CPU. How it
-was built and checked is in the
-[Sheath and Self-Sputtering Plan](../developer/sheath-plan.md).
+as well as the CPU. The regression cases `reg_prompt_redep`,
+`reg_sheath_angles`, `reg_sheath_impacts`, `reg_self_sputter` and
+`reg_reflection` check it (see `regression/README.md`).
 
 ## Where the yields come from
 

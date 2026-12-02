@@ -202,7 +202,7 @@ namespace AnomDiffusion
 	*
 	* The random part is the walk across the field, the last the drift
 	* that makes the walk match div(D grad_perp n) where the directions
-	* change in space (see the developer plan or the physics docs).
+	* change in space (see "Anomalous diffusion" in the physics docs, impurity-transport.md).
 	*
 	* @param v The fields at the particle (num_fields values, in the
 	*        DiffusionView order).

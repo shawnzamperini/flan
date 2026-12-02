@@ -30,9 +30,8 @@ namespace Background
 	* ZonedVectors. Each GPU gets its own copy, and any number of
 	* backgrounds can be on one GPU.
 	*
-	* Any background can be copied, but the GPU's push, collisions and
-	* boundaries don't handle more than one zone or a toroidal wedge yet
-	* (GPU plan G2 and G3), so a run stops before that (flan.cpp).
+	* Any background can be copied, multi-zone and toroidal wedges
+	* included.
 	*
 	* @param device_id ID of the GPU to copy to.
 	* @return The device-side background. Its pointers are to global memory

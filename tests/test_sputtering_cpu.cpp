@@ -592,7 +592,7 @@ TEST(SputteringData, DOnW)
 
 // The W on W table in the repository has the reflection of W, which gives
 // its own R_N back at its grid points, and reflected atoms like those
-// found in making it (reflection-plan.md, R0): R_N about 0.51 at 300 eV
+// found in making it: R_N about 0.51 at 300 eV
 // and 70 degrees, with a median energy share of about 0.36, and almost
 // nothing reflected below 30 eV
 TEST(SputteringData, WOnWReflection)
