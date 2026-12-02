@@ -7,6 +7,7 @@
 #include <tuple>
 #include <initializer_list>
 #include <sstream>
+#include <vector>
 
 #include "errors.h"
 #include "options.h"
@@ -91,6 +92,95 @@ namespace Options
 		set_sput_self(m_sput_self);
 		set_sput_reflect(m_sput_reflect);
 		set_sput_impact_opt(m_sput_impact_opt);
+	}
+
+
+	namespace
+	{
+		/**
+		* Splits a comma-separated list option into its entries, with the
+		* spaces around each removed. "none" (or an empty string) is the
+		* empty list.
+		*
+		* @param list The option's value, e.g. "6, 8".
+		* @return The entries, e.g. {"6", "8"}.
+		*/
+		std::vector<std::string> split_list(const std::string& list)
+		{
+			std::vector<std::string> out {};
+			if (list == "none") return out;
+			std::stringstream ss {list};
+			std::string item {};
+			while (std::getline(ss, item, ','))
+			{
+				const auto first {item.find_first_not_of(" \t")};
+				const auto last {item.find_last_not_of(" \t")};
+				out.push_back(first == std::string::npos ? ""
+					: item.substr(first, last - first + 1));
+			}
+			// A trailing comma leaves nothing after it
+			if (!list.empty() && list.back() == ',') out.emplace_back();
+			return out;
+		}
+
+		/**
+		* Reads a whole entry of a list option as an int, stopping the run
+		* if it isn't one (std::stoi alone would take "6x" as 6).
+		*
+		* @param option The option's name, for the message.
+		* @param entry The entry.
+		* @return Its value.
+		*/
+		int list_int(const std::string& option, const std::string& entry)
+		{
+			std::size_t used {};
+			int value {};
+			try {value = std::stoi(entry, &used);}
+			catch (const std::exception&) {used = 0;}
+			if (entry.empty() || used != entry.size())
+			{
+				Errors::fatal_error(option + ": \"" + entry + "\" isn't "
+					"an integer.");
+			}
+			return value;
+		}
+
+		/// list_int for a double
+		double list_double(const std::string& option,
+			const std::string& entry)
+		{
+			std::size_t used {};
+			double value {};
+			try {value = std::stod(entry, &used);}
+			catch (const std::exception&) {used = 0;}
+			if (entry.empty() || used != entry.size())
+			{
+				Errors::fatal_error(option + ": \"" + entry + "\" isn't "
+					"a number.");
+			}
+			return value;
+		}
+
+		/// Stops the run if a list option is empty but not "none" (e.g.
+		/// "" or " , "), which is more likely a mistake than a way of
+		/// saying none
+		void check_entries(const std::string& option,
+			const std::string& list, const std::vector<std::string>& items)
+		{
+			if (list != "none" && items.empty())
+			{
+				Errors::fatal_error(option + " is empty; use \"none\" "
+					"for no entries.");
+			}
+			for (const auto& item : items)
+			{
+				if (item.empty())
+				{
+					Errors::fatal_error(option + " = \"" + list + "\" has "
+						"an empty entry.");
+				}
+			}
+		}
 	}
 
 	// Setter definitions. They're all the same, so just throwing together
@@ -1187,6 +1277,148 @@ namespace Options
 	*/
 	void Options::set_sput_max_wall_dist(double sput_max_wall_dist)
 		{m_sput_max_wall_dist = sput_max_wall_dist;}
+
+
+	/**
+	* Sets the sput_proj_atom_nums option.
+	*
+	* Impurity ions that sputter the wall besides the background ions
+	* (e.g. C and O at a few percent of ne), given by their atomic
+	* numbers as a comma-separated list, e.g. "6, 8". "none" (the
+	* default) for none. Each species has an entry at the same place in
+	* sput_proj_concs, sput_proj_tables, sput_proj_charges and
+	* sput_proj_openadas_years; sput_projectiles checks the lists
+	* against each other once they're all set.
+	*
+	* Each entry must be an integer of at least 2 (hydrogen isotopes are
+	* the background), and none may repeat; otherwise the run stops.
+	*
+	* @param sput_proj_atom_nums New value of the sput_proj_atom_nums
+	*        option.
+	*/
+	void Options::set_sput_proj_atom_nums(std::string sput_proj_atom_nums)
+	{
+		const auto items {split_list(sput_proj_atom_nums)};
+		check_entries("sput_proj_atom_nums", sput_proj_atom_nums, items);
+		std::vector<int> seen {};
+		for (const auto& item : items)
+		{
+			const int z {list_int("sput_proj_atom_nums", item)};
+			if (z < 2)
+			{
+				Errors::fatal_error("sput_proj_atom_nums: " + item + " is "
+					"below 2. Hydrogen isotopes are the background ions.");
+			}
+			for (const int other : seen)
+			{
+				if (other == z)
+				{
+					Errors::fatal_error("sput_proj_atom_nums: " + item
+						+ " is listed more than once.");
+				}
+			}
+			seen.push_back(z);
+		}
+		m_sput_proj_atom_nums = sput_proj_atom_nums;
+	}
+
+	/**
+	* Sets the sput_proj_concs option.
+	*
+	* The density of each sput_proj_atom_nums species' ions as a fraction
+	* of the background electron density, e.g. "0.02, 0.01" for 2% and
+	* 1%. Its flux onto the wall is this fraction of the background ion
+	* flux. Each entry must be a number above 0 and at most 1; otherwise
+	* the run stops.
+	*
+	* @param sput_proj_concs New value of the sput_proj_concs option.
+	*/
+	void Options::set_sput_proj_concs(std::string sput_proj_concs)
+	{
+		const auto items {split_list(sput_proj_concs)};
+		check_entries("sput_proj_concs", sput_proj_concs, items);
+		for (const auto& item : items)
+		{
+			const double c {list_double("sput_proj_concs", item)};
+			if (!(c > 0.0 && c <= 1.0))
+			{
+				Errors::fatal_error("sput_proj_concs: " + item + " must be "
+					"above 0 and at most 1.");
+			}
+		}
+		m_sput_proj_concs = sput_proj_concs;
+	}
+
+	/**
+	* Sets the sput_proj_tables option.
+	*
+	* The sputtering yield table of each sput_proj_atom_nums species on
+	* the wall material (e.g. C on W), made by python/rustbca_yields.py,
+	* as a comma-separated list of paths. Paths can't hold commas.
+	*
+	* @param sput_proj_tables New value of the sput_proj_tables option.
+	*/
+	void Options::set_sput_proj_tables(std::string sput_proj_tables)
+	{
+		check_entries("sput_proj_tables", sput_proj_tables,
+			split_list(sput_proj_tables));
+		m_sput_proj_tables = sput_proj_tables;
+	}
+
+	/**
+	* Sets the sput_proj_charges option.
+	*
+	* The charge state each sput_proj_atom_nums species hits the wall in.
+	* An entry is either "coronal", for the coronal-equilibrium charge
+	* distribution at the wall's Te and ne from the species' OpenADAS
+	* rates (over the ions only), or a fixed charge from 1 to the atomic
+	* number. A single "coronal" (the default) applies to every species.
+	* E.g. "coronal, 6". The run stops on anything else; the upper limit
+	* is checked by sput_projectiles.
+	*
+	* @param sput_proj_charges New value of the sput_proj_charges option.
+	*/
+	void Options::set_sput_proj_charges(std::string sput_proj_charges)
+	{
+		const auto items {split_list(sput_proj_charges)};
+		check_entries("sput_proj_charges", sput_proj_charges, items);
+		for (const auto& item : items)
+		{
+			if (item == "coronal") continue;
+			if (list_int("sput_proj_charges", item) < 1)
+			{
+				Errors::fatal_error("sput_proj_charges: " + item + " must "
+					"be \"coronal\" or a charge of at least 1.");
+			}
+		}
+		m_sput_proj_charges = sput_proj_charges;
+	}
+
+	/**
+	* Sets the sput_proj_openadas_years option.
+	*
+	* The OpenADAS year of each sput_proj_atom_nums species' ionization
+	* and recombination rates (files under openadas_root), e.g.
+	* "89, 89". A species with a fixed charge needs none, so its entry
+	* can be "none", and "none" alone means no species needs one. The run
+	* stops on an entry that isn't an integer or "none".
+	*
+	* @param sput_proj_openadas_years New value of the
+	*        sput_proj_openadas_years option.
+	*/
+	void Options::set_sput_proj_openadas_years(
+		std::string sput_proj_openadas_years)
+	{
+		const auto items {split_list(sput_proj_openadas_years)};
+		check_entries("sput_proj_openadas_years", sput_proj_openadas_years,
+			items);
+		for (const auto& item : items)
+		{
+			if (item != "none")
+				list_int("sput_proj_openadas_years", item);
+		}
+		m_sput_proj_openadas_years = sput_proj_openadas_years;
+	}
 
 
 	/**
@@ -3007,6 +3239,133 @@ namespace Options
 	double Options::sput_max_wall_dist() const
 		{return m_sput_max_wall_dist;}
 	///@}
+
+	/**
+	* @name sput_proj_* accessors
+	* The sput_proj_* options as given (comma-separated lists, see their
+	* setters).
+	*/
+	///@{
+	const std::string& Options::sput_proj_atom_nums() const
+		{return m_sput_proj_atom_nums;}
+	const std::string& Options::sput_proj_concs() const
+		{return m_sput_proj_concs;}
+	const std::string& Options::sput_proj_tables() const
+		{return m_sput_proj_tables;}
+	const std::string& Options::sput_proj_charges() const
+		{return m_sput_proj_charges;}
+	const std::string& Options::sput_proj_openadas_years() const
+		{return m_sput_proj_openadas_years;}
+	///@}
+
+	/**
+	* The impurity ion species that sputter the wall besides the
+	* background ions, from the sput_proj_* options read together.
+	*
+	* The setters check each list on its own, since the options can be
+	* set in any order; this checks them against each other, and is
+	* called once all options are loaded (crosscheck_options) and again
+	* where the species are used. The run stops if:
+	*
+	* - sput_proj_concs or sput_proj_tables doesn't have one entry per
+	*   species in sput_proj_atom_nums, or either is set without it;
+	* - sput_proj_charges isn't a single "coronal" or one entry per
+	*   species, or a fixed charge is above the atomic number;
+	* - a coronal species has no OpenADAS year (sput_proj_openadas_years
+	*   needs one entry per species, "none" allowed only for fixed
+	*   charges), or openadas_root isn't set.
+	*
+	* @return One entry per species, in the order given; empty with no
+	*         species (sput_proj_atom_nums = "none").
+	*/
+	std::vector<SputProjectile> Options::sput_projectiles() const
+	{
+		const auto zs {split_list(m_sput_proj_atom_nums)};
+		const auto concs {split_list(m_sput_proj_concs)};
+		const auto tables {split_list(m_sput_proj_tables)};
+		const auto charges {split_list(m_sput_proj_charges)};
+		const auto years {split_list(m_sput_proj_openadas_years)};
+		const std::size_t n {zs.size()};
+		const std::string count {std::to_string(n)};
+
+		if (concs.size() != n || tables.size() != n)
+		{
+			Errors::fatal_error("sput_proj_atom_nums has " + count
+				+ " species, but sput_proj_concs has "
+				+ std::to_string(concs.size()) + " entries and "
+				"sput_proj_tables " + std::to_string(tables.size())
+				+ ". Give one of each per species.");
+		}
+		const bool all_coronal {charges.size() == 1
+			&& charges[0] == "coronal"};
+		if (n > 0 && !all_coronal && charges.size() != n)
+		{
+			Errors::fatal_error("sput_proj_charges has "
+				+ std::to_string(charges.size()) + " entries, but there "
+				"are " + count + " species in sput_proj_atom_nums. Give one "
+				"per species, or a single \"coronal\" for all.");
+		}
+
+		std::vector<SputProjectile> out(n);
+		bool any_coronal {};
+		for (std::size_t k {}; k < n; ++k)
+		{
+			SputProjectile& p {out[k]};
+			p.atom_num = list_int("sput_proj_atom_nums", zs[k]);
+			p.conc = list_double("sput_proj_concs", concs[k]);
+			p.table = tables[k];
+			const std::string& q {all_coronal ? charges[0] : charges[k]};
+			p.charge = q == "coronal" ? 0 : list_int("sput_proj_charges", q);
+			if (p.charge > p.atom_num)
+			{
+				Errors::fatal_error("sput_proj_charges: a charge of " + q
+					+ " for atomic number " + zs[k] + " is above its "
+					"atomic number.");
+			}
+			any_coronal = any_coronal || p.charge == 0;
+			p.openadas_year = -1;
+		}
+
+		// OpenADAS years: one per species, or "none" alone if no species
+		// is coronal
+		if (any_coronal && years.size() != n)
+		{
+			Errors::fatal_error("sput_proj_openadas_years has "
+				+ std::to_string(years.size()) + " entries, but there are "
+				+ count + " species in sput_proj_atom_nums, and coronal "
+				"charge states need each one's OpenADAS year. Give one per "
+				"species (\"none\" for those with a fixed charge).");
+		}
+		if (years.size() == n)
+		{
+			for (std::size_t k {}; k < n; ++k)
+			{
+				if (years[k] != "none")
+				{
+					out[k].openadas_year = list_int(
+						"sput_proj_openadas_years", years[k]);
+				}
+				if (out[k].charge == 0 && out[k].openadas_year < 0)
+				{
+					Errors::fatal_error("sput_proj_openadas_years: atomic "
+						"number " + zs[k] + " has coronal charge states, so "
+						"it needs an OpenADAS year, not \"none\".");
+				}
+			}
+		}
+		else if (!years.empty())
+		{
+			Errors::fatal_error("sput_proj_openadas_years has "
+				+ std::to_string(years.size()) + " entries, but there are "
+				+ count + " species in sput_proj_atom_nums.");
+		}
+		if (any_coronal && m_openadas_root == "undefined")
+		{
+			Errors::fatal_error("Coronal charge states of the sput_proj_* "
+				"species need OpenADAS data; set openadas_root.");
+		}
+		return out;
+	}
 
 	/**
 	* Returns the min_ne option.

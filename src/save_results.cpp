@@ -584,6 +584,18 @@ namespace SaveResults
 			"sput_max_wall_dist", dim_scalar, "distance from the wall outline "
 			"a wall face can be before falling back to its own normal",
 			"(cell widths)");
+		save_string(input_group, opts.sput_proj_atom_nums(),
+			"sput_proj_atom_nums", dim_str, "atomic numbers of the impurity "
+			"ions sputtering the wall besides the background ions");
+		save_string(input_group, opts.sput_proj_concs(), "sput_proj_concs",
+			dim_str, "their ion densities over ne");
+		save_string(input_group, opts.sput_proj_tables(), "sput_proj_tables",
+			dim_str, "their sputtering yield tables");
+		save_string(input_group, opts.sput_proj_charges(),
+			"sput_proj_charges", dim_str, "their charge states at the wall, "
+			"coronal or fixed");
+		save_string(input_group, opts.sput_proj_openadas_years(),
+			"sput_proj_openadas_years", dim_str, "their OpenADAS years");
 
 		// Geometry and boundaries
 		save_string(input_group, opts.tbound_type(), "tbound_type", 

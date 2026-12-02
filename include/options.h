@@ -6,6 +6,7 @@
 */
 #include <string>
 #include <tuple>
+#include <vector>
 
 #include "flan_types.h"
 #include "options_device.h"
@@ -13,6 +14,22 @@
 
 namespace Options
 {
+
+	/**
+	* One impurity ion species that sputters the wall besides the
+	* background ions, from the sput_proj_* options (see
+	* Options::sput_projectiles).
+	*/
+	struct SputProjectile
+	{
+		int atom_num {};		///< Atomic number
+		double conc {};			///< Ion density over ne
+		std::string table {};	///< Its yield table on the wall material
+		int charge {};			///< Fixed charge, or 0 for coronal
+								///< equilibrium with the background
+		int openadas_year {};	///< OpenADAS year, -1 for none (fixed
+								///< charge only)
+	};
 
 	/**
 	* @brief Class for storing all the options that control a simulation.
@@ -104,6 +121,14 @@ namespace Options
 		double m_sput_angle_val                     {60.0};
 		std::string m_sput_impact_opt               {"sheath"};
 		double m_sput_max_wall_dist                  {2.0};
+
+		// Impurity ions sputtering the wall besides the background ions:
+		// comma-separated lists, one entry per species
+		std::string m_sput_proj_atom_nums          {"none"};
+		std::string m_sput_proj_concs              {"none"};
+		std::string m_sput_proj_tables             {"none"};
+		std::string m_sput_proj_charges         {"coronal"};
+		std::string m_sput_proj_openadas_years     {"none"};
 		
 		// General background options
 		double m_min_ne                             {1e15};
@@ -316,6 +341,12 @@ namespace Options
 		void set_sput_reflect_max(int sput_reflect_max);
 		void set_sput_angle_val(double sput_angle_val);
 		void set_sput_max_wall_dist(double sput_max_wall_dist);
+		void set_sput_proj_atom_nums(std::string sput_proj_atom_nums);
+		void set_sput_proj_concs(std::string sput_proj_concs);
+		void set_sput_proj_tables(std::string sput_proj_tables);
+		void set_sput_proj_charges(std::string sput_proj_charges);
+		void set_sput_proj_openadas_years(
+			std::string sput_proj_openadas_years);
 		void set_min_ne(double min_ne);
 		void set_min_te(double min_te);
 		void set_min_ti(double min_ti);
@@ -462,6 +493,12 @@ namespace Options
 		int sput_reflect_max() const;
 		double sput_angle_val() const;
 		double sput_max_wall_dist() const;
+		const std::string& sput_proj_atom_nums() const;
+		const std::string& sput_proj_concs() const;
+		const std::string& sput_proj_tables() const;
+		const std::string& sput_proj_charges() const;
+		const std::string& sput_proj_openadas_years() const;
+		std::vector<SputProjectile> sput_projectiles() const;
 		double min_ne() const;
 		double min_te() const;
 		double min_ti() const;

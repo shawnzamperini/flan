@@ -525,6 +525,41 @@ namespace Options
 				assign_option<double>(set_func, var, key);
 			}
 
+			else if (key == "sput_proj_atom_nums")
+			{
+				auto set_func = std::bind(&Options::set_sput_proj_atom_nums, &opts,
+					std::placeholders::_1);
+				assign_option<std::string>(set_func, var, key);
+			}
+
+			else if (key == "sput_proj_concs")
+			{
+				auto set_func = std::bind(&Options::set_sput_proj_concs, &opts,
+					std::placeholders::_1);
+				assign_option<std::string>(set_func, var, key);
+			}
+
+			else if (key == "sput_proj_tables")
+			{
+				auto set_func = std::bind(&Options::set_sput_proj_tables, &opts,
+					std::placeholders::_1);
+				assign_option<std::string>(set_func, var, key);
+			}
+
+			else if (key == "sput_proj_charges")
+			{
+				auto set_func = std::bind(&Options::set_sput_proj_charges, &opts,
+					std::placeholders::_1);
+				assign_option<std::string>(set_func, var, key);
+			}
+
+			else if (key == "sput_proj_openadas_years")
+			{
+				auto set_func = std::bind(&Options::set_sput_proj_openadas_years, &opts,
+					std::placeholders::_1);
+				assign_option<std::string>(set_func, var, key);
+			}
+
 			else if (key == "min_ne")
 			{
 				auto set_func = std::bind(&Options::set_min_ne, &opts,
@@ -1183,6 +1218,8 @@ namespace Options
 	*  - An "lcfs" z boundary is used on both the minimum and maximum side.
 	*    If only one side is, both are set to "lcfs".
 	*  - GPU acceleration is off in a CPU-only build.
+	*  - The sput_proj_* lists agree with each other
+	*    (Options::sput_projectiles). If not, the run stops.
 	*
 	* A warning is printed whenever an option is changed. Placeholders are
 	* left for checks of particle splitting and the variable time step.
@@ -1243,6 +1280,11 @@ namespace Options
 			opts.set_min_zbound_type("lcfs");
 			opts.set_max_zbound_type("lcfs");
 		}
+
+		// The sput_proj_* lists are each checked when set; check them
+		// against each other now that they're all in (stops the run on a
+		// mismatch)
+		static_cast<void>(opts.sput_projectiles());
 
 #ifndef USE_CUDA
 		// Turn off GPU option if it was turned on for a CPU-only build.

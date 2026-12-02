@@ -35,6 +35,7 @@
 #include "flan_types.h"
 #include "hdf5.h"
 #include "hdf5_utils.h"
+#include "load_options.h"
 #include "options.h"
 #include "pcg32.h"
 #include "read_bkg.h"
@@ -2639,6 +2640,157 @@ TEST(SputteringOptions, ImpactOpt)
 	EXPECT_EQ(opts.sput_impact_opt_int(), 1);
 	EXPECT_EXIT(opts.set_sput_impact_opt("bogus"),
 		testing::ExitedWithCode(EXIT_FAILURE), "sput_impact_opt");
+}
+
+// sput_proj_*: impurity ions sputtering the wall besides the background
+// ions. By default there are none.
+TEST(SputteringOptions, ProjectilesDefault)
+{
+	const Options::Options opts {};
+	EXPECT_EQ(opts.sput_proj_atom_nums(), "none");
+	EXPECT_EQ(opts.sput_proj_charges(), "coronal");
+	EXPECT_TRUE(opts.sput_projectiles().empty());
+}
+
+// The lists are read together: one coronal species with its OpenADAS
+// year and one with a fixed charge and none, in the order given, with
+// spaces around entries ignored
+TEST(SputteringOptions, ProjectilesParsed)
+{
+	Options::Options opts {};
+	opts.set_openadas_root("/adas");
+	opts.set_sput_proj_atom_nums("6, 8");
+	opts.set_sput_proj_concs(" 0.02,0.01 ");
+	opts.set_sput_proj_tables("C_on_W.h5, O_on_W.h5");
+	opts.set_sput_proj_charges("coronal, 6");
+	opts.set_sput_proj_openadas_years("89, none");
+	const auto p {opts.sput_projectiles()};
+	ASSERT_EQ(p.size(), 2u);
+	EXPECT_EQ(p[0].atom_num, 6);
+	EXPECT_DOUBLE_EQ(p[0].conc, 0.02);
+	EXPECT_EQ(p[0].table, "C_on_W.h5");
+	EXPECT_EQ(p[0].charge, 0);
+	EXPECT_EQ(p[0].openadas_year, 89);
+	EXPECT_EQ(p[1].atom_num, 8);
+	EXPECT_DOUBLE_EQ(p[1].conc, 0.01);
+	EXPECT_EQ(p[1].table, "O_on_W.h5");
+	EXPECT_EQ(p[1].charge, 6);
+	EXPECT_EQ(p[1].openadas_year, -1);
+}
+
+// A single "coronal" applies to every species; all fixed charges need no
+// OpenADAS years or root at all
+TEST(SputteringOptions, ProjectilesShorthands)
+{
+	Options::Options opts {};
+	opts.set_openadas_root("/adas");
+	opts.set_sput_proj_atom_nums("6, 8");
+	opts.set_sput_proj_concs("0.02, 0.01");
+	opts.set_sput_proj_tables("a.h5, b.h5");
+	opts.set_sput_proj_openadas_years("89, 89");
+	auto p {opts.sput_projectiles()};
+	ASSERT_EQ(p.size(), 2u);
+	EXPECT_EQ(p[0].charge, 0);
+	EXPECT_EQ(p[1].charge, 0);
+	EXPECT_EQ(p[1].openadas_year, 89);
+
+	Options::Options fixed {};
+	fixed.set_sput_proj_atom_nums("6, 8");
+	fixed.set_sput_proj_concs("0.02, 0.01");
+	fixed.set_sput_proj_tables("a.h5, b.h5");
+	fixed.set_sput_proj_charges("4, 8");
+	p = fixed.sput_projectiles();
+	ASSERT_EQ(p.size(), 2u);
+	EXPECT_EQ(p[0].charge, 4);
+	EXPECT_EQ(p[1].charge, 8);
+	EXPECT_EQ(p[0].openadas_year, -1);
+}
+
+// Each list on its own: entries that aren't what they should be stop the
+// run when set
+TEST(SputteringOptions, ProjectilesBadEntries)
+{
+	Options::Options opts {};
+	const auto fails {testing::ExitedWithCode(EXIT_FAILURE)};
+	EXPECT_EXIT(opts.set_sput_proj_atom_nums("6x"), fails, "integer");
+	EXPECT_EXIT(opts.set_sput_proj_atom_nums("1"), fails, "below 2");
+	EXPECT_EXIT(opts.set_sput_proj_atom_nums("6, 6"), fails, "more than");
+	EXPECT_EXIT(opts.set_sput_proj_atom_nums("6,"), fails, "empty entry");
+	EXPECT_EXIT(opts.set_sput_proj_atom_nums(""), fails, "is empty");
+	EXPECT_EXIT(opts.set_sput_proj_concs("0"), fails, "above 0");
+	EXPECT_EXIT(opts.set_sput_proj_concs("2"), fails, "at most 1");
+	EXPECT_EXIT(opts.set_sput_proj_concs("two"), fails, "number");
+	EXPECT_EXIT(opts.set_sput_proj_charges("0"), fails, "at least 1");
+	EXPECT_EXIT(opts.set_sput_proj_charges("coronl"), fails, "integer");
+	EXPECT_EXIT(opts.set_sput_proj_openadas_years("89, x"), fails,
+		"integer");
+}
+
+// The lists against each other
+TEST(SputteringOptions, ProjectilesMismatch)
+{
+	const auto fails {testing::ExitedWithCode(EXIT_FAILURE)};
+	auto base = []()
+	{
+		Options::Options o {};
+		o.set_openadas_root("/adas");
+		o.set_sput_proj_atom_nums("6, 8");
+		o.set_sput_proj_concs("0.02, 0.01");
+		o.set_sput_proj_tables("a.h5, b.h5");
+		o.set_sput_proj_openadas_years("89, 89");
+		return o;
+	};
+
+	Options::Options o {base()};
+	o.set_sput_proj_concs("0.02");
+	EXPECT_EXIT(o.sput_projectiles(), fails, "sput_proj_concs has 1");
+
+	o = base();
+	o.set_sput_proj_tables("a.h5");
+	EXPECT_EXIT(o.sput_projectiles(), fails, "sput_proj_tables 1");
+
+	o = base();
+	o.set_sput_proj_charges("4");
+	EXPECT_EXIT(o.sput_projectiles(), fails, "sput_proj_charges has 1");
+
+	o = base();
+	o.set_sput_proj_charges("7, coronal");
+	EXPECT_EXIT(o.sput_projectiles(), fails, "above its atomic number");
+
+	o = base();
+	o.set_sput_proj_openadas_years("89");
+	EXPECT_EXIT(o.sput_projectiles(), fails, "need each one's OpenADAS");
+
+	o = base();
+	o.set_sput_proj_openadas_years("89, none");
+	EXPECT_EXIT(o.sput_projectiles(), fails, "not \"none\"");
+
+	o = base();
+	o.set_openadas_root("undefined");
+	EXPECT_EXIT(o.sput_projectiles(), fails, "openadas_root");
+
+	// Lists without the species they belong to
+	Options::Options lone {};
+	lone.set_sput_proj_concs("0.02");
+	EXPECT_EXIT(lone.sput_projectiles(), fails, "has 0 species");
+}
+
+// load_options checks the lists against each other once they're all in
+// (crosscheck_options), in whatever order they were given
+TEST(SputteringOptions, ProjectilesLoadOptions)
+{
+	Inputs inpts {};
+	inpts["sput_proj_charges"] = "6";
+	inpts["sput_proj_atom_nums"] = "8";
+	inpts["sput_proj_concs"] = "0.01";
+	inpts["sput_proj_tables"] = "O_on_W.h5";
+	const Options::Options opts {Options::load_options(inpts)};
+	ASSERT_EQ(opts.sput_projectiles().size(), 1u);
+	EXPECT_EQ(opts.sput_projectiles()[0].charge, 6);
+
+	inpts["sput_proj_charges"] = "coronal";
+	EXPECT_EXIT(Options::load_options(inpts),
+		testing::ExitedWithCode(EXIT_FAILURE), "OpenADAS year");
 }
 
 // Through the boundary check: a W ion past the slab wall is redeposited
