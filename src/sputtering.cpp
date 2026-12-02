@@ -1323,6 +1323,37 @@ namespace Sputtering
 	}
 
 	/**
+	* The impurity ions sputtering the wall besides the background ions,
+	* from the sput_proj_* options: each species' yield table, checked by
+	* make_projectile, and for coronal charge states its OpenADAS
+	* ionization and recombination rates (openadas_root and its year).
+	*
+	* @param opts Simulation options: the sput_proj_* options,
+	*        openadas_root and imp_atom_num.
+	* @return The projectiles, in the order given; empty without any.
+	*/
+	std::vector<Projectile> load_projectiles(const Options::Options& opts)
+	{
+		std::vector<Projectile> out {};
+		for (const Options::SputProjectile& spec : opts.sput_projectiles())
+		{
+			Projectile p {make_projectile(spec, YieldTable {spec.table},
+				opts)};
+			if (spec.charge == 0)
+			{
+				p.scd = std::make_shared<const OpenADAS::OpenADAS>(
+					opts.openadas_root(), spec.openadas_year, spec.atom_num,
+					"scd");
+				p.acd = std::make_shared<const OpenADAS::OpenADAS>(
+					opts.openadas_root(), spec.openadas_year, spec.atom_num,
+					"acd");
+			}
+			out.push_back(std::move(p));
+		}
+		return out;
+	}
+
+	/**
 	* Calculates the sputtered source on every surface element in every
 	* background time frame.
 	*
@@ -1366,10 +1397,18 @@ namespace Sputtering
 	* @param table The sputtering yield table.
 	* @param opts Simulation options: imp_atom_num, sput_flux_opt,
 	*        sput_bohm_floor, sput_angle_val, min_te and min_ti.
+	* @param impact_model Sheath model the background ions' impacts are
+	*        sampled with (sput_impact_opt = "sheath"), or off for the
+	*        formula. Impurity ions use the formula either way.
+	* @param impurities Impurity ions sputtering the wall besides the
+	*        background ions (load_projectiles). Each one's flux is its
+	*        density over ne times the background ions' flux: it's taken
+	*        to flow into the wall with them.
 	*/
 	Source::Source(const Surface& surface,
 		const Background::Background& bkg, const YieldTable& table,
-		const Options::Options& opts, const Sheath::Model impact_model)
+		const Options::Options& opts, const Sheath::Model impact_model,
+		const std::vector<Projectile>& impurities)
 		: m_surface {surface},
 		m_nframes {static_cast<int>(bkg.get_times().size())},
 		m_phi_sign {bkg.get_phi_sign()}
@@ -1384,6 +1423,24 @@ namespace Sputtering
 		bkg_ions.charge = 1;
 		bkg_ions.openadas_year = -1;
 		m_projectiles.push_back(make_projectile(bkg_ions, table, opts));
+
+		// Then the impurity ions (sput_proj_*, from load_projectiles)
+		for (const Projectile& p : impurities)
+		{
+			if (p.spec.atom_num < 2)
+			{
+				Errors::fatal_error("An impurity projectile has atomic "
+					"number " + std::to_string(p.spec.atom_num) + "; the "
+					"background ions are already the first projectile.");
+			}
+			m_projectiles.push_back(p);
+		}
+		if (impurities.size() > 0 && impact_model != Sheath::Model::off)
+		{
+			m_warnings.push_back("The background ions' impacts come from "
+				"the sheath model, but the impurity ions' from the formula "
+				"at sput_angle_val.");
+		}
 		const double angle {opts.sput_angle_val()};
 		if (!(angle >= 0.0 && angle <= 90.0))
 		{
@@ -1434,6 +1491,13 @@ namespace Sputtering
 		m_point.assign(n_all, -1);
 		m_proj_yield.assign(m_projectiles.size(),
 			std::vector<double>(n_all, 0.0));
+		m_proj_charge.assign(m_projectiles.size(),
+			std::vector<double>(n_all, 0.0));
+		m_chan_offset.assign(1, 0);
+
+		// Element-frames with more than 1% of some projectile's ions past
+		// its table, counted once however many projectiles are
+		std::vector<char> above_table(n_all, 0);
 
 		// The yield per background ion: each projectile's yield weighted
 		// by its density over ne (1 for the background ions)
@@ -1543,12 +1607,28 @@ namespace Sputtering
 			m_e_sheath[idx] = e_sheath;
 			m_ti[idx] = ti_c;
 			m_te[idx] = te_c;
+			// Each (projectile, charge) with something to sputter is a
+			// channel, for picking which one sputtered an atom at birth.
+			// The impurities' charge states are from their fixed charge or
+			// coronal equilibrium at the cell's ne and Te.
 			for (std::size_t p {}; p < m_projectiles.size(); ++p)
 			{
-				if (p == 0 && m_point[idx] >= 0) continue;
 				const Projectile& proj {m_projectiles[p]};
 				const std::vector<double> f {charge_fractions(proj.spec,
-					nullptr, nullptr, n_i, te_c)};
+					proj.scd.get(), proj.acd.get(), n_i, te_c)};
+				double mean_q {};
+				for (int q {1}; q < static_cast<int>(f.size()); ++q)
+					mean_q += q * f[q];
+				m_proj_charge[p][idx] = mean_q;
+
+				// The background ions' channel is filled in below
+				if (p == 0 && m_point[idx] >= 0)
+				{
+					m_chan_proj.push_back(0);
+					m_chan_charge.push_back(1);
+					m_chan_weight.push_back(0.0);
+					continue;
+				}
 				double y {};
 				double above {};
 				for (int q {1}; q < static_cast<int>(f.size()); ++q)
@@ -1559,10 +1639,24 @@ namespace Sputtering
 						angle)};
 					y += f[q] * yq.yield;
 					above += f[q] * yq.frac_above;
+					const double w {proj.spec.conc * f[q] * yq.yield};
+					if (p == 0 || w > 0.0)
+					{
+						m_chan_proj.push_back(static_cast<int>(p));
+						m_chan_charge.push_back(q);
+						m_chan_weight.push_back(w);
+					}
 				}
 				m_proj_yield[p][idx] = y;
-				if (above > 0.01) ++m_num_above_table;
+				if (above > 0.01) above_table[idx] = 1;
 			}
+			if (m_chan_weight.size() > static_cast<std::size_t>(
+				std::numeric_limits<int>::max()))
+			{
+				Errors::fatal_error("The sputtered source has more "
+					"(projectile, charge) channels than an int can count.");
+			}
+			m_chan_offset.push_back(static_cast<int>(m_chan_weight.size()));
 			if (m_point[idx] < 0)
 			{
 				// The background ions' mean impact energy and angle
@@ -1581,6 +1675,7 @@ namespace Sputtering
 				? opts.sheath_drop() * te_c : e_sheath - 0.5 * te_c;
 			m_total_rate[t] += m_rate[idx];
 		}
+		for (const char a : above_table) m_num_above_table += a;
 
 		// Each frame stands for the times nearer to it than to the other
 		// frames (the frame a particle uses is the nearest one), from half
@@ -1691,8 +1786,9 @@ namespace Sputtering
 						ion_a[abin] += w;
 						sput_a[abin] += w * ys;
 					}
-					if (above > 0.01) ++num_above;
+					if (above > 0.01 && !above_table[idx]) ++num_above;
 					m_proj_yield[0][idx] = y;
+					m_chan_weight[m_chan_offset[idx]] = y;
 					m_yield[idx] = weighted_yield(idx);
 					m_energy[idx] = energy;
 					m_impact_angle[idx] = ang;
@@ -1812,6 +1908,29 @@ namespace Sputtering
 		{return m_projectiles;}
 	const std::vector<double>& Source::projectile_yield(const std::size_t p)
 		const {return m_proj_yield.at(p);}
+
+	/**
+	* @name Projectile charges and channels
+	* A projectile's mean charge at the wall per idx, and the channels:
+	* the (projectile, charge) pairs sputtering at each idx, those of idx
+	* from channel_offset()[idx] to channel_offset()[idx + 1], with the
+	* atoms each sputters per background ion (density over ne x the
+	* charge's share x its yield). The background ions' channel comes
+	* first at every idx; an impurity's only where it sputters anything.
+	* The weights at an idx add up to yield() there.
+	*/
+	///@{
+	const std::vector<double>& Source::projectile_charge(const std::size_t p)
+		const {return m_proj_charge.at(p);}
+	const std::vector<int>& Source::channel_offset() const
+		{return m_chan_offset;}
+	const std::vector<int>& Source::channel_projectile() const
+		{return m_chan_proj;}
+	const std::vector<int>& Source::channel_charge() const
+		{return m_chan_charge;}
+	const std::vector<double>& Source::channel_weight() const
+		{return m_chan_weight;}
+	///@}
 
 	/**
 	* Computational x and y edges of each element's plasma cell,

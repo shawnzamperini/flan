@@ -277,10 +277,16 @@ namespace Sputtering
 		YieldTable table {};	///< Its yield table on the wall
 		double lambda {};		///< Largest energy fraction it can give a
 								///< wall atom, 4 m1 m2 / (m1 + m2)^2
+		/// Its ionization and recombination rates, for coronal charge
+		/// states; nullptr with a fixed charge
+		std::shared_ptr<const OpenADAS::OpenADAS> scd {};
+		std::shared_ptr<const OpenADAS::OpenADAS> acd {};
 	};
 
 	Projectile make_projectile(const Options::SputProjectile& spec,
 		const YieldTable& table, const Options::Options& opts);
+
+	std::vector<Projectile> load_projectiles(const Options::Options& opts);
 
 	/**
 	* The rate atoms are sputtered off each surface element by the
@@ -311,6 +317,21 @@ namespace Sputtering
 		/// Each projectile's effective yield per idx, averaged over its
 		/// charge states (m_yield is these weighted by the densities)
 		std::vector<std::vector<double>> m_proj_yield {};
+		/// Each projectile's mean charge at the wall per idx
+		std::vector<std::vector<double>> m_proj_charge {};
+
+		// Channels: the (projectile, charge) pairs sputtering at each idx,
+		// those of idx at m_chan_offset[idx] to m_chan_offset[idx + 1].
+		// The background ions' channel is always first (with the sheath
+		// model its weight is set once the impact table is sampled); the
+		// impurities' are there only if they sputter anything.
+		std::vector<int> m_chan_offset {};	///< n_idx + 1 values
+		std::vector<int> m_chan_proj {};	///< Projectile index
+		std::vector<int> m_chan_charge {};	///< Charge state
+		std::vector<double> m_chan_weight {};	///< Atoms sputtered per
+												///< background ion: density
+												///< over ne x share of the
+												///< charge x its yield
 
 		// For starting particles (see sample_birth)
 		double m_angle {};					///< Ion angle of incidence (deg)
@@ -356,7 +377,8 @@ namespace Sputtering
 
 		Source(const Surface& surface, const Background::Background& bkg,
 			const YieldTable& table, const Options::Options& opts,
-			Sheath::Model impact_model = Sheath::Model {0});
+			Sheath::Model impact_model = Sheath::Model {0},
+			const std::vector<Projectile>& impurities = {});
 
 		const Surface& surface() const;
 		std::size_t size() const;
@@ -377,6 +399,11 @@ namespace Sputtering
 		const YieldTable& table() const;
 		const std::vector<Projectile>& projectiles() const;
 		const std::vector<double>& projectile_yield(std::size_t p) const;
+		const std::vector<double>& projectile_charge(std::size_t p) const;
+		const std::vector<int>& channel_offset() const;
+		const std::vector<int>& channel_projectile() const;
+		const std::vector<int>& channel_charge() const;
+		const std::vector<double>& channel_weight() const;
 		const std::vector<std::array<double, 4>>& cell_bounds() const;
 		const std::vector<double>& phi_wall() const;
 		double phi_sign() const;

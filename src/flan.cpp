@@ -13,6 +13,7 @@
 #include <omp.h>
 #include <optional>
 #include <string>
+#include <vector>
 
 #include "background.h"
 #include "boundary.h"
@@ -176,7 +177,10 @@ R"(
 					"their impact energies and angles...\n";
 			}
 		}
-		source.emplace(surface, bkg, table, opts, impact_model);
+		// Impurity ions sputtering the wall besides the background ions
+		const std::vector<Sputtering::Projectile> impurities {
+			Sputtering::load_projectiles(opts)};
+		source.emplace(surface, bkg, table, opts, impact_model, impurities);
 		if (rank == 0)
 		{
 			surface.print_summary(std::cout);
@@ -197,6 +201,13 @@ R"(
 				"imp_source_opt = \"sputter\".\nThe sputtered source ("
 				<< source->source_rate() << " atoms/s) is used instead.\n";
 		}
+	}
+
+	if (!source && !opts.sput_projectiles().empty())
+	{
+		Errors::fatal_error("sput_proj_atom_nums lists impurity ions that "
+			"sputter the wall, but there's no sputtered source "
+			"(imp_source_opt = \"sputter\").");
 	}
 
 	// The sheath field in front of the walls, from the same wall surface
