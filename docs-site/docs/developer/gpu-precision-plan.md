@@ -4,7 +4,8 @@ This page is the development plan for doing most of the GPU's arithmetic
 in single precision (`float`) instead of double. The work goes on the
 branch `gpu-precision`, from `main`.
 
-Status: written 2026-12-02, not started. Decisions 1 to 3 made.
+Status: written 2026-12-02. Decisions 1 to 3 made. P0 done on a consumer
+GPU and an A100 (go on both); P1 is next.
 
 Earlier plans (the GPU port, the live-slot list, collision-kernel
 divergence, the sheath, reflection, anomalous diffusion, the HERMES and
@@ -140,6 +141,98 @@ RTX A500 laptop) and an A100. Main-loop baseline on an A100 node
 These predate the live-slot list and the collision-kernel changes, so P0
 measures `main` again. The work goes on for the kernels limited by FP64
 arithmetic or by memory traffic on either GPU.
+
+### P0 results, consumer GPU (2026-12-02)
+
+RTX A500 Laptop GPU (GA107, sm_86, 4 GB), under WSL2, `main` at
+4a3ddb4. Three cases cut to 100 steps (`imp_max_time`) so they run in
+seconds: `reg_friction z10_gpu` (W10+, 2e4 particles, collision
+sub-cycling), a Gkeyll turbulence background (50 frames, 2e4 particles,
+collisions and ionization), and `reg_prompt_redep brooks_a5_gpu` (the
+sheath field with near-wall sub-steps, no collisions). Nsight Compute on
+150 to 200 launches from the middle of each run; percentages are of the
+peak, weighted by kernel time.
+
+| Case | Kernel | Share of GPU time | FP64 pipe | DRAM | Registers | Occupancy |
+|---|---|---|---|---|---|---|
+| `z10_gpu` | `nanbu_coll_kernel` | 98.5% | 87% | 0.1% | 110 | 30% |
+| Gkeyll | `nanbu_coll_kernel` | 86% | 87% | 0.2% | 110 | 30% |
+| Gkeyll | `update_velocity_kernel` (Boris) | 7% | 22% | 19% | 176 | 16% |
+| Gkeyll | `collision_prep_kernel` | 5% | 28% | 19% | 158 | 23% |
+| `brooks_a5_gpu` | `substep_kernel` | 96% | 85% | 1.3% | 255 | 11% |
+
+The kernel that takes the time in each case is limited by the FP64 pipe,
+with DRAM almost idle: on a consumer GPU, float arithmetic is what would
+speed these runs up. The special-function (XU) pipe is under 1% in every
+kernel, so the transcendentals are done in FP64 software sequences, which
+is part of the FP64 load. The kernels after those (Boris and collision
+prep on the Gkeyll background, about 12% together) sit at about half the
+memory system's peak, so float storage of the background helps them.
+**Go** for the consumer GPU.
+
+Whole runs before cutting them short, for scale: `z10_gpu` takes 48 s on
+the laptop against 2.8 s on four A100s; the Gkeyll case with 1e5
+particles takes 13.4 minutes against 3.7 s.
+
+Notes on profiling under WSL2:
+
+- Nsight Compute needs GPU performance counters allowed on the Windows
+  side (NVIDIA Control Panel, Developer, Manage GPU Performance Counters)
+  and a `wsl --shutdown`.
+- Nsight Systems records the CUDA API calls there but no kernel activity,
+  so it gives no kernel times.
+- Flan's timer sections are launch times on the GPU path: the kernels'
+  time shows up at the first sync ("Filling slots"). Making launches
+  synchronous with `CUDA_LAUNCH_BLOCKING=1` instead hung the run, after
+  which WSL lost the GPU until `wsl --shutdown`.
+
+### P0 results, A100 (2026-12-02)
+
+One A100-SXM4-40GB on a Perlmutter GPU node (`srun --gpus=1`), the same
+three cases and the same Nsight Compute windows, at 2e5 particles (2e4
+leaves most of an A100 idle: ten times the particles take only about two
+to three times as long). Percentages as above; "Memory" is the busiest
+level of the memory system (L1, L2 or DRAM).
+
+| Case | Kernel | Share of GPU time | FP64 pipe | Memory | DRAM | L1 hits | Registers | Occupancy |
+|---|---|---|---|---|---|---|---|---|
+| `z10_gpu` | `nanbu_coll_kernel` | 93% | 68% | 62% | 0.4% | 92% | 104 | 23% |
+| Gkeyll | `nanbu_coll_kernel` | 64% | 66% | 50% | 1.6% | 87% | 104 | 23% |
+| Gkeyll | `update_velocity_kernel` (Boris) | 14% | 6% | 72% | 25% | 18% | 180 | 12% |
+| Gkeyll | `collision_prep_kernel` | 13% | 7% | 45% | 16% | 6% | 163 | 18% |
+| Gkeyll | `ioniz_recomb_kernel` | 5% | 7% | 37% | 13% | 20% | 134 | 19% |
+| `brooks_a5_gpu` | `substep_kernel` | 93% | 23% | 15% | 0.2% | 82% | 255 | 8% |
+
+Main-loop times ("Following impurities", 100 steps; the sheath case runs
+until its particles are gone, 3901 steps):
+
+| Case | 2e4 particles | 2e5 particles |
+|---|---|---|
+| `z10_gpu` | 0.41 s | 0.90 s |
+| Gkeyll | 0.62 s | 0.86 s |
+| `brooks_a5_gpu` | 3.6 s | 7.7 s |
+
+Each kernel is limited by something different on the A100:
+
+- **`nanbu_coll_kernel`** is still mostly FP64-bound (two thirds of the
+  pipe's peak), with its loads served from L1. Float arithmetic gains up
+  to 2 here, more where FP64 software sequences for log, exp, acos and
+  sqrt become hardware FP32 instructions.
+- **The Gkeyll background kernels** (Boris, collision prep, ionization,
+  about a third of the time together) are limited by memory: scattered
+  loads of the background at each particle's cell, which mostly miss L1.
+  On the laptop they were a smaller share only because the collision
+  kernel was so much slower there. Float storage of the background halves
+  those bytes.
+- **`substep_kernel`** is limited by latency: neither the FP64 pipe nor
+  memory is busy, and at 255 registers only 8% of the warps an SM can
+  hold are resident to hide the waits. Float would help through fewer
+  registers and shorter special-function sequences, by an amount P0
+  can't predict.
+
+**Go** for the A100 too, with a smaller expected gain than on the laptop.
+P4 (collisions) and P5 (background) are where the A100 gains; P7 checks
+`substep_kernel`'s register count.
 
 **P1. Precision audit.** Every device variable listed as double or
 GpuReal, with the reason, in a table on this page.
