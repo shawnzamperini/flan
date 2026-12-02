@@ -19,6 +19,7 @@
 #include "read_bkg.h"
 #include "read_s3xe.h"
 #include "s3x_test_files.h"
+#include "sheath.h"
 #include "save_results.h"
 #include "sputtering.h"
 
@@ -259,4 +260,84 @@ TEST_F(SaveResultsTest, Sputtering)
 	SaveResults::save_results(bkg, stats, opts);
 	const netCDF::NcFile again {nc_path(), netCDF::NcFile::read};
 	EXPECT_TRUE(again.getGroup("sputtering").isNull());
+}
+
+// With an impurity sputtering the wall too (O4+ at 2% of ne), each
+// projectile's values are saved along a projectile dimension, the
+// background ions first, and their rates add up to the source's
+TEST_F(SaveResultsTest, SputteringProjectiles)
+{
+	const S3XTest::TestMesh mesh {};
+	S3XTest::write_case(m_dir.string(), mesh,
+		[&](const std::string& path)
+		{return S3X::read_mesh(path, mesh.nphi).zones;});
+	Options::Options opts {};
+	opts.set_bkg_source("soledge3x");
+	opts.set_s3x_dir(m_dir.string());
+	opts.set_s3x_frame_start(0);
+	opts.set_s3x_frame_end(1);
+	opts.set_case_name(case_name());
+	opts.set_imp_source_opt("sputter");
+	opts.set_sput_table_file(std::string {FLAN_SOURCE_DIR}
+		+ "/data/sputtering/D_on_W.h5");
+	const auto bkg {Background::read_bkg(opts)};
+
+	const Sputtering::Surface surface(bkg);
+	const Sputtering::YieldTable table(opts.sput_table_file());
+	Options::SputProjectile spec {};
+	spec.atom_num = 8;
+	spec.conc = 0.02;
+	spec.charge = 4;
+	const Sputtering::YieldTable o_table(std::string {FLAN_SOURCE_DIR}
+		+ "/data/sputtering/O_on_W.h5");
+	const Sputtering::Source source(surface, bkg, table, opts,
+		Sheath::Model::off, {Sputtering::make_projectile(spec, o_table,
+		opts)});
+	Impurity::Statistics stats {bkg};
+	stats.calc_density(bkg, opts);
+	SaveResults::save_results(bkg, stats, opts, &source);
+
+	const netCDF::NcFile file {nc_path(), netCDF::NcFile::read};
+	const netCDF::NcGroup group {file.getGroup("sputtering")};
+	ASSERT_FALSE(group.isNull());
+	ASSERT_EQ(group.getDim("projectile").getSize(), 2u);
+	EXPECT_EQ(group.getDim("charge_state").getSize(), 9u);
+	EXPECT_EQ(read_var<int>(group, "proj_atom_num"),
+		(std::vector<int> {1, 8}));
+	EXPECT_EQ(read_var<int>(group, "proj_charge_opt"),
+		(std::vector<int> {1, 4}));
+	EXPECT_EQ(read_var<double>(group, "proj_conc"),
+		(std::vector<double> {1.0, 0.02}));
+	EXPECT_NEAR(read_var<double>(group, "proj_mass_amu")[1], 15.9994,
+		1e-9);
+
+	const auto src {read_var<double>(group, "proj_source_rate")};
+	ASSERT_EQ(src.size(), 2u);
+	EXPECT_GT(src[1], 0.0);
+	EXPECT_NEAR(src[0] + src[1], source.source_rate(),
+		1e-12 * source.source_rate());
+	EXPECT_EQ(read_var<double>(group, "proj_sputtering_charge")[1], 4.0);
+
+	const auto fr {read_var<double>(group, "proj_charge_fractions")};
+	ASSERT_EQ(fr.size(), 18u);
+	EXPECT_DOUBLE_EQ(fr[1], 1.0);		// D+
+	EXPECT_DOUBLE_EQ(fr[2], 0.0);		// Unused for D
+	EXPECT_DOUBLE_EQ(fr[9 + 4], 1.0);	// O4+
+
+	// Projectile, then frame, then element
+	const std::size_t n_all {source.rate().size()};
+	const auto rates {read_var<double>(group, "proj_rate")};
+	const auto ylds {read_var<double>(group, "proj_yield")};
+	ASSERT_EQ(rates.size(), 2 * n_all);
+	ASSERT_EQ(ylds.size(), 2 * n_all);
+	for (std::size_t idx {}; idx < n_all; ++idx)
+	{
+		EXPECT_NEAR(rates[idx] + rates[n_all + idx], source.rate()[idx],
+			1e-12 * source.rate()[idx]);
+		EXPECT_EQ(ylds[n_all + idx], source.projectile_yield(1)[idx]);
+	}
+	EXPECT_EQ(read_var<double>(group, "proj_charge")[n_all], 4.0);
+
+	// No histograms with the formula
+	EXPECT_TRUE(group.getVar("proj_ion_energy_hist").isNull());
 }

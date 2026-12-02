@@ -1501,6 +1501,19 @@ namespace Sputtering
 		// its table, counted once however many projectiles are
 		std::vector<char> above_table(n_all, 0);
 
+		// For the charge fractions over the whole wall: per projectile,
+		// frame and charge, the fractions weighted by the ions onto the
+		// wall (flux x area, the same for every projectile up to its
+		// density), and per frame the ions. The frames' windows are only
+		// known after the loop below.
+		std::vector<std::vector<double>> frac_frame(m_projectiles.size());
+		for (std::size_t p {}; p < m_projectiles.size(); ++p)
+		{
+			frac_frame[p].assign(static_cast<std::size_t>(m_nframes)
+				* (m_projectiles[p].spec.atom_num + 1), 0.0);
+		}
+		std::vector<double> ions_frame(m_nframes, 0.0);
+
 		auto add_channel = [&](const int p, const int q, const int point,
 			const double frac, const double weight)
 		{
@@ -1632,8 +1645,13 @@ namespace Sputtering
 				const std::vector<double> f {charge_fractions(proj.spec,
 					proj.scd.get(), proj.acd.get(), n_i, te_c)};
 				double mean_q {};
+				const std::size_t nq {static_cast<std::size_t>(
+					proj.spec.atom_num + 1)};
 				for (int q {1}; q < static_cast<int>(f.size()); ++q)
+				{
 					mean_q += q * f[q];
+					frac_frame[p][t * nq + q] += f[q] * flux * el.area;
+				}
 				m_proj_charge[p][idx] = mean_q;
 
 				// With the sheath model, the background ions' channel and
@@ -1698,6 +1716,7 @@ namespace Sputtering
 			m_phi_wall[idx] = opts.sheath_drop() > 0.0
 				? opts.sheath_drop() * te_c : e_sheath - 0.5 * te_c;
 			m_total_rate[t] += m_rate[idx];
+			ions_frame[t] += flux * el.area;
 		}
 		for (const char a : above_table) m_num_above_table += a;
 
@@ -1768,17 +1787,40 @@ namespace Sputtering
 			double total_window {};
 			for (int t {}; t < m_nframes; ++t) total_window += window(t);
 
+			const std::size_t n_proj {m_projectiles.size()};
+			for (auto* v : {&m_proj_ion_energy, &m_proj_sput_ion_energy})
+				v->assign(n_proj, std::vector<double>(n_ebin, 0.0));
+			for (auto* v : {&m_proj_ion_angle, &m_proj_sput_ion_angle})
+				v->assign(n_proj, std::vector<double>(90, 0.0));
+
 			int num_above {};
 			#pragma omp parallel reduction(+:num_above)
 			{
 				std::vector<double> ion_e(n_ebin, 0.0), sput_e(n_ebin, 0.0);
 				std::vector<double> ion_a(90, 0.0), sput_a(90, 0.0);
 
+				// The impurities' histograms (index 0 unused: the
+				// background ions' are the ones above)
+				std::vector<std::vector<double>> p_ion_e(n_proj,
+					std::vector<double>(n_ebin, 0.0)), p_sput_e {p_ion_e};
+				std::vector<std::vector<double>> p_ion_a(n_proj,
+					std::vector<double>(90, 0.0)), p_sput_a {p_ion_a};
+
 				#pragma omp for schedule(dynamic, 256)
 				for (std::size_t idx = 0; idx < n_all; ++idx)
 				{
+					// The background ions onto the element in its frame's
+					// share of the run (ions/s), for the histograms
+					const std::size_t e {idx % n_elem};
+					const int t {static_cast<int>(idx / n_elem)};
+					const double ions {m_flux[idx]
+						* m_surface.elements()[e].area * window(t)
+						/ total_window};
+
 					// The impurity channels with points: their yields
-					// averaged over their samples, energies scaled by Te
+					// averaged over their samples, energies scaled by Te,
+					// and their impacts histogrammed with their share of
+					// the ions
 					bool any {};
 					for (int k {m_chan_offset[idx]}; k < m_chan_offset[idx
 						+ 1]; ++k)
@@ -1789,12 +1831,29 @@ namespace Sputtering
 						const int p {m_chan_proj[k]};
 						if (p == 0) continue;
 						const YieldTable& tab {m_projectiles[p].table};
+						const double ions_q {ions * m_projectiles[p].spec.conc
+							* m_chan_frac[k]};
 						double yq {}, above {};
 						for (const auto& smp : m_impacts->samples(pt))
 						{
 							const double en {smp.energy * m_te[idx]};
-							yq += smp.weight * tab.get_yield(en, smp.angle);
+							const double ys {tab.get_yield(en, smp.angle)};
+							yq += smp.weight * ys;
 							if (en > tab.energy_max()) above += smp.weight;
+							if (!(ions_q > 0.0)) continue;
+
+							const double w {ions_q * smp.weight};
+							const int bin {static_cast<int>(std::floor(
+								(std::log10(en) - log_lo) * per_decade))};
+							if (bin >= 0 && bin < n_ebin)
+							{
+								p_ion_e[p][bin] += w;
+								p_sput_e[p][bin] += w * ys;
+							}
+							const int abin {std::clamp(static_cast<int>(
+								smp.angle), 0, 89)};
+							p_ion_a[p][abin] += w;
+							p_sput_a[p][abin] += w * ys;
 						}
 						m_chan_weight[k] *= yq;
 						m_proj_yield[p][idx] += m_chan_frac[k] * yq;
@@ -1815,11 +1874,6 @@ namespace Sputtering
 						}
 						continue;
 					}
-					const std::size_t e {idx % n_elem};
-					const int t {static_cast<int>(idx / n_elem)};
-					const double ions {m_flux[idx]
-						* m_surface.elements()[e].area * window(t)
-						/ total_window};
 					double y {}, energy {}, ang {}, above {};
 					for (const auto& smp : m_impacts->samples(point))
 					{
@@ -1868,9 +1922,26 @@ namespace Sputtering
 						m_ion_angle[b] += ion_a[b];
 						m_sput_ion_angle[b] += sput_a[b];
 					}
+					for (std::size_t p {1}; p < n_proj; ++p)
+					{
+						for (int b {}; b < n_ebin; ++b)
+						{
+							m_proj_ion_energy[p][b] += p_ion_e[p][b];
+							m_proj_sput_ion_energy[p][b] += p_sput_e[p][b];
+						}
+						for (int b {}; b < 90; ++b)
+						{
+							m_proj_ion_angle[p][b] += p_ion_a[p][b];
+							m_proj_sput_ion_angle[p][b] += p_sput_a[p][b];
+						}
+					}
 				}
 			}
 			m_num_above_table += num_above;
+			m_proj_ion_energy[0] = m_ion_energy;
+			m_proj_ion_angle[0] = m_ion_angle;
+			m_proj_sput_ion_energy[0] = m_sput_ion_energy;
+			m_proj_sput_ion_angle[0] = m_sput_ion_angle;
 
 			// Impurity channels that turned out to sputter nothing are
 			// dropped, as they are with the formula
@@ -1962,6 +2033,51 @@ namespace Sputtering
 			m_mean_rate[e] += m_rate[t * n_elem + e] * window(t)
 				/ total_time;
 		}
+
+		// Per projectile over the whole run: its sputtered rate, the mean
+		// charge of its ions weighted by what they sputter (from the
+		// channels, whose weights are the atoms sputtered per background
+		// ion), and its charge fractions weighted by its ions' flux
+		const std::size_t n_proj {m_projectiles.size()};
+		m_proj_source_rate.assign(n_proj, 0.0);
+		m_proj_sput_charge.assign(n_proj, 0.0);
+		std::vector<double> sput_weight(n_proj, 0.0);
+		for (std::size_t idx {}; idx < n_all; ++idx)
+		{
+			const int t {static_cast<int>(idx / n_elem)};
+			const double ions {m_flux[idx] * m_surface.elements()[idx
+				% n_elem].area * window(t)};
+			for (int k {m_chan_offset[idx]}; k < m_chan_offset[idx + 1]; ++k)
+			{
+				const double w {m_chan_weight[k] * ions};
+				sput_weight[m_chan_proj[k]] += w;
+				m_proj_sput_charge[m_chan_proj[k]] += m_chan_charge[k] * w;
+			}
+			for (std::size_t p {}; p < n_proj; ++p)
+			{
+				m_proj_source_rate[p] += m_projectiles[p].spec.conc
+					* m_proj_yield[p][idx] * ions;
+			}
+		}
+		double total_ions {};
+		for (int t {}; t < m_nframes; ++t)
+			total_ions += ions_frame[t] * window(t);
+		m_proj_fracs.resize(n_proj);
+		for (std::size_t p {}; p < n_proj; ++p)
+		{
+			if (total_time > 0.0) m_proj_source_rate[p] /= total_time;
+			if (sput_weight[p] > 0.0) m_proj_sput_charge[p] /= sput_weight[p];
+			const std::size_t nq {static_cast<std::size_t>(
+				m_projectiles[p].spec.atom_num + 1)};
+			m_proj_fracs[p].assign(nq, 0.0);
+			if (!(total_ions > 0.0)) continue;
+			for (int t {}; t < m_nframes; ++t)
+			for (std::size_t q {}; q < nq; ++q)
+			{
+				m_proj_fracs[p][q] += frac_frame[p][t * nq + q] * window(t)
+					/ total_ions;
+			}
+		}
 	}
 
 	/**
@@ -2014,6 +2130,69 @@ namespace Sputtering
 		{return m_projectiles;}
 	const std::vector<double>& Source::projectile_yield(const std::size_t p)
 		const {return m_proj_yield.at(p);}
+
+	/**
+	* @name Projectiles over the run
+	* For one projectile (an index into projectiles()): the rate its ions
+	* sputter atoms off each element in each frame (atoms/s, per idx; these
+	* add up to rate() over the projectiles), that rate over the whole wall
+	* averaged over the frames' windows (they add up to source_rate()), its
+	* ions' charge fractions over the whole wall weighted by their flux and
+	* averaged the same way (index the charge, 0 to the projectile's Z),
+	* and the mean charge of its ions weighted by the atoms they sputter.
+	* With the sheath model, also its ions' impact energy and angle
+	* histograms, as ion_energy() and the others are for the background
+	* ions (which are projectile 0's); only charge states with impact table
+	* points (more than min_sheath_frac of the ions) are in them. They're
+	* empty with the formula.
+	*/
+	///@{
+	std::vector<double> Source::projectile_rate(const std::size_t p) const
+	{
+		const std::vector<double>& y {m_proj_yield.at(p)};
+		const double conc {m_projectiles[p].spec.conc};
+		const std::size_t n {size()};
+		std::vector<double> r(y.size());
+		for (std::size_t idx {}; idx < y.size(); ++idx)
+		{
+			r[idx] = m_flux[idx] * conc * y[idx]
+				* m_surface.elements()[idx % n].area;
+		}
+		return r;
+	}
+	double Source::projectile_source_rate(const std::size_t p) const
+		{return m_proj_source_rate.at(p);}
+	const std::vector<double>& Source::projectile_fractions(
+		const std::size_t p) const {return m_proj_fracs.at(p);}
+	double Source::projectile_sputtering_charge(const std::size_t p) const
+		{return m_proj_sput_charge.at(p);}
+	const std::vector<double>& Source::projectile_ion_energy(
+		const std::size_t p) const
+	{
+		static const std::vector<double> none {};
+		return m_proj_ion_energy.empty() ? none : m_proj_ion_energy.at(p);
+	}
+	const std::vector<double>& Source::projectile_ion_angle(
+		const std::size_t p) const
+	{
+		static const std::vector<double> none {};
+		return m_proj_ion_angle.empty() ? none : m_proj_ion_angle.at(p);
+	}
+	const std::vector<double>& Source::projectile_sputtering_ion_energy(
+		const std::size_t p) const
+	{
+		static const std::vector<double> none {};
+		return m_proj_sput_ion_energy.empty() ? none
+			: m_proj_sput_ion_energy.at(p);
+	}
+	const std::vector<double>& Source::projectile_sputtering_ion_angle(
+		const std::size_t p) const
+	{
+		static const std::vector<double> none {};
+		return m_proj_sput_ion_angle.empty() ? none
+			: m_proj_sput_ion_angle.at(p);
+	}
+	///@}
 
 	/**
 	* @name Projectile charges and channels
@@ -2116,7 +2295,10 @@ namespace Sputtering
 	* Prints the sputtered source: the total rate (mean, and the range over
 	* the frames), how much of the ion flux onto the wall came from the
 	* parallel flow and from the E x B drift, the flux-weighted mean impact
-	* energy and yield, and any warnings.
+	* energy and yield, and any warnings. With impurity ions sputtering
+	* too, a line for each projectile: its rate and share of the source,
+	* its yield per ion of its own (weighted by the flux), and its mean
+	* charge onto the wall and weighted by what it sputters.
 	*
 	* @param os Stream to print to.
 	*/
@@ -2159,6 +2341,40 @@ namespace Sputtering
 				<< " eV, angle " << sum_angle / sum_flux_area
 				<< " degrees from the normal, and yield " << sum_yield
 				/ sum_flux_area << " (weighted by the ion flux)\n";
+		}
+		if (m_projectiles.size() > 1)
+		{
+			os << "  By projectile (rate, share of the source, yield per ion "
+				"of its own, mean charge onto the wall and of the ions that "
+				"sputter):\n";
+			for (std::size_t p {}; p < m_projectiles.size(); ++p)
+			{
+				double y {};
+				for (int t {}; t < m_nframes; ++t)
+				for (std::size_t e {}; e < n; ++e)
+				{
+					const std::size_t idx {t * n + e};
+					y += m_proj_yield[p][idx] * m_flux[idx]
+						* m_surface.elements()[e].area;
+				}
+				double q {};
+				for (std::size_t c {}; c < m_proj_fracs[p].size(); ++c)
+					q += c * m_proj_fracs[p][c];
+				const auto& spec {m_projectiles[p].spec};
+				if (p == 0) os << "    background ions:";
+				else
+				{
+					os << "    Z = " << spec.atom_num << " at " << spec.conc
+						<< " of ne" << (spec.charge > 0 ? "" : " (coronal)")
+						<< ":";
+				}
+				os << " " << m_proj_source_rate[p] << " atoms/s ("
+					<< (m_source_rate > 0.0 ? 100.0 * m_proj_source_rate[p]
+					/ m_source_rate : 0.0) << "%), yield "
+					<< (sum_flux_area > 0.0 ? y / sum_flux_area : 0.0)
+					<< ", charge " << q << " and "
+					<< m_proj_sput_charge[p] << "\n";
+			}
 		}
 		if (m_impacts)
 		{

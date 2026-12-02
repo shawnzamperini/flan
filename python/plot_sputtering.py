@@ -8,6 +8,8 @@ impurity inventory) and prints:
 
  - the sputtered source, the share redeposited, and what happened to the
    particles (fates);
+ - with impurity ions sputtering the wall too (sput_proj_*), each
+   projectile's share of the source and its mean charge;
  - what the redeposited atoms hit the wall with, and with self-sputtering
    (sput_self = "on") the self-sputtered rate, the multiplication and the
    generations;
@@ -20,11 +22,14 @@ and plots:
    (R, Z) plane, summed over the toroidal cells (gross counting the
    self-sputtered atoms too, when there are any);
  - the same along each target, against the distance along it, with the
-   sputtered, self-sputtered and redeposited rates (for runs with at most
-   8 targets, such as HERMES; a SOLEDGE3X staircase has too many pieces);
+   sputtered, self-sputtered and redeposited rates, and what each
+   projectile sputters (for runs with at most 8 targets, such as HERMES;
+   a SOLEDGE3X staircase has too many pieces);
  - how long after being sputtered the redeposited atoms landed, with the
    gyroperiod of a singly charged ion at the strongest source marked;
- - their charge when they landed.
+ - their charge when they landed;
+ - with impurity projectiles, their charge states at the wall and (with
+   sput_impact_opt = "sheath") the energies of the ions that sputter.
 
 Usage from the command line:
 
@@ -54,6 +59,36 @@ from matplotlib.colors import LogNorm, SymLogNorm
 # Elementary charge (C) and atomic mass unit (kg)
 EV = 1.602176634e-19
 AMU = 1.66053906660e-27
+
+# Symbols of the light impurities likely to sputter the wall, for labels
+SYMBOLS = {2: "He", 3: "Li", 4: "Be", 5: "B", 6: "C", 7: "N", 8: "O",
+	9: "F", 10: "Ne", 18: "Ar", 36: "Kr", 54: "Xe", 74: "W"}
+
+
+def projectile_name(run, p):
+	"""
+	A label for projectile p of a run: "background ions" for the first,
+	else its symbol (or Z) and its concentration and charge option.
+
+	Inputs
+	 - run (dict) : From load_run.
+	 - p (int)    : Index along the projectile dimension.
+	"""
+	if p == 0:
+		return "background ions"
+	z = int(run["proj_atom_num"][p])
+	q = int(run["proj_charge_opt"][p])
+	return "{} ({:.3g}% of ne, {})".format(SYMBOLS.get(z, "Z = {}".format(z)),
+		100 * float(run["proj_conc"][p]),
+		"coronal" if q == 0 else "{}+".format(q))
+
+
+def num_projectiles(run):
+	"""
+	How many projectiles sputtered the wall (1, the background ions, for
+	runs without sput_proj_* or from before they were saved).
+	"""
+	return len(run["proj_atom_num"]) if "proj_atom_num" in run else 1
 
 
 def load_run(nc_path):
@@ -105,6 +140,12 @@ def load_run(nc_path):
 		else:
 			window = np.ones(1)
 		w = window / window.sum()
+
+		# Each projectile's rate per element averaged over the frames'
+		# windows, like source_mean
+		if "proj_rate" in run:
+			run["proj_source_mean"] = np.tensordot(
+				np.asarray(run["proj_rate"], dtype=float), w, axes=([1], [0]))
 
 		run["zones"] = {}
 		for z in range(1, nzones + 1):
@@ -170,6 +211,15 @@ def print_summary(run, upper=False):
 	a = run["attrs"]
 	S = a["source_rate"]
 	print("Sputtered source:      {:.3e} atoms/s".format(S))
+	if num_projectiles(run) > 1:
+		for p in range(num_projectiles(run)):
+			f = np.asarray(run["proj_charge_fractions"][p], dtype=float)
+			q = (np.arange(len(f)) * f).sum()
+			r = float(run["proj_source_rate"][p])
+			print("  by {}: {:.3e} atoms/s ({:.1f}%), mean charge {:.3g} "
+				"onto the wall, {:.3g} of the ions that sputter".format(
+				projectile_name(run, p), r, 100 * r / S if S else 0, q,
+				float(run["proj_sputtering_charge"][p])))
 	if "self_sputtered_total" in a:
 		T = a["self_sputtered_total"]
 		gen = np.nonzero(run["generation_weight"])[0]
@@ -316,8 +366,9 @@ def target_profiles(run, max_targets=8):
 	Returns a list of dictionaries, one per target, with its zone and face,
 	the distance along it from its first place (m), and per unit area the
 	sputtered ("source"), self-sputtered, redeposited and net rates
-	(atoms m^-2 s^-1; self-sputtered None without self-sputtering). Or
-	None.
+	(atoms m^-2 s^-1; self-sputtered None without self-sputtering), and
+	with impurity projectiles what each projectile sputters ("by_proj", a
+	list, else None). Or None.
 	"""
 	first, inverse = wall_places(run)
 	zone, face = run["zone"][first], run["face"][first]
@@ -331,6 +382,10 @@ def target_profiles(run, max_targets=8):
 	}
 	net = run.get("net_erosion_self", run.get("net_erosion"))
 	rates["net"] = None if net is None else per_area(run, inverse, net)
+	by_proj = None
+	if num_projectiles(run) > 1:
+		by_proj = [per_area(run, inverse, r)
+			for r in run["proj_source_mean"]]
 	R, Z = run["R_mid"][first], run["Z_mid"][first]
 	out = []
 	for z, f in groups:
@@ -341,6 +396,8 @@ def target_profiles(run, max_targets=8):
 			"dist": np.concatenate([[0.0], np.cumsum(step)])}
 		for k, v in rates.items():
 			prof[k] = None if v is None else v[sel]
+		prof["by_proj"] = None if by_proj is None else [v[sel]
+			for v in by_proj]
 		out.append(prof)
 	return out
 
@@ -366,8 +423,10 @@ def plot_all(run, mesh_path=None, save=None):
 	 - run (dict)          : From load_run.
 	 - mesh_path (str)     : SOLEDGE3X mesh file, for the wall outline.
 	 - save (str or None)  : Prefix to save the figures to
-	                         ({save}_erosion.png, {save}_landing.png and
-	                         {save}_targets.png). None shows them.
+	                         ({save}_erosion.png, {save}_landing.png,
+	                         {save}_targets.png and, with impurity
+	                         projectiles, {save}_projectiles.png). None
+	                         shows them.
 	"""
 	walls = []
 	if mesh_path is not None:
@@ -456,6 +515,10 @@ def plot_all(run, mesh_path=None, save=None):
 		for ax, p in zip(axs.ravel(), profs):
 			d = p["dist"] * 100
 			ax.plot(d, p["source"], label="sputtered by the plasma")
+			if p["by_proj"] is not None:
+				for k, v in enumerate(p["by_proj"]):
+					ax.plot(d, v, ls="--", lw=1, label="  by "
+						+ projectile_name(run, k))
 			if p["self"] is not None:
 				ax.plot(d, p["self"], label="self-sputtered")
 			if p["redeposited"] is not None:
@@ -473,6 +536,50 @@ def plot_all(run, mesh_path=None, save=None):
 		axs.ravel()[0].legend(fontsize=8)
 		fig3.tight_layout()
 
+	# The projectiles: their charge states at the wall, and with the sheath
+	# model the energies of the ions that sputter
+	fig4 = None
+	n_proj = num_projectiles(run)
+	if n_proj > 1:
+		fig4, (ax5, ax6) = plt.subplots(1, 2, figsize=(11, 4.5))
+		width = 0.8 / (n_proj - 1)
+		for p in range(1, n_proj):
+			f = np.asarray(run["proj_charge_fractions"][p], dtype=float)
+			ax5.bar(np.arange(len(f)) + (p - 1 - 0.5 * (n_proj - 2)) * width,
+				f, width=width, label=projectile_name(run, p))
+		ax5.set_xlabel("Charge")
+		ax5.set_ylabel("Fraction of the ions onto the wall")
+		ax5.set_title("Impurity charge states at the wall")
+		ax5.legend(fontsize=8)
+
+		if "proj_sputtering_ion_energy_hist" in run:
+			edges = np.asarray(run["ion_energy_edges"], dtype=float)
+			hist = np.asarray(run["proj_sputtering_ion_energy_hist"],
+				dtype=float)
+			for p in range(n_proj):
+				if hist[p].sum() > 0:
+					ax6.stairs(hist[p] / np.diff(np.log10(edges)), edges,
+						label=projectile_name(run, p))
+			# Only the filled bins, with a little room either side
+			filled = np.nonzero(hist.sum(axis=0) > 0)[0]
+			if len(filled):
+				ax6.set_xlim(edges[filled[0]] / 2, edges[filled[-1] + 1] * 2)
+			ax6.set_xscale("log")
+			ax6.set_yscale("log")
+			ax6.set_xlabel("Impact energy (eV)")
+			ax6.set_ylabel("atoms s$^{-1}$ per decade")
+			ax6.set_title("Energies of the ions that sputter")
+			ax6.legend(fontsize=8)
+		else:
+			rates = np.asarray(run["proj_source_rate"], dtype=float)
+			ax6.bar(range(n_proj), rates / rates.sum())
+			ax6.set_xticks(range(n_proj))
+			ax6.set_xticklabels([projectile_name(run, p).split(" (")[0]
+				for p in range(n_proj)])
+			ax6.set_ylabel("Share of the source")
+			ax6.set_title("What sputters the wall")
+		fig4.tight_layout()
+
 	if save is not None:
 		fig1.savefig(save + "_erosion.png", dpi=150)
 		fig2.savefig(save + "_landing.png", dpi=150)
@@ -480,6 +587,9 @@ def plot_all(run, mesh_path=None, save=None):
 		if fig3 is not None:
 			fig3.savefig(save + "_targets.png", dpi=150)
 			names.append(save + "_targets.png")
+		if fig4 is not None:
+			fig4.savefig(save + "_projectiles.png", dpi=150)
+			names.append(save + "_projectiles.png")
 		print("Saved " + ", ".join(names))
 	else:
 		plt.show()

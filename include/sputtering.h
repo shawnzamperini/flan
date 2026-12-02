@@ -325,6 +325,16 @@ namespace Sputtering
 		std::vector<std::vector<double>> m_proj_yield {};
 		/// Each projectile's mean charge at the wall per idx
 		std::vector<std::vector<double>> m_proj_charge {};
+		/// Each projectile's charge fractions (index the charge, 0 to its
+		/// Z) over the whole wall, weighted by its ions' flux and averaged
+		/// over the frames' windows
+		std::vector<std::vector<double>> m_proj_fracs {};
+		/// Each projectile's mean charge weighted by the atoms its ions
+		/// sputter, over the whole wall and the frames' windows
+		std::vector<double> m_proj_sput_charge {};
+		/// Each projectile's sputtered rate averaged over the frames'
+		/// windows (atoms/s); they add up to m_source_rate
+		std::vector<double> m_proj_source_rate {};
 
 		// Channels: the (projectile, charge) pairs sputtering at each idx,
 		// those of idx at m_chan_offset[idx] to m_chan_offset[idx + 1].
@@ -397,6 +407,13 @@ namespace Sputtering
 		std::vector<double> m_sput_ion_energy {};	///< Atoms/s they
 													///< sputter, by energy
 		std::vector<double> m_sput_ion_angle {};	///< And by angle
+		// The same four for each projectile, the background ions first
+		// (copies of the above). Only the charge states with impact table
+		// points are in them.
+		std::vector<std::vector<double>> m_proj_ion_energy {};
+		std::vector<std::vector<double>> m_proj_ion_angle {};
+		std::vector<std::vector<double>> m_proj_sput_ion_energy {};
+		std::vector<std::vector<double>> m_proj_sput_ion_angle {};
 
 	public:
 
@@ -427,6 +444,18 @@ namespace Sputtering
 		const std::vector<Projectile>& projectiles() const;
 		const std::vector<double>& projectile_yield(std::size_t p) const;
 		const std::vector<double>& projectile_charge(std::size_t p) const;
+		std::vector<double> projectile_rate(std::size_t p) const;
+		double projectile_source_rate(std::size_t p) const;
+		const std::vector<double>& projectile_fractions(std::size_t p)
+			const;
+		double projectile_sputtering_charge(std::size_t p) const;
+		const std::vector<double>& projectile_ion_energy(std::size_t p)
+			const;
+		const std::vector<double>& projectile_ion_angle(std::size_t p) const;
+		const std::vector<double>& projectile_sputtering_ion_energy(
+			std::size_t p) const;
+		const std::vector<double>& projectile_sputtering_ion_angle(
+			std::size_t p) const;
 		const std::vector<int>& channel_offset() const;
 		const std::vector<int>& channel_projectile() const;
 		const std::vector<int>& channel_charge() const;

@@ -17,6 +17,7 @@
 */
 
 #include <cmath>
+#include <numeric>
 #include <array>
 #include <omp.h>
 #include <cstdlib>
@@ -1592,7 +1593,11 @@ TEST_F(SputteringTable, ImpurityBirths)
 }
 
 // Coronal charge states are picked in proportion to their weights, and
-// with a constant yield that's their coronal fractions
+// with a constant yield that's their coronal fractions. The totals per
+// projectile: rates adding up to the source's, the charge fractions over
+// the wall (the plasma is the same everywhere, so the coronal ones), and
+// the mean charge of the ions that sputter (the mean charge, with a
+// constant yield).
 TEST_F(SputteringTable, ImpurityBirthCharges)
 {
 	using namespace OpenADASTest;
@@ -1643,6 +1648,42 @@ TEST_F(SputteringTable, ImpurityBirthCharges)
 			4.0 * std::sqrt(f[q] * (1.0 - f[q]) / n_li) + 1e-12)
 			<< "q = " << q;
 	}
+
+	// The rates add up, element by element and over the run
+	const auto r0 {source.projectile_rate(0)};
+	const auto r1 {source.projectile_rate(1)};
+	for (std::size_t idx {}; idx < source.rate().size(); ++idx)
+	{
+		EXPECT_NEAR(r0[idx] + r1[idx], source.rate()[idx],
+			1e-12 * source.rate()[idx]);
+	}
+	EXPECT_NEAR(source.projectile_source_rate(0)
+		+ source.projectile_source_rate(1), source.source_rate(),
+		1e-12 * source.source_rate());
+	EXPECT_NEAR(source.projectile_source_rate(1) / source.source_rate(),
+		share, 1e-12);
+
+	// Charge fractions and mean charges
+	ASSERT_EQ(source.projectile_fractions(0).size(), 2u);
+	EXPECT_NEAR(source.projectile_fractions(0)[1], 1.0, 1e-12);
+	EXPECT_NEAR(source.projectile_sputtering_charge(0), 1.0, 1e-12);
+	ASSERT_EQ(source.projectile_fractions(1).size(), f.size());
+	double mean_q {};
+	for (int q {}; q <= fake_Z; ++q)
+	{
+		EXPECT_NEAR(source.projectile_fractions(1)[q], f[q], 1e-12);
+		mean_q += q * f[q];
+	}
+	EXPECT_NEAR(source.projectile_sputtering_charge(1), mean_q, 1e-12);
+
+	// No histograms with the formula
+	EXPECT_TRUE(source.projectile_ion_energy(1).empty());
+
+	std::ostringstream os;
+	source.print_summary(os);
+	EXPECT_NE(os.str().find("By projectile"), std::string::npos);
+	EXPECT_NE(os.str().find("Z = 3 at 0.1 of ne (coronal)"),
+		std::string::npos) << os.str();
 }
 
 // load_projectiles reads each species' table and, for coronal ones, its
@@ -3443,4 +3484,26 @@ TEST_F(SputteringTable, ImpurityBirthsSheath)
 		EXPECT_TRUE(found) << b.e_impact << " " << b.a_impact;
 	}
 	EXPECT_GT(n_o, 100);
+
+	// Each projectile's impact histograms: the background ions' are the
+	// ones without a projectile, O3+'s hold 1% as many ions (all its ions
+	// are in it), and what they sputter adds up to its rate
+	EXPECT_EQ(source.projectile_ion_energy(0), source.ion_energy());
+	EXPECT_EQ(source.projectile_sputtering_ion_angle(0),
+		source.sputtering_ion_angle());
+	auto sum = [](const std::vector<double>& v)
+		{return std::accumulate(v.begin(), v.end(), 0.0);};
+	const double d_ions {sum(source.ion_energy())};
+	ASSERT_GT(d_ions, 0.0);
+	EXPECT_NEAR(sum(source.projectile_ion_energy(1)), 0.01 * d_ions,
+		1e-9 * d_ions);
+	EXPECT_NEAR(sum(source.projectile_ion_angle(1)), 0.01 * d_ions,
+		1e-9 * d_ions);
+	const double o_rate {source.projectile_source_rate(1)};
+	ASSERT_GT(o_rate, 0.0);
+	EXPECT_NEAR(sum(source.projectile_sputtering_ion_energy(1)), o_rate,
+		1e-9 * o_rate);
+	EXPECT_NEAR(sum(source.projectile_sputtering_ion_angle(1)), o_rate,
+		1e-9 * o_rate);
+	EXPECT_NEAR(source.projectile_sputtering_charge(1), 3.0, 1e-12);
 }

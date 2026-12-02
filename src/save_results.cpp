@@ -28,6 +28,7 @@
 #include <filesystem>
 #include <iostream>
 #include <memory>
+#include <sstream>
 #include <string>
 #include <type_traits>
 #include <variant>
@@ -1403,6 +1404,13 @@ namespace SaveResults
 	* yield and the sputtered rate. Per time frame: the total rate. Per
 	* element, the sputtered rate averaged over the run (source_mean).
 	*
+	* Per projectile (the background ions first, then the sput_proj_*
+	* impurities): what it is, its sputtered rate averaged over the run and
+	* the mean charge of its ions weighted by what they sputter, its
+	* charge fractions over the wall, and per time frame and element its
+	* effective yield (per ion of its own), mean charge and sputtered rate.
+	* With the sheath model, its ions' impact energy and angle histograms.
+	*
 	* With a deposition, also where the atoms landed back on the wall: the
 	* rate onto each element (redeposited) and the net erosion
 	* (source_mean - redeposited), and the time since birth and charge of
@@ -1553,6 +1561,92 @@ namespace SaveResults
 			"rate atoms are sputtered off the element, averaged over the "
 			"frames' time windows", "(atoms/s)");
 
+		// Per projectile
+		const auto& projs {source.projectiles()};
+		const std::size_t n_proj {projs.size()};
+		const netCDF::NcDim dim_proj {group.addDim("projectile", n_proj)};
+		std::vector<int> atom_num(n_proj), charge_opt(n_proj);
+		std::vector<double> conc(n_proj), mass(n_proj), lambda(n_proj),
+			proj_rate(n_proj), sput_charge(n_proj);
+		std::size_t max_q {};
+		for (std::size_t p {}; p < n_proj; ++p)
+		{
+			atom_num[p] = projs[p].spec.atom_num;
+			charge_opt[p] = projs[p].spec.charge;
+			conc[p] = projs[p].spec.conc;
+			mass[p] = projs[p].table.projectile_mass_amu();
+			lambda[p] = projs[p].lambda;
+			proj_rate[p] = source.projectile_source_rate(p);
+			sput_charge[p] = source.projectile_sputtering_charge(p);
+			max_q = std::max(max_q, source.projectile_fractions(p).size());
+		}
+		save_vector_1d(group, atom_num, "proj_atom_num", dim_proj,
+			"atomic number of each projectile (the background ions first)",
+			"");
+		save_vector_1d(group, conc, "proj_conc", dim_proj, "its density "
+			"over ne", "");
+		save_vector_1d(group, charge_opt, "proj_charge_opt", dim_proj,
+			"its fixed charge, or 0 for coronal charge states", "");
+		save_vector_1d(group, mass, "proj_mass_amu", dim_proj, "its mass, "
+			"from its yield table", "(amu)");
+		save_vector_1d(group, lambda, "proj_lambda", dim_proj, "largest "
+			"fraction of its energy it can give a wall atom", "");
+		save_vector_1d(group, proj_rate, "proj_source_rate", dim_proj,
+			"rate its ions sputter atoms off the wall, averaged over the "
+			"frames' time windows (these add up to source_rate)",
+			"(atoms/s)");
+		save_vector_1d(group, sput_charge, "proj_sputtering_charge",
+			dim_proj, "mean charge of its ions, weighted by the atoms they "
+			"sputter", "");
+
+		const netCDF::NcDim dim_cs {group.addDim("charge_state", max_q)};
+		std::vector<double> fracs(n_proj * max_q, 0.0);
+		for (std::size_t p {}; p < n_proj; ++p)
+		{
+			const auto& f {source.projectile_fractions(p)};
+			std::copy(f.begin(), f.end(), fracs.begin() + p * max_q);
+		}
+		netCDF::NcVar var_fracs {group.addVar("proj_charge_fractions",
+			netCDF::ncDouble, {dim_proj, dim_cs})};
+		var_fracs.putVar(fracs.data());
+		var_fracs.putAtt("description", "share of each projectile's ions "
+			"in each charge state (0 to its atomic number) over the wall, "
+			"weighted by their flux and averaged over the frames' time "
+			"windows");
+		var_fracs.putAtt("units", "");
+
+		const std::size_t n_all {source.yield().size()};
+		auto save_3d = [&](auto get, const std::string& name,
+			const std::string& description, const std::string& units)
+		{
+			std::vector<double> v(n_proj * n_all);
+			for (std::size_t p {}; p < n_proj; ++p)
+			{
+				const std::vector<double>& x {get(p)};
+				std::copy(x.begin(), x.end(), v.begin() + p * n_all);
+			}
+			netCDF::NcVar var {group.addVar(name, netCDF::ncDouble,
+				{dim_proj, dim_time, dim_elem})};
+			var.putVar(v.data());
+			var.putAtt("description", description);
+			var.putAtt("units", units);
+		};
+		save_3d([&](std::size_t p) -> const std::vector<double>&
+			{return source.projectile_yield(p);}, "proj_yield", "each "
+			"projectile's effective yield per ion of its own, averaged "
+			"over its charge states (yield is these weighted by proj_conc)",
+			"(atoms/ion)");
+		save_3d([&](std::size_t p) -> const std::vector<double>&
+			{return source.projectile_charge(p);}, "proj_charge", "mean "
+			"charge of each projectile's ions at the wall", "");
+		std::vector<std::vector<double>> rates(n_proj);
+		for (std::size_t p {}; p < n_proj; ++p)
+			rates[p] = source.projectile_rate(p);
+		save_3d([&](std::size_t p) -> const std::vector<double>&
+			{return rates[p];}, "proj_rate", "rate each projectile's ions "
+			"sputter atoms off the element (these add up to rate)",
+			"(atoms/s)");
+
 		// The ions' impact energies and angles, from the sheath model
 		group.putAtt("sput_impact_opt", source.impacts() ? "sheath"
 			: "formula");
@@ -1568,7 +1662,8 @@ namespace SaveResults
 				"ion_energy_edges", dim_iedge, "edges of the ion impact "
 				"energy bins", "(eV)");
 			save_vector_1d(group, source.ion_energy(), "ion_energy_hist",
-				dim_ibin, "rate ions hit the wall by impact energy, averaged "
+				dim_ibin, "rate background ions hit the wall by impact "
+				"energy, averaged "
 				"over the frames' time windows", "(ions/s)");
 			save_vector_1d(group, source.ion_angle(), "ion_angle_hist",
 				dim_iabin, "rate ions hit the wall by angle from the normal, "
@@ -1579,6 +1674,51 @@ namespace SaveResults
 			save_vector_1d(group, source.sputtering_ion_angle(),
 				"sputtering_ion_angle_hist", dim_iabin, "rate the ions in "
 				"each 1 degree bin of angle sputter atoms", "(atoms/s)");
+
+			// Each projectile's, the background ions' first (the same as
+			// the four above). Only charge states with impact table points
+			// are in them.
+			auto save_hist = [&](auto get, const netCDF::NcDim& dim_bin,
+				const std::string& name, const std::string& description,
+				const std::string& units)
+			{
+				const std::size_t nb {dim_bin.getSize()};
+				std::vector<double> v(n_proj * nb, 0.0);
+				for (std::size_t p {}; p < n_proj; ++p)
+				{
+					const std::vector<double>& h {get(p)};
+					std::copy(h.begin(), h.end(), v.begin() + p * nb);
+				}
+				netCDF::NcVar var {group.addVar(name, netCDF::ncDouble,
+					{dim_proj, dim_bin})};
+				var.putVar(v.data());
+				var.putAtt("description", description);
+				var.putAtt("units", units);
+			};
+			std::ostringstream only_ss;
+			only_ss << " (charge states with less than "
+				<< Sputtering::min_sheath_frac << " of the projectile's "
+				"ions, which use the formula, aren't in it)";
+			const std::string only {only_ss.str()};
+			save_hist([&](std::size_t p) -> const std::vector<double>&
+				{return source.projectile_ion_energy(p);}, dim_ibin,
+				"proj_ion_energy_hist", "ion_energy_hist for each "
+				"projectile" + only, "(ions/s)");
+			save_hist([&](std::size_t p) -> const std::vector<double>&
+				{return source.projectile_ion_angle(p);}, dim_iabin,
+				"proj_ion_angle_hist", "ion_angle_hist for each projectile"
+				+ only, "(ions/s)");
+			save_hist([&](std::size_t p) -> const std::vector<double>&
+				{return source.projectile_sputtering_ion_energy(p);},
+				dim_ibin, "proj_sputtering_ion_energy_hist",
+				"sputtering_ion_energy_hist for each projectile" + only,
+				"(atoms/s)");
+			save_hist([&](std::size_t p) -> const std::vector<double>&
+				{return source.projectile_sputtering_ion_angle(p);},
+				dim_iabin, "proj_sputtering_ion_angle_hist",
+				"sputtering_ion_angle_hist for each projectile" + only,
+				"(atoms/s)");
+
 			group.putAtt("ion_impact_points", netCDF::ncInt,
 				static_cast<int>(imp->size()));
 			group.putAtt("ion_impact_num_ions", netCDF::ncInt,
