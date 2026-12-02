@@ -458,9 +458,9 @@ namespace Sheath
 
 
 	/**
-	* Pushes main ions (charge 1) through the sheath in front of a flat
-	* wall, as test particles, and returns the energy and angle each hits
-	* the wall with. This is what the sputtering source needs for the ions
+	* Pushes main ions (charge 1), or impurity ions (ion), through the
+	* sheath in front of a flat wall, as test particles, and returns the
+	* energy and angle each hits the wall with. This is what the sputtering source needs for the ions
 	* that sputter (sput_impact_opt = "sheath"), and reg_sheath_angles
 	* checks it against Borodkina and Tsvetkov's impact angles.
 	*
@@ -473,6 +473,11 @@ namespace Sheath
 	* Each ion starts start_rho_s ion sound gyroradii from the wall, where
 	* the field has died away, with a Maxwellian at Ti shifted by c_s along
 	* b (the Bohm criterion at the entrance of the magnetic presheath).
+	* An impurity ion of charge q and mass m (TestIon) is shifted instead
+	* by u with m u^2 / 2 = q Te / 2, the presheath drop's worth, and
+	* starts start_rho_s times the larger of rho_s and its own gyroradius
+	* (its speed u and thermal speed over its gyrofrequency) away; its
+	* time steps follow its own gyroperiod.
 	* Only ions moving toward the wall along B enter the sheath, so ions
 	* with v . b <= 0 are drawn again. Their share of the flux into the
 	* sheath goes as v . b, which is each sample's weight: averages over
@@ -500,27 +505,38 @@ namespace Sheath
 	* @param start_rho_s Starting distance from the wall, in rho_s.
 	* @param steps_per_gyro Time steps per gyroperiod, away from the wall.
 	* @param max_gyros Longest an ion is followed, in gyroperiods.
+	* @param ion The test ion: a main ion by default, or an impurity ion
+	*        of a given mass and charge.
 	* @return The ions that hit, how many were lost, and the largest error
-	*         in energy conservation as a fraction of the drop.
+	*         in energy conservation as a fraction of the drop (times the
+	*         charge).
 	*/
 	Impacts sample_impacts(const Params& p, const Model model,
 		const int num_ions, const std::uint64_t seed,
 		const double start_rho_s, const int steps_per_gyro,
-		const int max_gyros)
+		const int max_gyros, const TestIon& ion)
 	{
 		Impacts out {};
 		out.num_ions = num_ions;
+		const bool main_ion {ion.species == 0};
 		if (p.te == 0.0 || !(p.bmag > 0.0) || !(p.ion_mass_amu > 0.0)
-			|| num_ions <= 0)
+			|| num_ions <= 0 || (!main_ion && !(ion.mass_amu > 0.0
+			&& ion.charge > 0)))
 		{
 			out.lost = std::max(num_ions, 0);
 			return out;
 		}
 
-		const double mass {p.ion_mass_amu * Constants::amu_to_kg};
-		const double q_m {Constants::ev_to_j / mass};
-		const double c_s {std::sqrt(Constants::ev_to_j * (p.te + p.ti)
-			/ mass)};
+		// The test ion's mass, charge and drift along b into the magnetic
+		// presheath (named c_s for the main ion's, the Bohm speed)
+		const double mass {(main_ion ? p.ion_mass_amu : ion.mass_amu)
+			* Constants::amu_to_kg};
+		const double charge {main_ion ? 1.0
+			: static_cast<double>(ion.charge)};
+		const double q_m {charge * Constants::ev_to_j / mass};
+		const double c_s {main_ion
+			? std::sqrt(Constants::ev_to_j * (p.te + p.ti) / mass)
+			: std::sqrt(charge * Constants::ev_to_j * p.te / mass)};
 		const double v_th {std::sqrt(Constants::ev_to_j * p.ti / mass)};
 		const double omega {q_m * p.bmag};
 		const double dt {2.0 * Constants::pi / omega / steps_per_gyro};
@@ -530,10 +546,12 @@ namespace Sheath
 			-std::cos(p.theta), 0.0};
 		const std::array<double, 3> bvec {p.bmag * b[0], p.bmag * b[1],
 			0.0};
-		const double y0 {start_rho_s * p.rho_s};
+		const double y0 {start_rho_s * (main_ion ? p.rho_s
+			: std::max(p.rho_s, std::sqrt(c_s * c_s + v_th * v_th)
+			/ omega))};
 		const double y_lost {2.0 * y0};
 		const double phi_start {potential(p, model, y0)};
-		const double drop {phi_start - p.phi_wall};
+		const double drop {charge * (phi_start - p.phi_wall)};
 		out.start_distance = y0;
 
 		auto efield = [&](const double y) -> std::array<double, 3>
@@ -629,7 +647,7 @@ namespace Sheath
 				* 180.0 / Constants::pi;
 			smp.weight = v_par;
 			error[k] = drop != 0.0 ? std::abs(smp.energy - e_start - drop)
-				/ std::abs(p.phi_wall) : 0.0;
+				/ std::abs(charge * p.phi_wall) : 0.0;
 		}
 
 		for (int k {}; k < num_ions; ++k)
@@ -646,7 +664,8 @@ namespace Sheath
 	}
 
 	/**
-	* An empty table of D+ impacts for the given sheath. Points are added
+	* An empty table of impacts for the given sheath (of D+ by default,
+	* see add). Points are added
 	* with add and sampled with build.
 	*
 	* @param model "brooks" or "borodkina", the profile the ions fall
@@ -676,19 +695,43 @@ namespace Sheath
 				{return static_cast<std::uint64_t>(v + (1 << 20)) & 0x1fffff;};
 			return (u(k[0]) << 42) | (u(k[1]) << 21) | u(k[2]);
 		}
+
+		/// A test ion's key: 0 for a main ion, otherwise from its species,
+		/// charge and mass (to 1e-6 amu)
+		std::uint64_t ion_key(const TestIon& ion)
+		{
+			if (ion.species == 0) return 0;
+			const auto micro {static_cast<std::uint64_t>(std::llround(
+				ion.mass_amu * 1e6))};
+			return (static_cast<std::uint64_t>(ion.species) << 56)
+				^ (static_cast<std::uint64_t>(ion.charge) << 48) ^ micro;
+		}
+
+		/// Mixes the bits of x (splitmix64's finalizer), for seeds
+		std::uint64_t mix(std::uint64_t x)
+		{
+			x ^= x >> 30;
+			x *= 0xbf58476d1ce4e5b9ULL;
+			x ^= x >> 27;
+			x *= 0x94d049bb133111ebULL;
+			return x ^ (x >> 31);
+		}
 	}
 
 	/**
-	* The point for a wall element's sheath, added if it's new: the
-	* nearest grid point in theta, ln(Ti / Te) and log2(lambda_D / rho_s).
+	* The point for a wall element's sheath and a test ion, added if it's
+	* new: the nearest grid point in theta, ln(Ti / Te) and
+	* log2(lambda_D / rho_s), for that ion.
 	* theta is held below 90 degrees by half a step, since at 90 nothing
 	* reaches the wall (and nothing flows onto it along B either).
 	*
 	* @param p The element's sheath (make_params).
+	* @param ion The test ion: D+ (the main ion) by default, or an impurity
+	*        ion of a given species, mass and charge.
 	* @return The point, or -1 if there's no sheath (no plasma or no
 	*         field).
 	*/
-	int ImpactTable::add(const Params& p)
+	int ImpactTable::add(const Params& p, const TestIon& ion)
 	{
 		if (p.te == 0.0 || !(p.bmag > 0.0) || !std::isfinite(p.rho_s)
 			|| !(p.lambda_d > 0.0))
@@ -705,12 +748,14 @@ namespace Sheath
 				/ p.te) / log_ti_step)),
 			static_cast<int>(std::lround(std::log2(p.lambda_d / p.rho_s)
 				/ log2_lambda_step))};
-		const std::uint64_t key {impact_key(k)};
+		const std::pair<std::uint64_t, std::uint64_t> key {impact_key(k),
+			ion_key(ion)};
 		const auto it {m_index.find(key)};
 		if (it != m_index.end()) return it->second;
 		const int point {static_cast<int>(m_keys.size())};
 		m_index.emplace(key, point);
 		m_keys.push_back(k);
+		m_ions.push_back(ion);
 		m_built = false;
 		return point;
 	}
@@ -754,10 +799,11 @@ namespace Sheath
 	}
 
 	/**
-	* Samples every point not sampled yet: num_ions test ions through its
-	* sheath (sample_impacts, which runs them in parallel), with a seed of
-	* its own from its grid indices, so a point's samples don't depend on
-	* which other points the run has. Energies are kept over Te and the
+	* Samples every point not sampled yet: num_ions of its test ions
+	* through its sheath (sample_impacts, which runs them in parallel),
+	* with a seed of its own from its grid indices (and for an impurity
+	* ion, its key), so a point's samples don't depend on which other
+	* points the run has. Energies are kept over Te and the
 	* weights normalized to add up to 1.
 	*/
 	void ImpactTable::build()
@@ -767,9 +813,11 @@ namespace Sheath
 		{
 			if (!m_samples[point].empty()) continue;
 			const Params p {point_params(static_cast<int>(point))};
-			const std::uint64_t seed {m_seed * 0x9e3779b97f4a7c15ULL
-				^ impact_key(m_keys[point])};
-			Impacts r {sample_impacts(p, m_model, m_num_ions, seed)};
+			const std::uint64_t ion {ion_key(m_ions[point])};
+			const std::uint64_t seed {(m_seed * 0x9e3779b97f4a7c15ULL
+				^ impact_key(m_keys[point])) ^ (ion == 0 ? 0 : mix(ion))};
+			Impacts r {sample_impacts(p, m_model, m_num_ions, seed, 10.0,
+				100, 2000, m_ions[point])};
 			m_lost += r.lost;
 			m_max_energy_error = std::max(m_max_energy_error,
 				r.max_energy_error);
@@ -783,6 +831,16 @@ namespace Sheath
 			m_samples[point] = std::move(r.hits);
 		}
 		m_built = true;
+	}
+
+	/**
+	* A point's test ion.
+	*
+	* @param point A point from add.
+	*/
+	const TestIon& ImpactTable::point_ion(const int point) const
+	{
+		return m_ions.at(point);
 	}
 
 	/// The sheath profile the ions fall through

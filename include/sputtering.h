@@ -283,6 +283,12 @@ namespace Sputtering
 		std::shared_ptr<const OpenADAS::OpenADAS> acd {};
 	};
 
+	/// With the sheath model, an impurity charge state with more than this
+	/// share of the projectile's ions at an element gets test ions pushed
+	/// through the sheath (Sheath::ImpactTable); rarer ones use the formula,
+	/// which saves sampling points that hardly change the yield
+	inline constexpr double min_sheath_frac {1e-3};
+
 	Projectile make_projectile(const Options::SputProjectile& spec,
 		const YieldTable& table, const Options::Options& opts);
 
@@ -328,6 +334,10 @@ namespace Sputtering
 		std::vector<int> m_chan_offset {};	///< n_idx + 1 values
 		std::vector<int> m_chan_proj {};	///< Projectile index
 		std::vector<int> m_chan_charge {};	///< Charge state
+		std::vector<int> m_chan_point {};	///< Its impact table point, or
+											///< -1 for the formula
+		std::vector<double> m_chan_frac {};	///< The charge's share of the
+											///< projectile's ions
 		std::vector<double> m_chan_weight {};	///< Atoms sputtered per
 												///< background ion: density
 												///< over ne x share of the
@@ -403,6 +413,8 @@ namespace Sputtering
 		const std::vector<int>& channel_offset() const;
 		const std::vector<int>& channel_projectile() const;
 		const std::vector<int>& channel_charge() const;
+		const std::vector<int>& channel_point() const;
+		const std::vector<double>& channel_fraction() const;
 		const std::vector<double>& channel_weight() const;
 		const std::vector<std::array<double, 4>>& cell_bounds() const;
 		const std::vector<double>& phi_wall() const;

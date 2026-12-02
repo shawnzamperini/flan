@@ -3152,36 +3152,113 @@ TEST_F(SputteringTable, SelfBoundary)
 	EXPECT_DOUBLE_EQ(self.self_total(), 2.0 * w0);
 }
 
-// With the background ions' impacts from the sheath model, the impurity
-// ions still use the formula (until they get their own test ions), and
-// print_summary says so; the background ions' channel gets their
-// sampled yield
+// With the sheath model the impurity ions get test ions of their own:
+// O3+ in the D sheath, at a point of its own, with its yield the average
+// over that point's samples (energies times Te). A step at 220 eV, near
+// O3+'s mean energy, makes the yield depend on the samples. The
+// channels add up to the yield as before.
 TEST_F(SputteringTable, ImpuritySheathModel)
 {
-	// A slab wall at one field angle needs only one impact-table point
+	// A slab wall at one field angle needs only one point per ion
 	const auto opts {slab_wall_options("ymin", 10.0)};
 	const auto bkg {Background::read_bkg(opts)};
 	const Sputtering::Surface surface(bkg);
 	write(constant_table(0.02));
-	write(oxygen_step(150.0, 0.5), m_self_path);
+	write(oxygen_step(220.0, 0.5), m_self_path);
+	const Sputtering::YieldTable o_table {m_self_path};
 	Options::SputProjectile spec {};
 	spec.atom_num = 8;
 	spec.conc = 0.01;
 	spec.charge = 3;
 	const Sputtering::Source source(surface, bkg,
 		Sputtering::YieldTable {m_path}, opts, Sheath::Model::brooks,
-		{Sputtering::make_projectile(spec,
-		Sputtering::YieldTable {m_self_path}, opts)});
+		{Sputtering::make_projectile(spec, o_table, opts)});
+	ASSERT_NE(source.impacts(), nullptr);
+	EXPECT_EQ(source.impacts()->size(), 2u);
+
 	for (std::size_t idx {}; idx < source.yield().size(); ++idx)
 	{
 		EXPECT_NEAR(source.projectile_yield(0)[idx], 0.02, 1e-12);
-		EXPECT_NEAR(source.projectile_yield(1)[idx], 0.5, 1e-12);
-		EXPECT_NEAR(source.channel_weight()[source.channel_offset()[idx]],
-			0.02, 1e-12);
+		const int k0 {source.channel_offset()[idx]};
+		ASSERT_EQ(source.channel_offset()[idx + 1] - k0, 2);
+		const int k {k0 + 1};
+		EXPECT_EQ(source.channel_projectile()[k], 1);
+		EXPECT_EQ(source.channel_charge()[k], 3);
+		const int point {source.channel_point()[k]};
+		ASSERT_GE(point, 0);
+		ASSERT_NE(point, source.channel_point()[k0]);
+		const auto& ion {source.impacts()->point_ion(point)};
+		EXPECT_EQ(ion.species, 8);
+		EXPECT_EQ(ion.charge, 3);
+		EXPECT_NEAR(ion.mass_amu, 15.9994, 1e-12);
+
+		double y {};
+		for (const auto& smp : source.impacts()->samples(point))
+			y += smp.weight * o_table.get_yield(smp.energy * 20.0, smp.angle);
+		EXPECT_TRUE(y > 0.05 && y < 0.45) << y;
+		EXPECT_NEAR(source.projectile_yield(1)[idx], y, 1e-12);
+		EXPECT_NEAR(source.channel_weight()[k], 0.01 * y, 1e-14);
 	}
 	expect_channels_add_up(source);
-	std::ostringstream out {};
-	source.print_summary(out);
-	EXPECT_NE(out.str().find("formula at sput_angle_val"),
-		std::string::npos) << out.str();
+}
+
+namespace
+{
+	// Ionizing Li2+ is slow, so Li3+ is a tiny share of the ions
+	double scd_slow_top(int c, double te, double ne)
+	{
+		return c == 2 ? 1e-25 : OpenADASTest::scd_rate(c, te, ne);
+	}
+}
+
+// With the sheath model, a coronal charge state with less than
+// min_sheath_frac of the ions uses the formula, and the others get test
+// ions
+TEST_F(SputteringTable, ImpurityRareChargeFormula)
+{
+	using namespace OpenADASTest;
+	const fs::path root {write_fake_adas_dir("rare_charge", scd_slow_top,
+		acd_rate)};
+	auto scd {std::make_shared<const OpenADAS::OpenADAS>(root.string(),
+		fake_year, fake_Z, "scd")};
+	auto acd {std::make_shared<const OpenADAS::OpenADAS>(root.string(),
+		fake_year, fake_Z, "acd")};
+	const auto f {OpenADAS::coronal_fractions(*scd, *acd, 1e19, 20.0)};
+	ASSERT_GT(f[3], 0.0);
+	ASSERT_LT(f[3], Sputtering::min_sheath_frac);
+	ASSERT_GT(f[2], Sputtering::min_sheath_frac);
+
+	const auto opts {slab_wall_options("ymin", 10.0)};
+	const auto bkg {Background::read_bkg(opts)};
+	const Sputtering::Surface surface(bkg);
+	write(constant_table(0.02));
+	Table li {constant_table(0.3)};
+	li.projectile_Z = fake_Z;
+	li.projectile_mass_amu = 6.94;
+	write(li, m_self_path);
+	Options::SputProjectile spec {};
+	spec.atom_num = fake_Z;
+	spec.conc = 0.05;
+	spec.charge = 0;
+	Sputtering::Projectile p {Sputtering::make_projectile(spec,
+		Sputtering::YieldTable {m_self_path}, opts)};
+	p.scd = scd;
+	p.acd = acd;
+	const Sputtering::Source source(surface, bkg,
+		Sputtering::YieldTable {m_path}, opts, Sheath::Model::brooks, {p});
+
+	for (std::size_t idx {}; idx < source.yield().size(); ++idx)
+	{
+		for (int k {source.channel_offset()[idx] + 1};
+			k < source.channel_offset()[idx + 1]; ++k)
+		{
+			const int q {source.channel_charge()[k]};
+			EXPECT_NEAR(source.channel_fraction()[k], f[q], 1e-12);
+			if (q == 3) EXPECT_EQ(source.channel_point()[k], -1);
+			else EXPECT_GE(source.channel_point()[k], 0);
+		}
+		// A constant yield: the projectile's is 0.3 whichever way
+		EXPECT_NEAR(source.projectile_yield(1)[idx], 0.3, 1e-12);
+	}
+	expect_channels_add_up(source);
 }

@@ -9,6 +9,7 @@
 #include <array>
 #include <cstdint>
 #include <iosfwd>
+#include <map>
 #include <unordered_map>
 #include <vector>
 
@@ -37,6 +38,23 @@ namespace Sheath
 							///< start (m/s)
 	};
 
+	/**
+	* The ion sample_impacts pushes through the sheath, which is always
+	* the main ions' (Params). By default (species 0) it's a main ion,
+	* drifting into the magnetic presheath at the sound speed c_s along B.
+	* An impurity ion (species = its atomic number) has its own mass and
+	* charge q, and drifts in at u with m u^2 / 2 = q Te / 2, what the
+	* presheath potential gives it: so its mean energy at the wall is
+	* q (sheath + presheath) + 2 Ti, as in Sputtering::sheath_energy and
+	* the formula.
+	*/
+	struct TestIon
+	{
+		int species {};			///< Atomic number, 0 for a main ion
+		double mass_amu {};		///< Mass (amu), for an impurity
+		int charge {1};			///< Charge, for an impurity
+	};
+
 	/// What sample_impacts returns
 	struct Impacts
 	{
@@ -52,10 +70,11 @@ namespace Sheath
 
 	Impacts sample_impacts(const Params& p, Model model, int num_ions,
 		std::uint64_t seed, double start_rho_s = 10.0,
-		int steps_per_gyro = 100, int max_gyros = 2000);
+		int steps_per_gyro = 100, int max_gyros = 2000,
+		const TestIon& ion = {});
 
 	/**
-	* D+ impact samples (sample_impacts) on a grid of the three numbers
+	* Impact samples (sample_impacts) on a grid of the three numbers
 	* the one-dimensional problem depends on, for the sputtered source
 	* (sput_impact_opt = "sheath"). In units of rho_s, c_s and Te, an
 	* ion's path through the sheath depends only on the field angle theta
@@ -64,6 +83,10 @@ namespace Sheath
 	* theta_step in theta, a factor exp(log_ti_step) in Ti / Te and
 	* 2^log2_lambda_step in lambda_D / rho_s. Only the points the run
 	* uses are made (add), then sampled (build). See sheath.cpp.
+	*
+	* The test ions are D+ by default. Impurity ions (TestIon) in the same
+	* D sheath get points of their own for each species and charge, since
+	* their path also depends on q and their mass over D's.
 	*/
 	class ImpactTable
 	{
@@ -82,9 +105,11 @@ namespace Sheath
 		double m_drop_te {-1.0};
 		int m_num_ions {default_num_ions};
 		std::uint64_t m_seed {1};
-		std::unordered_map<std::uint64_t, int> m_index {};	///< Key to point
+		/// (grid key, test ion key) to point
+		std::map<std::pair<std::uint64_t, std::uint64_t>, int> m_index {};
 		std::vector<std::array<int, 3>> m_keys {};	///< Grid indices of
 													///< each point
+		std::vector<TestIon> m_ions {};		///< Test ion of each point
 		/// Each point's samples, energies over Te and weights summing to 1
 		std::vector<std::vector<ImpactSample>> m_samples {};
 		int m_lost {};
@@ -98,7 +123,7 @@ namespace Sheath
 			double f_d = -1.0, double drop_te = -1.0,
 			int num_ions = default_num_ions, std::uint64_t seed = 1);
 
-		int add(const Params& p);
+		int add(const Params& p, const TestIon& ion = {});
 		void build();
 
 		Model model() const;
@@ -108,6 +133,7 @@ namespace Sheath
 		const std::vector<ImpactSample>& samples(int point) const;
 		std::array<double, 3> point_values(int point) const;
 		Params point_params(int point) const;
+		const TestIon& point_ion(int point) const;
 		int lost() const;
 		double max_energy_error() const;
 	};

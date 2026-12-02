@@ -713,3 +713,138 @@ TEST(SheathImpactTable, ScalesWithTe)
 	EXPECT_NEAR(a_tab, a2, 5.0 * sd * std::sqrt(2.0 / 2000.0));
 	EXPECT_NEAR(e_tab * te, e2, 0.03 * e2);
 }
+
+namespace
+{
+	/// A C4+ test ion
+	Sheath::TestIon carbon4()
+	{
+		Sheath::TestIon ion {};
+		ion.species = 6;
+		ion.mass_amu = 12.011;
+		ion.charge = 4;
+		return ion;
+	}
+
+	/// The flux-weighted mean impact energy of a sample (eV)
+	double mean_energy(const Sheath::Impacts& r)
+	{
+		double w {}, e {};
+		for (const auto& h : r.hits)
+		{
+			w += h.weight;
+			e += h.weight * h.energy;
+		}
+		return e / w;
+	}
+}
+
+// Impurity test ions (C4+, O6+) in the D sheath: each hits with its
+// starting energy plus q e (phi(start) - phi_wall), to 1e-3 of the drop,
+// nearly all hit, and they start at least 10 rho_s away (further when
+// their own gyroradius is bigger, e.g. C2+)
+TEST(SheathImpacts, ImpurityEnergyConserved)
+{
+	Sheath::TestIon o6 {8, 15.9994, 6};
+	Sheath::TestIon c2 {6, 12.011, 2};
+	for (const auto m : {Sheath::Model::brooks, Sheath::Model::borodkina})
+	for (const double deg : {0.0, 60.0, 85.0, 89.0})
+	for (const auto& ion : {carbon4(), o6, c2})
+	{
+		const auto p {params_at(deg)};
+		const auto r {Sheath::sample_impacts(p, m, 200, 7, 10.0, 100, 2000,
+			ion)};
+		EXPECT_LE(r.lost, 4) << static_cast<int>(m) << " " << deg;
+		EXPECT_LT(r.max_energy_error, 1e-3) << static_cast<int>(m) << " "
+			<< deg;
+		EXPECT_GE(r.start_distance, 10.0 * p.rho_s * (1.0 - 1e-12));
+		for (const auto& h : r.hits)
+			EXPECT_GT(h.energy, -ion.charge * p.phi_wall * 0.99);
+	}
+	EXPECT_GT(Sheath::sample_impacts(params_at(60.0), Sheath::Model::brooks,
+		10, 7, 10.0, 100, 2000, c2).start_distance, 12.0
+		* params_at(60.0).rho_s);
+}
+
+// The mean impact energy, weighted by the flux, is the drop times the
+// charge plus the mean starting energy. A Maxwellian at Ti drifting at u
+// along B, weighted by its speed along B, has a mean energy of
+// m u^2 / 2 + 5 Ti / 2 (the formula's thermal energy, 2 Ti, is for no
+// drift). The drift is the sound speed for D+, m u^2 / 2 = (Te + Ti) / 2,
+// and q Te / 2 for an impurity ion.
+TEST(SheathImpacts, MeanEnergy)
+{
+	const auto p {params_at(60.0)};
+	for (const auto m : {Sheath::Model::brooks, Sheath::Model::borodkina})
+	{
+		const auto d {Sheath::sample_impacts(p, m, 4000, 3)};
+		const double drop {Sheath::potential(p, m, d.start_distance)
+			- p.phi_wall};
+		EXPECT_NEAR(mean_energy(d), drop + 0.5 * (p.te + p.ti) + 2.5 * p.ti,
+			0.01 * mean_energy(d)) << static_cast<int>(m);
+
+		const auto c {Sheath::sample_impacts(p, m, 4000, 3, 10.0, 100, 2000,
+			carbon4())};
+		const double c_drop {Sheath::potential(p, m, c.start_distance)
+			- p.phi_wall};
+		EXPECT_NEAR(mean_energy(c), 4.0 * c_drop + 4.0 * 0.5 * p.te
+			+ 2.5 * p.ti, 0.01 * mean_energy(c)) << static_cast<int>(m);
+	}
+}
+
+// A test ion that isn't one (no mass) is lost
+TEST(SheathImpacts, ImpurityNeedsMass)
+{
+	Sheath::TestIon bad {6, 0.0, 4};
+	const auto r {Sheath::sample_impacts(params_at(60.0),
+		Sheath::Model::brooks, 10, 1, 10.0, 100, 2000, bad)};
+	EXPECT_TRUE(r.hits.empty());
+	EXPECT_EQ(r.lost, 10);
+}
+
+// Impurity ions get points of their own at the same grid point, one per
+// species and charge, and adding them doesn't change the D+ points'
+// samples (each point's seed is its own)
+TEST(SheathImpactTable, ImpurityPoints)
+{
+	Sheath::ImpactTable d_only(Sheath::Model::brooks, me_amu, mi_amu, -1.0,
+		-1.0, 200, 3);
+	const int d0 {d_only.add(params_at(60.0))};
+	d_only.build();
+
+	Sheath::ImpactTable both(Sheath::Model::brooks, me_amu, mi_amu, -1.0,
+		-1.0, 200, 3);
+	auto c3 {carbon4()};
+	c3.charge = 3;
+	const int c4_point {both.add(params_at(60.0), carbon4())};
+	const int c3_point {both.add(params_at(60.0), c3)};
+	const int d_point {both.add(params_at(60.0))};
+	EXPECT_EQ(both.add(params_at(60.2), carbon4()), c4_point);
+	EXPECT_NE(c4_point, c3_point);
+	EXPECT_NE(c4_point, d_point);
+	EXPECT_EQ(both.size(), 3u);
+	EXPECT_EQ(both.point_ion(c4_point).charge, 4);
+	EXPECT_EQ(both.point_ion(d_point).species, 0);
+	both.build();
+
+	const auto& a {d_only.samples(d0)};
+	const auto& b {both.samples(d_point)};
+	ASSERT_EQ(a.size(), b.size());
+	for (std::size_t k {}; k < a.size(); ++k)
+	{
+		EXPECT_EQ(a[k].energy, b[k].energy);
+		EXPECT_EQ(a[k].angle, b[k].angle);
+		EXPECT_EQ(a[k].weight, b[k].weight);
+	}
+
+	// The C4+ samples, energies over Te: about 4 times D+'s drop
+	double w {}, e_c {}, e_d {};
+	for (const auto& h : both.samples(c4_point))
+	{
+		w += h.weight;
+		e_c += h.weight * h.energy;
+	}
+	for (const auto& h : b) e_d += h.weight * h.energy;
+	EXPECT_NEAR(w, 1.0, 1e-12);
+	EXPECT_GT(e_c, 2.0 * e_d);
+}
