@@ -2,6 +2,7 @@
 #include <array>
 #include <filesystem>
 #include <gtest/gtest.h>
+#include "gpu_real_tolerance.h"
 #include <string>
 #include <unistd.h>
 
@@ -204,15 +205,17 @@ namespace
 			max_v[2] = std::max(max_v[2], std::abs(cpu.vz()[i]));
 		}
 		ASSERT_GT(max_c, 0.0);
+		// The fields' float rounding in float (gpu_real_tolerance.h)
+		const double r {GpuRealTolerance::by_precision(1e-10, 1e-6)};
 		int bad {};
 		for (int i {}; i < cpu.N(); ++i)
 		{
-			const bool ok {std::abs(gpu.vX()[i] - cpu.vX()[i]) < 1e-10 * max_c
-				&& std::abs(gpu.vY()[i] - cpu.vY()[i]) < 1e-10 * max_c
-				&& std::abs(gpu.vZ()[i] - cpu.vZ()[i]) < 1e-10 * max_c
-				&& std::abs(gpu.vx()[i] - cpu.vx()[i]) < 1e-10 * max_v[0]
-				&& std::abs(gpu.vy()[i] - cpu.vy()[i]) < 1e-10 * max_v[1]
-				&& std::abs(gpu.vz()[i] - cpu.vz()[i]) < 1e-10 * max_v[2]};
+			const bool ok {std::abs(gpu.vX()[i] - cpu.vX()[i]) < r * max_c
+				&& std::abs(gpu.vY()[i] - cpu.vY()[i]) < r * max_c
+				&& std::abs(gpu.vZ()[i] - cpu.vZ()[i]) < r * max_c
+				&& std::abs(gpu.vx()[i] - cpu.vx()[i]) < r * max_v[0]
+				&& std::abs(gpu.vy()[i] - cpu.vy()[i]) < r * max_v[1]
+				&& std::abs(gpu.vz()[i] - cpu.vz()[i]) < r * max_v[2]};
 			if (!ok && bad++ < 5)
 			{
 				ADD_FAILURE() << "particle " << i << " zone "

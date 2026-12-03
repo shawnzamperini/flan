@@ -5,6 +5,8 @@
 */
 #pragma once
 
+#include "gpu_real.h"
+
 namespace OpenADAS
 {
 	/**
@@ -14,7 +16,10 @@ namespace OpenADAS
 	* The values are already converted from the file's log10 units. rates
 	* holds one ntemp x ndens table per charge state, one after the other,
 	* each indexed by te_index * ndens + ne_index (see get_charge_slice in
-	* openadas.cu).
+	* openadas.cu). In GpuReal, the GPU's working precision (gpu_real.h):
+	* OpenADAS::to_device converts them. A rate below float's smallest
+	* normal value (1e-38 m^3/s) loses digits or becomes 0, which only
+	* happens where the probability it gives is negligible anyway.
 	*/
 	struct OpenADASDevice
 	{
@@ -27,9 +32,9 @@ namespace OpenADAS
 		int charge_high;	///< Highest charge in the file (IZ1MAX)
 
 		// Device pointers
-		double* te;			///< Electron temperatures (eV), size ntemp
-		double* ne;			///< Electron densities (m^-3), size ndens
-		double* rates;		///< Rate coefficients (m^3/s), size ndens *
+		GpuReal* te;		///< Electron temperatures (eV), size ntemp
+		GpuReal* ne;		///< Electron densities (m^-3), size ndens
+		GpuReal* rates;		///< Rate coefficients (m^3/s), size ndens *
 							///< ntemp * (charge_high - charge_low + 1)
 
 	};  // OpenADASDevice

@@ -15,6 +15,7 @@
 
 #include "background.h"
 #include "background_device.h"
+#include "gpu_real_tolerance.h"
 #include "indices.cuh"
 #include "interpolate.cuh"
 #include "options.h"
@@ -236,8 +237,11 @@ TEST(InterpolateCUDA, SlabLinearField)
 
 	const Point p {0, 20e-6, 0.023, 0.01, 0.007};
 	const auto got {run(bkg, {p})};
-	EXPECT_NEAR(got[0].dxdX, p.x + 2 * p.y + 3 * p.z, 1e-12);
-	EXPECT_NEAR(got[0].ne, p.t + p.x + 2 * p.y + 3 * p.z, 1e-12);
+	// Exact to rounding in double; to the fields' float rounding (about
+	// 6e-8 of values near 0.06) in float
+	const double tol {GpuRealTolerance::by_precision(1e-12, 1e-7)};
+	EXPECT_NEAR(got[0].dxdX, p.x + 2 * p.y + 3 * p.z, tol);
+	EXPECT_NEAR(got[0].ne, p.t + p.x + 2 * p.y + 3 * p.z, tol);
 }
 
 

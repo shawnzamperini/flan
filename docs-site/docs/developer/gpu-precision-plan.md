@@ -5,8 +5,9 @@ in single precision (`float`) instead of double. The work goes on the
 branch `gpu-precision`, from `main`.
 
 Status: written 2026-12-02. Decisions 1 to 3 made. P0 done on a consumer
-GPU and an A100 (go on both). P1 to P4 done (audit, plumbing,
-small-angle rewrite, collisions in float); P5 is next.
+GPU and an A100 (go on both). P1 to P5 done (audit, plumbing,
+small-angle rewrite, collisions in float, background and tables in
+float); P6 is next.
 
 Earlier plans (the GPU port, the live-slot list, collision-kernel
 divergence, the sheath, reflection, anomalous diffusion, the HERMES and
@@ -402,6 +403,34 @@ collision kernel alone.
 **P5. Background and tables in float.** `BackgroundDevice` fields, the
 OpenADAS tables, the yield and impact tables. Check: every `_gpu`
 regression variant, the ADAS unit tests, device memory per frame halved.
+
+Done 2026-12-02. Storage only: the `BackgroundDevice` plasma, field and
+basis-vector arrays and the OpenADAS tables are `GpuReal`, converted by
+`to_device` on the host. The interpolation (`interpolate.cuh`,
+`interp_aligned_flat`) reads them into double and still interpolates in
+double; whether that arithmetic goes to float is for P6, once the
+kernels' own arithmetic is. The OpenADAS lookup is in `GpuReal`
+throughout, as its probabilities already were. Left double, against the
+P1 table: the wall mask `chi` (3D, read once per step through
+`BoundaryParams`, which the CPU shares) and, as the P1 audit found, the
+yield and impact tables (read once per birth or landing).
+`Background::device_bytes` counts the fields at `GpuReal`'s size, which
+`test_gpu_memory_cuda` checks against the measured drop in free memory.
+
+- Both builds pass every test, and the OpenADAS GPU tests pass in float
+  with the real rate files. Four GPU-against-CPU tests compared
+  interpolated fields to 1e-8 to 1e-12; in float they take a tolerance a
+  few float roundings wide (`tests/gpu_real_tolerance.h`), and the
+  sheath test still matches the CPU's sub-step counts exactly.
+- Every `_gpu` regression variant (24: friction, thermal force, grad-B
+  drift, prompt redeposition, self-sputtering, reflection, anomalous
+  diffusion, impurity-projectile sputtering) passes its checker in float
+  and in double. E.g. prompt redeposition `drop0_gpu`: redeposited
+  fraction 0.583 in float, 0.593 in double, Fussmann 0.587 ± 0.024.
+- A double run of `bent_gpu` first reported "Using 0 GPU(s)": the GPU
+  wasn't visible for a moment (WSL), and the run followed no particles
+  but finished normally. `ImpurityTransport` now stops with an error when
+  `use_gpu` is on and no GPU can be counted. The rerun passed.
 
 **P6. The rest in float.** Boris rotation and E kick, anomalous
 diffusion, the sheath push. Check: `reg_drifts` (a `_gpu` variant for

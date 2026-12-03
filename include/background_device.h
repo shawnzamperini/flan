@@ -4,6 +4,7 @@
 */
 #pragma once
 
+#include "gpu_real.h"
 #include "zones_hd.h"
 
 namespace Background
@@ -18,6 +19,14 @@ namespace Background
 	* dim1 = tdim for the 4D (t, x, y, z) fields and dim1 = 1 for the 3D
 	* (x, y, z) ones. Vector components are in physical (Cartesian) X, Y and
 	* Z.
+	*
+	* The plasma and field data and the basis vectors are stored in
+	* GpuReal, the GPU's working precision (gpu_real.h), which halves their
+	* memory and the bytes the kernels read in float; Background::to_device
+	* converts them. The times, the grids (in zones) and the wall mask chi
+	* stay double: the first two are compared against particle times and
+	* positions, and chi is read through Boundary::BoundaryParams, which the
+	* CPU shares.
 	*/
 	struct BackgroundDevice
 	{
@@ -35,50 +44,50 @@ namespace Background
 		double phi_sign;
 
 		// Plasma and field data, 4D
-		double* ne;		///< Electron density (m^-3)
-		double* te;		///< Electron temperature (eV)
-		double* ti;		///< Ion temperature (eV)
+		GpuReal* ne;		///< Electron density (m^-3)
+		GpuReal* te;		///< Electron temperature (eV)
+		GpuReal* ti;		///< Ion temperature (eV)
 		//double* vp;
 
-		double* bX;		///< Magnetic field X component (T)
-		double* bY;		///< Magnetic field Y component (T)
-		double* bZ;		///< Magnetic field Z component (T)
-		double* bmag;	///< Magnetic field magnitude (T)
+		GpuReal* bX;		///< Magnetic field X component (T)
+		GpuReal* bY;		///< Magnetic field Y component (T)
+		GpuReal* bZ;		///< Magnetic field Z component (T)
+		GpuReal* bmag;	///< Magnetic field magnitude (T)
 
 		//double* gradbX;
 		//double* gradbY;
 		//double* gradbZ;
 
-		double* eX;		///< Electric field X component (V/m)
-		double* eY;		///< Electric field Y component (V/m)
-		double* eZ;		///< Electric field Z component (V/m)
-		double* emag;	///< Electric field magnitude (V/m)
+		GpuReal* eX;		///< Electric field X component (V/m)
+		GpuReal* eY;		///< Electric field Y component (V/m)
+		GpuReal* eZ;		///< Electric field Z component (V/m)
+		GpuReal* emag;	///< Electric field magnitude (V/m)
 
-		double* uX;		///< Background flow X component (m/s)
-		double* uY;		///< Background flow Y component (m/s)
-		double* uZ;		///< Background flow Z component (m/s)
+		GpuReal* uX;		///< Background flow X component (m/s)
+		GpuReal* uY;		///< Background flow Y component (m/s)
+		GpuReal* uZ;		///< Background flow Z component (m/s)
 
 		/// Parallel ion and electron heat fluxes (W/m^2), for the thermal
 		/// force, or nullptr if the background has none
-		double* q_par_i;
-		double* q_par_e;
+		GpuReal* q_par_i;
+		GpuReal* q_par_e;
 
 		/// SOLEDGE3X wall mask chi, 3D (1 inside the wall), or nullptr if
 		/// the background has none
 		double* chi;
 
 		// Reciprocal (contravariant) basis vectors, 3D
-		double* dxdX;	///< Reciprocal basis vector grad x, X component
-		double* dxdY;	///< Reciprocal basis vector grad x, Y component
-		double* dxdZ;	///< Reciprocal basis vector grad x, Z component
+		GpuReal* dxdX;	///< Reciprocal basis vector grad x, X component
+		GpuReal* dxdY;	///< Reciprocal basis vector grad x, Y component
+		GpuReal* dxdZ;	///< Reciprocal basis vector grad x, Z component
 
-		double* dydX;	///< Reciprocal basis vector grad y, X component
-		double* dydY;	///< Reciprocal basis vector grad y, Y component
-		double* dydZ;	///< Reciprocal basis vector grad y, Z component
+		GpuReal* dydX;	///< Reciprocal basis vector grad y, X component
+		GpuReal* dydY;	///< Reciprocal basis vector grad y, Y component
+		GpuReal* dydZ;	///< Reciprocal basis vector grad y, Z component
 
-		double* dzdX;	///< Reciprocal basis vector grad z, X component
-		double* dzdY;	///< Reciprocal basis vector grad z, Y component
-		double* dzdZ;	///< Reciprocal basis vector grad z, Z component
+		GpuReal* dzdX;	///< Reciprocal basis vector grad z, X component
+		GpuReal* dzdY;	///< Reciprocal basis vector grad z, Y component
+		GpuReal* dzdZ;	///< Reciprocal basis vector grad z, Z component
 
 		// Tangent (covariant) basis vectors, 3D
 		double* dXdx;	///< Tangent basis vector dR/dx, X component

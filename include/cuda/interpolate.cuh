@@ -226,7 +226,9 @@ namespace Interpolate
 	* The field values at the 8 stencil corners are passed to
 	* trilinear_box (utilities_hd.h, shared with the CPU), which clamps
 	* the weights to [0, 1], so there
-	* is no extrapolation past the box of cell centers.
+	* is no extrapolation past the box of cell centers. The field is
+	* stored in GpuReal; its values are read into double and interpolated
+	* in double, like the 4D fields.
 	*
 	* @param field Flattened 3D field on the device.
 	* @param s Stencil from build_stencil_3d, built at this point.
@@ -236,7 +238,7 @@ namespace Interpolate
 	* @return Interpolated field value.
 	*/
 	__device__ __forceinline__
-	double interpolate_field_3d(const double* __restrict__ field,
+	double interpolate_field_3d(const GpuReal* __restrict__ field,
 		const InterpolationStencil& s, double x, double y, double z)
 	{
 
@@ -250,7 +252,7 @@ namespace Interpolate
 		#pragma unroll
 		for (int i = 0; i < 8; ++i)
 		{
-			verts0[i] = field[s.base0 + s.local[i]];
+			verts0[i] = static_cast<double>(field[s.base0 + s.local[i]]);
 		}
 
 		// Trilinear interpolation within the spatial cell defined
@@ -282,7 +284,7 @@ namespace Interpolate
 	* @return Interpolated field value.
 	*/
 	__device__ __forceinline__
-	double interpolate_field_4d(const double* __restrict__ field,
+	double interpolate_field_4d(const GpuReal* __restrict__ field,
 		const InterpolationStencil& s, double t, double x, double y, double z)
 	{
 
@@ -297,8 +299,8 @@ namespace Interpolate
 		#pragma unroll
 		for (int i = 0; i < 8; ++i)
 		{
-			verts0[i] = field[s.base0 + s.local[i]];
-			verts1[i] = field[s.base1 + s.local[i]];
+			verts0[i] = static_cast<double>(field[s.base0 + s.local[i]]);
+			verts1[i] = static_cast<double>(field[s.base1 + s.local[i]]);
 		}
 
 		// Trilinear interpolation at the particle location for this
@@ -344,14 +346,14 @@ namespace Interpolate
 	*/
 	__device__ __forceinline__
 	double interp_plasma(const Background::BackgroundDevice& bkg_d,
-		const double* __restrict__ field, const InterpolationStencil& s,
+		const GpuReal* __restrict__ field, const InterpolationStencil& s,
 		const int zone, double t, double x, double y, double z)
 	{
 		if (Zones::has_z_shift(bkg_d.zones, zone))
 		{
-			const double* fields[1] {field};
+			const GpuReal* fields[1] {field};
 			double out[1];
-			Utilities::interp_aligned_flat<double, 1>(fields, bkg_d.zones,
+			Utilities::interp_aligned_flat<GpuReal, 1>(fields, bkg_d.zones,
 				bkg_d.times, bkg_d.tdim, zone, t, x, y, z, 0.0, out);
 			return out[0];
 		}
@@ -382,14 +384,14 @@ namespace Interpolate
 	*/
 	__device__ __forceinline__
 	void interp_plasma_vec3(const Background::BackgroundDevice& bkg_d,
-		const double* fX, const double* fY, const double* fZ,
+		const GpuReal* fX, const GpuReal* fY, const GpuReal* fZ,
 		const InterpolationStencil& s, const int zone, double t, double x,
 		double y, double z, double out[3])
 	{
 		if (Zones::has_z_shift(bkg_d.zones, zone))
 		{
-			const double* fields[3] {fX, fY, fZ};
-			Utilities::interp_aligned_flat<double, 3>(fields, bkg_d.zones,
+			const GpuReal* fields[3] {fX, fY, fZ};
+			Utilities::interp_aligned_flat<GpuReal, 3>(fields, bkg_d.zones,
 				bkg_d.times, bkg_d.tdim, zone, t, x, y, z, bkg_d.phi_sign,
 				out);
 			return;

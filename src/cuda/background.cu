@@ -13,6 +13,8 @@
 */
 #include <cuda_runtime.h>
 #include <string>
+#include <type_traits>
+#include <vector>
 
 #include "background.h"
 #include "background_device.h"
@@ -67,23 +69,37 @@ namespace Background
 		// Global memory allocation and copies
 		// -----------------------------------
 
-		// Allocates a device array and copies a field into it. Every
+		// Allocates a device array and copies a field into it, as D: the
+		// plasma, field and basis vectors as GpuReal (converted on the
+		// host first when that's float), the wall mask as double. Every
 		// field to_device copies must be loaded and shaped like the zones
 		// (geometry with 1 frame, plasma with tdim), since the kernels
 		// index them all with the same layout.
-		auto copy_field = [](double*& dst, const auto& field,
+		auto copy_field = [](auto*& dst, const auto& field,
 			const std::size_t n, const char* name)
 		{
-			if (field.get_data().size() != n)
+			using D = std::remove_reference_t<decltype(*dst)>;
+			const auto& data {field.get_data()};
+			if (data.size() != n)
 			{
 				Errors::fatal_error(std::string("Background::to_device: ")
-					+ name + " has " + std::to_string(field.get_data().size())
+					+ name + " has " + std::to_string(data.size())
 					+ " values, but the zones and times need "
 					+ std::to_string(n) + ".");
 			}
-			Errors::check_cuda(cudaMalloc(&dst, n * sizeof(double)), name);
-			Errors::check_cuda(cudaMemcpy(dst, field.get_data().data(),
-				n * sizeof(double), cudaMemcpyHostToDevice), name);
+			Errors::check_cuda(cudaMalloc(&dst, n * sizeof(D)), name);
+			if constexpr (std::is_same_v<D, typename
+				std::decay_t<decltype(data)>::value_type>)
+			{
+				Errors::check_cuda(cudaMemcpy(dst, data.data(),
+					n * sizeof(D), cudaMemcpyHostToDevice), name);
+			}
+			else
+			{
+				const std::vector<D> converted(data.begin(), data.end());
+				Errors::check_cuda(cudaMemcpy(dst, converted.data(),
+					n * sizeof(D), cudaMemcpyHostToDevice), name);
+			}
 		};
 
 		// Reciprocal basis vectors (grad x, grad y, grad z), 3D

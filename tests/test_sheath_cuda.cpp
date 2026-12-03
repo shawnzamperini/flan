@@ -27,6 +27,7 @@
 #include <cuda_runtime.h>
 #include <filesystem>
 #include <gtest/gtest.h>
+#include "gpu_real_tolerance.h"
 #include <string>
 #include <unistd.h>
 #include <vector>
@@ -180,13 +181,16 @@ namespace
 			const double v {std::max(std::hypot(cpu.vX()[i], cpu.vY()[i],
 				cpu.vZ()[i]), std::hypot(slots.vX()[i], slots.vY()[i],
 				slots.vZ()[i]))};
+			// In float, the fields' rounding adds up over the hundreds of
+			// sub-steps (gpu_real_tolerance.h)
+			const double r {GpuRealTolerance::by_precision(1e-8, 1e-6)};
 			bool ok {nsub_gpu[i] == nsub[i]};
-			ok &= rel(gpu.vX()[i], cpu.vX()[i], v) < 1e-8;
-			ok &= rel(gpu.vY()[i], cpu.vY()[i], v) < 1e-8;
-			ok &= rel(gpu.vZ()[i], cpu.vZ()[i], v) < 1e-8;
-			ok &= rel(gpu.x()[i], cpu.x()[i], 1e-6) < 1e-8;
-			ok &= rel(gpu.y()[i], cpu.y()[i], 1e-6) < 1e-8;
-			ok &= rel(gpu.z()[i], cpu.z()[i], 1e-6) < 1e-8;
+			ok &= rel(gpu.vX()[i], cpu.vX()[i], v) < r;
+			ok &= rel(gpu.vY()[i], cpu.vY()[i], v) < r;
+			ok &= rel(gpu.vZ()[i], cpu.vZ()[i], v) < r;
+			ok &= rel(gpu.x()[i], cpu.x()[i], 1e-6) < r;
+			ok &= rel(gpu.y()[i], cpu.y()[i], 1e-6) < r;
+			ok &= rel(gpu.z()[i], cpu.z()[i], 1e-6) < r;
 			ok &= gpu.t()[i] == cpu.t()[i];
 			if (!ok && bad++ < 5)
 			{

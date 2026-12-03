@@ -12,6 +12,7 @@
 * recombine with a probability of rate * ne * dt.
 */
 #include <cuda_runtime.h>
+#include <vector>
 
 #include "background_device.h"
 #include "boundary_hd.h"
@@ -64,20 +65,20 @@ namespace OpenADAS
 		const int ncharges = m_charge_high - m_charge_low + 1;
 		const int nrates   = m_ndens * m_ntemp * ncharges;
 
-		// --- Allocate device memory ---
-		cudaMalloc(&oa_d.te,    m_ntemp * sizeof(double));
-		cudaMalloc(&oa_d.ne,    m_ndens * sizeof(double));
-		cudaMalloc(&oa_d.rates, nrates  * sizeof(double));
-
-		// --- Copy host to device ---
-		cudaMemcpy(oa_d.te, m_te.data(), m_ntemp * sizeof(double),
+		// --- Convert to GpuReal, then allocate and copy ---
+		const std::vector<GpuReal> te(m_te.begin(), m_te.end());
+		const std::vector<GpuReal> ne(m_ne.begin(), m_ne.end());
+		const std::vector<GpuReal> rates(m_rates.get_data().begin(),
+			m_rates.get_data().begin() + nrates);
+		cudaMalloc(&oa_d.te,    m_ntemp * sizeof(GpuReal));
+		cudaMalloc(&oa_d.ne,    m_ndens * sizeof(GpuReal));
+		cudaMalloc(&oa_d.rates, nrates  * sizeof(GpuReal));
+		cudaMemcpy(oa_d.te, te.data(), m_ntemp * sizeof(GpuReal),
 			cudaMemcpyHostToDevice);
-
-		cudaMemcpy(oa_d.ne, m_ne.data(), m_ndens * sizeof(double),
+		cudaMemcpy(oa_d.ne, ne.data(), m_ndens * sizeof(GpuReal),
 			cudaMemcpyHostToDevice);
-
-		cudaMemcpy(oa_d.rates, m_rates.get_data().data(), 
-			nrates * sizeof(double), cudaMemcpyHostToDevice);
+		cudaMemcpy(oa_d.rates, rates.data(), nrates * sizeof(GpuReal),
+			cudaMemcpyHostToDevice);
 
 	#endif
 
@@ -120,7 +121,7 @@ namespace OpenADAS
 	* @param charge_state Index of the charge state slice to return.
 	* @return Pointer to the ntemp * ndens slice for this charge state.
 	*/
-	__device__ inline const double* get_charge_slice(
+	__device__ inline const GpuReal* get_charge_slice(
 		const OpenADASDevice& oa_d, int charge_state)
 	{
 		int charge_index = charge_state;
@@ -168,13 +169,13 @@ namespace OpenADAS
 		// Ionization rate coefficients are indexed by charge. This is 
 		// because the zeroeth charge index in the underlying rate data is
 		// for neutral ionization (charge = 0), W0 --> W1+.
-		const double* iz_rate_q {get_charge_slice(oa_ioniz_d, q)};
+		const GpuReal* iz_rate_q {get_charge_slice(oa_ioniz_d, q)};
 
 		// Recombination rate coefficients are indexed by charge-1. This is
 		// because this zeroeth entry is for W1+ --> W0. So if we want that
 		// rate coefficient for, say, W1+, we need to pass it charge-1 so it
 		// chooses that zeroeth index.
-		const double* rc_rate_q {get_charge_slice(oa_recomb_d, q-1)};
+		const GpuReal* rc_rate_q {get_charge_slice(oa_recomb_d, q-1)};
 
 		// Branchless masks
 		const bool can_ionize {q < Z};	
@@ -185,19 +186,18 @@ namespace OpenADAS
 		// if the particle can't ionize or recombine so put in an if statement.
 		// Te must be passed into bilinear_interp first, then ne, to match the
 		// order of the indexing of the underlying 1D arrays.
-		// TEMPORARY: Casting ne, Te to double just to start but should modify
-		// eventually settle on float
-		double ioniz_rate {can_ionize ? 
-			Utilities::bilinear_interp(iz_rate_q, oa_ioniz_d.te, 
-			oa_ioniz_d.ntemp, oa_ioniz_d.ne, oa_ioniz_d.ndens, 
-			static_cast<double>(te), static_cast<double>(ne))
-			: 0.0};
-		double recomb_rate {can_recomb ? 
-			Utilities::bilinear_interp(rc_rate_q, 
-			oa_recomb_d.te, oa_recomb_d.ntemp, oa_recomb_d.ne, 
+		// The tables and the interpolation are in GpuReal
+		const GpuReal ioniz_rate {can_ionize ?
+			Utilities::bilinear_interp(iz_rate_q, oa_ioniz_d.te,
+			oa_ioniz_d.ntemp, oa_ioniz_d.ne, oa_ioniz_d.ndens,
+			static_cast<GpuReal>(te), static_cast<GpuReal>(ne))
+			: GpuReal(0.0)};
+		const GpuReal recomb_rate {can_recomb ?
+			Utilities::bilinear_interp(rc_rate_q,
+			oa_recomb_d.te, oa_recomb_d.ntemp, oa_recomb_d.ne,
 			oa_recomb_d.ndens,
-			static_cast<double>(te), static_cast<double>(ne))
-			: 0.0};
+			static_cast<GpuReal>(te), static_cast<GpuReal>(ne))
+			: GpuReal(0.0)};
 
 		// Compute probabilities
 		float ne_dt {ne * dt};

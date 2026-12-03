@@ -1481,7 +1481,15 @@ namespace ImpurityTransport
 		int num_gpus {};
 		if (opts.use_gpu_int() > 0)
 		{
-			cudaGetDeviceCount(&num_gpus);
+			// A GPU that can't be seen (none on the node, or the driver
+			// unavailable for a moment) would otherwise give 0 GPUs and a
+			// run that follows no particles but finishes normally
+			Errors::check_cuda(cudaGetDeviceCount(&num_gpus),
+				"use_gpu is on, but counting the GPUs");
+			if (num_gpus < 1)
+			{
+				Errors::fatal_error("use_gpu is on, but no GPU was found.");
+			}
 			std::cout << "Using " << num_gpus << " GPU(s)\n";
 		}
 		else
