@@ -148,6 +148,64 @@ TEST(UpdateVelocityGPU, UniformFieldBorisRotation)
 }
 
 
+
+/**
+* The magnetic rotation keeps the speed: W+ in a uniform 1 T field at
+* omega dt = 0.3, pushed 1e5 times, keeps |v| and v_par to double's
+* rounding in either precision. In float the rotation alone misses |v|
+* by a few roundings each step, the same way every step, which would add
+* up to about 2e-4 here; push_one puts v_par back and rescales the
+* perpendicular speed in double so it doesn't. Double's own rounding
+* drifts |v| by about 5e-17 a step. The particle isn't moved, only
+* pushed.
+*/
+TEST(UpdateVelocityGPU, UniformFieldKeepsSpeed)
+{
+	Options::Options opts {};
+	opts.set_bkg_source("slab");
+	opts.set_slab_bmag(1.0);
+	Background::Background bkg {Background::read_bkg(opts)};
+	Background::BackgroundDevice bkg_d {bkg.to_device()};
+
+	// W+ across and along B (B is along X in the slab)
+	const double mass {183.84 * Constants::amu_to_kg};
+	Slots::Slots slots(1);
+	slots.set_x(0, 0.025);
+	slots.set_y(0, 0.0);
+	slots.set_z(0, 0.0);
+	slots.set_vX(0, 3000.0);
+	slots.set_vY(0, 10000.0);
+	slots.set_vZ(0, -2000.0);
+	slots.set_q(0, 1.0);
+	slots.set_mass(mass);
+	slots.set_tidx(0, 0);
+	slots.set_xidx(0, 4);
+	slots.set_yidx(0, 4);
+	slots.set_zidx(0, 4);
+	slots.set_t(0, bkg.get_times()[0]);
+	slots.set_state(0, 0);
+	const double v0 {std::hypot(3000.0, 10000.0, -2000.0)};
+
+	const double omega {Constants::charge_e * 1.0 / mass};
+	const double dt {0.3 / omega};
+	constexpr int steps {100000};
+	Slots::SlotsDevice slots_d {slots.to_device()};
+	for (int n {}; n < steps; ++n)
+		Boris::update_velocity_gpu(slots_d, bkg_d, dt);
+	slots = slots.to_host(slots_d);
+	Slots::free_slots(slots_d);
+	Background::free_bkg(bkg_d);
+
+	const double v {std::hypot(slots.vX()[0], slots.vY()[0],
+		slots.vZ()[0])};
+	EXPECT_NEAR(v / v0, 1.0, 1e-10);
+	EXPECT_NEAR(slots.vX()[0], 3000.0, 1e-10 * v0);
+
+	// It did turn: the perpendicular velocity isn't where it started
+	EXPECT_GT(std::abs(slots.vY()[0] - 10000.0), 1.0);
+}
+
+
 // ---------------------------------------------------------------------
 // The GPU push against the CPU's (Boris::update_velocity_cpu) on the same
 // particles, spread over every zone of a multi-zone background: the

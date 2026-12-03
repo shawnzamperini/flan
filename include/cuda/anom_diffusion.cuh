@@ -17,6 +17,6 @@
 namespace AnomDiffusion
 {
 	void step_gpu(Slots::SlotsDevice& slots_d,
-		const Background::BackgroundDevice& bkg_d, const DiffusionView& d,
+		const Background::BackgroundDevice& bkg_d, const DiffusionViewDevice& d,
 		double dt, pcg32* rngs_d);
 }

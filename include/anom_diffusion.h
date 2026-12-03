@@ -43,7 +43,8 @@ namespace AnomDiffusion
 	*/
 	struct DiffusionDevice
 	{
-		DiffusionView view {};	///< Fields on the device, and coefficients
+		/// Fields on the device, in GpuReal, and coefficients
+		DiffusionViewDevice view {};
 		int device_id {-1};		///< GPU holding them, -1 for none
 	};
 
@@ -131,7 +132,7 @@ namespace AnomDiffusion
 		*/
 		DiffusionDevice to_device(int device_id) const;
 
-		/// Bytes the fields take on a GPU
+		/// Bytes the fields take on a GPU, in GpuReal
 		std::size_t device_bytes() const;
 	};
 }

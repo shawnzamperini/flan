@@ -13,6 +13,10 @@
 * With the sheath on, its field (sheath_hd.h) is added to the background's,
 * and particles that can reach it this step are pushed and moved in
 * sub-steps (substep_kernel, the GPU version of Boris::substep_cpu).
+*
+* The fields, the kicks and the rotation are in GpuReal (gpu_real.h); the
+* velocity stays double, with v along B and the speed across it put back
+* in double after the rotation (see push_one).
 */
 #include <cuda_runtime.h>
 #include <cstdio>
@@ -105,7 +109,7 @@ namespace Boris
 		// 0-2: dxdX, dxdY, dxdZ
 		// 3-5: dydX, dydY, dydZ
 		// 6-8: dzdX, dzdY, dzdZ
-		double rbv[9];
+		GpuReal rbv[9];
 		rbv[0] = Interpolate::interpolate_field_3d(bkg_d.dxdX, stencil_3d, x, y, z);
 		rbv[1] = Interpolate::interpolate_field_3d(bkg_d.dxdY, stencil_3d, x, y, z);
 		rbv[2] = Interpolate::interpolate_field_3d(bkg_d.dxdZ, stencil_3d, x, y, z);
@@ -117,13 +121,13 @@ namespace Boris
 		rbv[8] = Interpolate::interpolate_field_3d(bkg_d.dzdZ, stencil_3d, x, y, z);
 
 		// Interpolate E and B components and magnitudes
-		double E[4];
+		GpuReal E[4];
 		E[0] = Interpolate::interpolate_field_4d(bkg_d.eX, stencil_4d, t, x, y, z);
 		E[1] = Interpolate::interpolate_field_4d(bkg_d.eY, stencil_4d, t, x, y, z);
 		E[2] = Interpolate::interpolate_field_4d(bkg_d.eZ, stencil_4d, t, x, y, z);
 		E[3] = Interpolate::interpolate_field_4d(bkg_d.emag, stencil_4d, t, x, y, z);
 
-		double B[4];
+		GpuReal B[4];
 		B[0] = Interpolate::interpolate_field_4d(bkg_d.bX, stencil_4d, t, x, y, z);
 		B[1] = Interpolate::interpolate_field_4d(bkg_d.bY, stencil_4d, t, x, y, z);
 		B[2] = Interpolate::interpolate_field_4d(bkg_d.bZ, stencil_4d, t, x, y, z);
@@ -153,17 +157,20 @@ namespace Boris
 		// interpolating.
 
 		// Compute magnitude of interpolated vectors
-		double calc_Emag {sqrt(E[0]*E[0] + E[1]*E[1] + E[2]*E[2])};
-		double calc_Bmag {sqrt(B[0]*B[0] + B[1]*B[1] + B[2]*B[2])};
+		const GpuReal calc_Emag {FlanMath::sqrt(E[0]*E[0] + E[1]*E[1]
+			+ E[2]*E[2])};
+		const GpuReal calc_Bmag {FlanMath::sqrt(B[0]*B[0] + B[1]*B[1]
+			+ B[2]*B[2])};
 
 		// Branch-free mask: 1.0 if calc_mag > 0, else 0.0
-		double Emask = (calc_Emag > 0.0);
-		double Bmask = (calc_Bmag > 0.0);
+		const GpuReal Emask = (calc_Emag > GpuReal(0));
+		const GpuReal Bmask = (calc_Bmag > GpuReal(0));
 
 		// Scale vector components using interpolated magnitude. fmax prevents 
 		// divide-by-zero
-		double Edenom = fmax(calc_Emag, 1e-30);
-		double Bdenom = fmax(calc_Bmag, 1e-30);
+		// 1e-30 is a normal number in float too
+		const GpuReal Edenom = FlanMath::fmax(calc_Emag, GpuReal(1e-30));
+		const GpuReal Bdenom = FlanMath::fmax(calc_Bmag, GpuReal(1e-30));
 		for (int j {}; j < 3; ++j)
 		{
 			E[j] = E[j] * E[3] / Edenom * Emask;
@@ -184,8 +191,9 @@ namespace Boris
 				stencil_4d, zone, t, x, y, z)};
 			const double e_len {sqrt(e[0]*e[0] + e[1]*e[1] + e[2]*e[2])};
 			const double scale {e_len > 0.0 ? emag / e_len : 0.0};
-			for (int j {}; j < 3; ++j) E[j] = e[j] * scale;
-			E[3] = emag;
+			for (int j {}; j < 3; ++j)
+				E[j] = static_cast<GpuReal>(e[j] * scale);
+			E[3] = static_cast<GpuReal>(emag);
 		}
 
 		// The sheath in front of a wall, far thinner than a cell, isn't
@@ -194,58 +202,105 @@ namespace Boris
 		if (sh.model != Sheath::Model::off)
 		{
 			const double pos[3] {x, y, z};
-			double e_sh[3];
-			Sheath::field_at(sh, zone, tidx, xidx, yidx, zidx, pos, e_sh);
+			GpuReal e_sh[3];
+			Sheath::field_at<GpuReal>(sh, zone, tidx, xidx, yidx, zidx, pos,
+				e_sh);
 			for (int j {}; j < 3; ++j) E[j] += e_sh[j];
 		}
 
-		// Store in local variables for convenience
-		double q_m {slots_d.q[i] * -Constants::charge_e / slots_d.mass};
-		double v[3] {slots_d.vX[i], slots_d.vY[i], slots_d.vZ[i]};
+		// The push in GpuReal, with the velocity kept in double (rule 3
+		// of the precision plan): each kick and the rotation's change are
+		// computed in GpuReal and added to the double velocity.
+		//
+		// q/m * dt/2, formed in double (q_m is ~1e7 C/kg and dt can be
+		// small, but the product is well inside float's range)
+		const double q_m {slots_d.q[i] * -Constants::charge_e
+			/ slots_d.mass};
+		const GpuReal qm_hdt {static_cast<GpuReal>(q_m * 0.5 * dt)};
 
-		// t vector (t is already taken so calling it tb, t-Boris, if you will)
-		double tb[3];
-		for (int j {}; j < 3; ++j) tb[j] = q_m * B[j] * 0.5 * dt;
+		// The half E kicks, the same before and after the rotation
+		GpuReal kick[3];
+		for (int j {}; j < 3; ++j) kick[j] = qm_hdt * E[j];
 
-		// Magnitude of t, squared
-		double tmag2 {tb[0]*tb[0] + tb[1]*tb[1] + tb[2]*tb[2]};
+		// t vector (t is already taken so calling it tb, t-Boris, if you
+		// will), its magnitude squared, and the s vector
+		GpuReal tb[3];
+		for (int j {}; j < 3; ++j) tb[j] = qm_hdt * B[j];
+		const GpuReal tmag2 {tb[0]*tb[0] + tb[1]*tb[1] + tb[2]*tb[2]};
+		GpuReal s[3];
+		for (int j {}; j < 3; ++j) s[j] = GpuReal(2) * tb[j]
+			/ (GpuReal(1) + tmag2);
 
-		// s vector
-		double s[3];
-		for (int j {}; j < 3; ++j) s[j] = 2 * tb[j] / (1.0 + tmag2);
-
-		// v minus
+		// v minus: v after the first half kick, in double
 		double vminus[3];
-		for (int j {}; j < 3; ++j) vminus[j] = v[j] + q_m * E[j] * 0.5 * dt;
+		vminus[0] = slots_d.vX[i] + kick[0];
+		vminus[1] = slots_d.vY[i] + kick[1];
+		vminus[2] = slots_d.vZ[i] + kick[2];
 
-		// v prime
-		double vprime[3];
-		double vminus_cross_t[3]; 
-		Utilities::cross_product_cuda(vminus, tb, vminus_cross_t);
-		for (int j {}; j < 3; ++j) vprime[j] = vminus[j] + vminus_cross_t[j];
-
-		// v plus
+		// The rotation's change, v plus - v minus = v prime x s, with
+		// v prime = v minus + v minus x t, in GpuReal
+		const GpuReal vm[3] {static_cast<GpuReal>(vminus[0]),
+			static_cast<GpuReal>(vminus[1]), static_cast<GpuReal>(vminus[2])};
+		GpuReal vm_cross_t[3];
+		Utilities::cross_product_cuda(vm, tb, vm_cross_t);
+		GpuReal vprime[3];
+		for (int j {}; j < 3; ++j) vprime[j] = vm[j] + vm_cross_t[j];
+		GpuReal dv_rot[3];
+		Utilities::cross_product_cuda(vprime, s, dv_rot);
 		double vplus[3];
-		double vprime_cross_s[3]; 
-		Utilities::cross_product_cuda(vprime, s, vprime_cross_s);
-		for (int j {}; j < 3; ++j) vplus[j] = vminus[j] + vprime_cross_s[j];
+		for (int j {}; j < 3; ++j) vplus[j] = vminus[j] + dv_rot[j];
 
-		// v n+1/2
-		// Note we are storing particle velocity at the half time steps before
-		// the position. I.e., xi = x(ti), vi = v(ti - dt/2). 
-		slots_d.vX[i] = vplus[0] + q_m * E[0] * 0.5 * dt;
-		slots_d.vY[i] = vplus[1] + q_m * E[1] * 0.5 * dt;
-		slots_d.vZ[i] = vplus[2] + q_m * E[2] * 0.5 * dt;
+		// The rotation keeps the velocity along B and the speed across it
+		// exactly in exact arithmetic. In float it misses |v| by a few
+		// roundings each step, the same way step after step, so |v|
+		// drifts (2e-3 over 1e6 steps at omega dt = 0.3) rather than
+		// wandering. So, in double: v plus gets v minus's component along
+		// B back, and its perpendicular part is rescaled to v minus's
+		// perpendicular speed, to first order in the miss (its square,
+		// ~1e-14, is far below double's rounding). Rescaling all of v
+		// instead would keep |v| but move speed from across B to along
+		// it. In double the misses are rounding and this changes nothing.
+		const double t2 {static_cast<double>(tmag2)};
+		if (t2 > 0.0)
+		{
+			const double t_len {sqrt(t2)};
+			const double bh[3] {tb[0] / t_len, tb[1] / t_len, tb[2] / t_len};
+			const double p_minus {vminus[0]*bh[0] + vminus[1]*bh[1]
+				+ vminus[2]*bh[2]};
+			const double p_plus {vplus[0]*bh[0] + vplus[1]*bh[1]
+				+ vplus[2]*bh[2]};
+			for (int j {}; j < 3; ++j) vplus[j] -= (p_plus - p_minus) * bh[j];
+			const double vm2 {vminus[0]*vminus[0] + vminus[1]*vminus[1]
+				+ vminus[2]*vminus[2]};
+			const double vp2 {vplus[0]*vplus[0] + vplus[1]*vplus[1]
+				+ vplus[2]*vplus[2]};
+			const double perp2 {vp2 - p_minus * p_minus};
+			if (perp2 > 0.0)
+			{
+				const double fix {static_cast<GpuReal>(vm2 - vp2)
+					/ static_cast<GpuReal>(2.0 * perp2)};
+				for (int j {}; j < 3; ++j)
+					vplus[j] += fix * (vplus[j] - p_minus * bh[j]);
+			}
+		}
 
-		// Update particle curvilinear velocity. For example,
-		// vx = dx/dX * vX + dx/dY * vY + dx/dZ * vZ
-		slots_d.vx[i] = rbv[0] * slots_d.vX[i] + rbv[1] * slots_d.vY[i] 
-			+ rbv[2] * slots_d.vZ[i];
-		slots_d.vy[i] = rbv[3] * slots_d.vX[i] + rbv[4] * slots_d.vY[i] 
-			+ rbv[5] * slots_d.vZ[i];
-		slots_d.vz[i] = rbv[6] * slots_d.vX[i] + rbv[7] * slots_d.vY[i] 
-			+ rbv[8] * slots_d.vZ[i];
+		// v n+1/2: v plus after the second half kick
+		// Note we are storing particle velocity at the half time steps
+		// before the position. I.e., xi = x(ti), vi = v(ti - dt/2).
+		const double v_new[3] {vplus[0] + kick[0], vplus[1] + kick[1],
+			vplus[2] + kick[2]};
+		slots_d.vX[i] = v_new[0];
+		slots_d.vY[i] = v_new[1];
+		slots_d.vZ[i] = v_new[2];
 
+		// Update particle curvilinear velocity, e.g.
+		// vx = dx/dX * vX + dx/dY * vY + dx/dZ * vZ, in GpuReal: the basis
+		// vectors are only good to GpuReal anyway
+		const GpuReal vr[3] {static_cast<GpuReal>(v_new[0]),
+			static_cast<GpuReal>(v_new[1]), static_cast<GpuReal>(v_new[2])};
+		slots_d.vx[i] = rbv[0] * vr[0] + rbv[1] * vr[1] + rbv[2] * vr[2];
+		slots_d.vy[i] = rbv[3] * vr[0] + rbv[4] * vr[1] + rbv[5] * vr[2];
+		slots_d.vz[i] = rbv[6] * vr[0] + rbv[7] * vr[1] + rbv[8] * vr[2];
 	}  // push_one
 
 

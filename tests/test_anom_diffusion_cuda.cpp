@@ -34,6 +34,7 @@
 #include "slots_device.h"
 
 #include "anom_diffusion.cuh"
+#include "gpu_real_tolerance.h"
 
 namespace
 {
@@ -104,8 +105,18 @@ namespace
 		Slots::free_slots(slots_d, 0);
 		Background::free_bkg(bkg_d, 0);
 
-		// The same on the host, slot by slot
-		const AnomDiffusion::DiffusionView view {diff.view()};
+		// The same on the host, slot by slot, in the device's precision:
+		// the fields as GpuReal and the draws from std_normal<GpuReal>
+		std::vector<std::vector<GpuReal>> fields_r(AnomDiffusion::num_fields);
+		AnomDiffusion::DiffusionViewDevice view {};
+		view.D_r = diff.D_r();
+		view.D_b = diff.D_b();
+		for (int f {}; f < AnomDiffusion::num_fields; ++f)
+		{
+			const auto& data {diff.field(f).get_data()};
+			fields_r[f].assign(data.begin(), data.end());
+			view.f[f] = fields_r[f].data();
+		}
 		const Zones::ZonesView& zv {zones.view()};
 		int moved {};
 		for (int i {}; i < n; ++i)
@@ -113,11 +124,13 @@ namespace
 			pcg32 rng {rngs[i]};
 			const double x0[3] {before.x()[i], before.y()[i], before.z()[i]};
 			const double got[3] {slots.x()[i], slots.y()[i], slots.z()[i]};
-			double dc[3] {};
+			GpuReal dc[3] {};
 			if (before.state()[i] == 0 && before.q()[i] != 0)
 			{
-				const double xi_r {D_r > 0.0 ? rng.normal(0.0, 1.0) : 0.0};
-				const double xi_b {D_b > 0.0 ? rng.normal(0.0, 1.0) : 0.0};
+				const GpuReal xi_r {D_r > 0.0 ? std_normal<GpuReal>(rng)
+					: GpuReal(0)};
+				const GpuReal xi_b {D_b > 0.0 ? std_normal<GpuReal>(rng)
+					: GpuReal(0)};
 				AnomDiffusion::step_one(view, zv, before.zone()[i], x0[0],
 					x0[1], x0[2], dt, xi_r, xi_b, dc);
 				++moved;
@@ -125,9 +138,15 @@ namespace
 			for (int d {}; d < 3; ++d)
 			{
 				// Rounding of x0 + dc, and of dc itself (the device may
-				// fuse multiply-adds differently)
-				const double tol {1e-14 * (std::abs(x0[d]) + 1.0)
-					+ 1e-10 * std::abs(dc[d])};
+				// fuse multiply-adds differently, and its float math
+				// functions aren't the host's). In float, dc's terms can
+				// cancel to a dc smaller than their roundings, so the
+				// floor is a few float roundings of a typical term
+				// (about 1e-6 here) rather than of x0's
+				const double tol {GpuRealTolerance::by_precision(1e-14, 1e-12)
+					* (std::abs(x0[d]) + 1.0)
+					+ GpuRealTolerance::by_precision(1e-10, 1e-5)
+					* std::abs(dc[d])};
 				EXPECT_NEAR(got[d], x0[d] + dc[d], tol) << "slot " << i
 					<< " zone " << before.zone()[i] << " coordinate " << d;
 			}

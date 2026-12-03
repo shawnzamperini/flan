@@ -7,6 +7,7 @@
 
 #include <cmath>
 
+#include "gpu_real.h"
 #include "host_device.h"
 
 
@@ -47,30 +48,40 @@ namespace Utilities
 	* @param y y of the point.
 	* @param z z of the point.
 	* @return Interpolated value at (x, y, z).
+	*
+	* @tparam T The values' type, and the interpolation's: double on the
+	*         CPU, GpuReal on the GPU. The box and the point stay double,
+	*         since positions are; the offset from the corner is taken in
+	*         double and only then rounded to T, so a float weight is good to
+	*         float's precision of the offset, not of the position.
 	*/
-	FLAN_HD inline double trilinear_box(
+	template <typename T>
+	FLAN_HD inline T trilinear_box(
 		const double x0, const double y0, const double z0,
 		const double dx, const double dy, const double dz,
-		const double v000, const double v100, const double v010,
-		const double v110, const double v001, const double v101,
-		const double v011, const double v111,
+		const T v000, const T v100, const T v010,
+		const T v110, const T v001, const T v101,
+		const T v011, const T v111,
 		const double x, const double y, const double z)
 	{
 		// Normalized coordinates, in [0, 1] inside the box. fmax(0, NaN)
 		// is 0, so a NaN weight becomes 0.
-		const double tx {std::fmin(1.0, std::fmax(0.0, (x - x0) / dx))};
-		const double ty {std::fmin(1.0, std::fmax(0.0, (y - y0) / dy))};
-		const double tz {std::fmin(1.0, std::fmax(0.0, (z - z0) / dz))};
+		const T tx {FlanMath::fmin(T(1), FlanMath::fmax(T(0),
+			static_cast<T>(x - x0) / static_cast<T>(dx)))};
+		const T ty {FlanMath::fmin(T(1), FlanMath::fmax(T(0),
+			static_cast<T>(y - y0) / static_cast<T>(dy)))};
+		const T tz {FlanMath::fmin(T(1), FlanMath::fmax(T(0),
+			static_cast<T>(z - z0) / static_cast<T>(dz)))};
 
 		// Interpolate along x for the four lower/upper face corners
-		const double c00 {v000 + tx * (v100 - v000)};
-		const double c01 {v001 + tx * (v101 - v001)};
-		const double c10 {v010 + tx * (v110 - v010)};
-		const double c11 {v011 + tx * (v111 - v011)};
+		const T c00 {v000 + tx * (v100 - v000)};
+		const T c01 {v001 + tx * (v101 - v001)};
+		const T c10 {v010 + tx * (v110 - v010)};
+		const T c11 {v011 + tx * (v111 - v011)};
 
 		// Interpolate along y for the lower and upper edges
-		const double c0 {c00 + ty * (c10 - c00)};
-		const double c1 {c01 + ty * (c11 - c01)};
+		const T c0 {c00 + ty * (c10 - c00)};
+		const T c1 {c01 + ty * (c11 - c01)};
 
 		// Interpolate along z
 		return c0 + tz * (c1 - c0);

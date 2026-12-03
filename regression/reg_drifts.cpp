@@ -21,7 +21,9 @@
 *   curvature     Toroidal B (falling as 1 / R) and a particle moving
 *                 along it. Curvature drift of m v_par^2 / (q B R),
 *                 vertically.
-*   gradb_gpu     As gradb, on the GPU.
+*
+* Each also has a GPU variant, the name followed by _gpu (e.g. exb_gpu),
+* the same case with use_gpu = "cuda".
 *
 * In the straight slab B is along +X, so for a positive ion: gyration
 * turns +Y toward -Z, an E along +Y gives an ExB drift along -Z, and a
@@ -129,27 +131,36 @@ int main(int argc, char* argv[])
 	const std::string variant {argc > 1 ? argv[1] : ""};
 	Inputs inpts {base_inputs(variant)};
 
-	if (variant == "gyration")
+	// A name ending in _gpu is the same case on the GPU
+	const std::string suffix {"_gpu"};
+	const bool gpu {variant.size() > suffix.size()
+		&& variant.compare(variant.size() - suffix.size(), suffix.size(),
+		suffix) == 0};
+	const std::string base {gpu ? variant.substr(0, variant.size()
+		- suffix.size()) : variant};
+	if (gpu) inpts["use_gpu"] = "cuda";
+
+	if (base == "gyration")
 	{
 		// 10 km/s across the field: a gyroradius of 1.9 cm. About four
 		// gyrations, so the output's time frames resolve them.
 		inpts["imp_vY_start_val"] = 10000.0;
 		inpts["slab_tmax"] = 50e-6;
 	}
-	else if (variant == "exb")
+	else if (base == "exb")
 	{
 		// 500 V/m across 1 T: a drift of 500 m/s. Starting at rest, the
 		// particle also gyrates at 500 m/s about the drifting center.
 		inpts["slab_efield_y"] = 500.0;
 	}
-	else if (variant == "polarization")
+	else if (base == "polarization")
 	{
 		// E grows from 0 by 1e8 V/m per second (100 V/m per us): a
 		// polarization drift of 190 m/s along E, and an ExB drift that
 		// grows to 10 km/s by the end
 		inpts["slab_efield_y_rate"] = 1e8;
 	}
-	else if (variant == "gradb" || variant == "gradb_gpu")
+	else if (base == "gradb")
 	{
 		// B grows by 2 T/m (a relative gradient of 2 /m) across the
 		// field, and the particle gyrates at 10 km/s: a drift of 191
@@ -160,9 +171,8 @@ int main(int argc, char* argv[])
 		inpts["imp_vY_start_val"] = 10000.0;
 		inpts["min_ybound_type"] = "absorbing";
 		inpts["max_ybound_type"] = "absorbing";
-		if (variant == "gradb_gpu") inpts["use_gpu"] = "cuda";
 	}
-	else if (variant == "curvature")
+	else if (base == "curvature")
 	{
 		// Slab bent to a major radius of 2 m: toroidal field of 1 T at
 		// R = 2 m. W5+ starts at R = 2 m, moving along the field at 30
@@ -191,7 +201,8 @@ int main(int argc, char* argv[])
 	else
 	{
 		std::cerr << "Usage: reg_drifts <variant>, with <variant> one of "
-			"gyration, exb, polarization, gradb, curvature, gradb_gpu\n";
+			"gyration, exb, polarization, gradb, curvature, each\n"
+			"optionally followed by _gpu\n";
 		MPI_Finalize();
 		return 1;
 	}

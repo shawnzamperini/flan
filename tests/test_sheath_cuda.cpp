@@ -181,9 +181,10 @@ namespace
 			const double v {std::max(std::hypot(cpu.vX()[i], cpu.vY()[i],
 				cpu.vZ()[i]), std::hypot(slots.vX()[i], slots.vY()[i],
 				slots.vZ()[i]))};
-			// In float, the fields' rounding adds up over the hundreds of
-			// sub-steps (gpu_real_tolerance.h)
-			const double r {GpuRealTolerance::by_precision(1e-8, 1e-6)};
+			// In float, each sub-step's push is good to a few float
+			// roundings, and they add up over the hundreds of sub-steps
+			// (gpu_real_tolerance.h): about 6e-8 times 400
+			const double r {GpuRealTolerance::by_precision(1e-8, 3e-5)};
 			bool ok {nsub_gpu[i] == nsub[i]};
 			ok &= rel(gpu.vX()[i], cpu.vX()[i], v) < r;
 			ok &= rel(gpu.vY()[i], cpu.vY()[i], v) < r;

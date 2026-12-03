@@ -34,6 +34,7 @@
 #include <cmath>
 #include <cstddef>
 
+#include "gpu_real.h"
 #include "host_device.h"
 #include "interp_hd.h"
 #include "zones_hd.h"
@@ -127,13 +128,22 @@ namespace AnomDiffusion
 	*
 	* A cell without directions (radial_dirs false) has all zeros, so a
 	* particle there isn't moved.
+	*
+	* @tparam T The fields' type: double on the CPU, GpuReal on the GPU.
 	*/
-	struct DiffusionView
+	template <typename T>
+	struct DiffusionViewT
 	{
-		const double* f[num_fields];	///< The fields, in the order above
+		const T* f[num_fields];	///< The fields, in the order above
 		double D_r;		///< Radial coefficient (m^2/s)
 		double D_b;		///< Binormal coefficient (m^2/s)
 	};
+
+	/// The CPU's view, of the fields in double
+	using DiffusionView = DiffusionViewT<double>;
+
+	/// The GPU's view, of the fields in GpuReal (Diffusion::to_device)
+	using DiffusionViewDevice = DiffusionViewT<GpuReal>;
 
 	/**
 	* Interpolates N per-cell fields (leading dimension 1) at a point,
@@ -153,11 +163,14 @@ namespace AnomDiffusion
 	* @param y Computational y of the point.
 	* @param z Computational z of the point.
 	* @param[out] out Interpolated value of each field (N values).
+	*
+	* @tparam T The fields' type, and the sums': the weights are found in
+	*         double, from the double position, and rounded to T.
 	*/
-	template <int N>
-	FLAN_HD inline void interp_cells(const double* const* fields,
+	template <int N, typename T>
+	FLAN_HD inline void interp_cells(const T* const* fields,
 		const Zones::ZonesView& zones, const int zone, const double x,
-		const double y, const double z, double* out)
+		const double y, const double z, T* out)
 	{
 		const double c[3] {x, y, z};
 		Zones::IndexPair p[3];
@@ -170,19 +183,19 @@ namespace AnomDiffusion
 				Zones::center(zones, zone, d, p[d].hi));
 		}
 
-		for (int n {}; n < N; ++n) out[n] = 0.0;
+		for (int n {}; n < N; ++n) out[n] = T(0);
 		for (int a {}; a < 2; ++a)
 		{
-			const double wa {a ? w[0] : 1.0 - w[0]};
-			if (wa == 0.0) continue;
+			const T wa {static_cast<T>(a ? w[0] : 1.0 - w[0])};
+			if (wa == T(0)) continue;
 			for (int b {}; b < 2; ++b)
 			{
-				const double wab {wa * (b ? w[1] : 1.0 - w[1])};
-				if (wab == 0.0) continue;
+				const T wab {wa * static_cast<T>(b ? w[1] : 1.0 - w[1])};
+				if (wab == T(0)) continue;
 				for (int cc {}; cc < 2; ++cc)
 				{
-					const double wabc {wab * (cc ? w[2] : 1.0 - w[2])};
-					if (wabc == 0.0) continue;
+					const T wabc {wab * static_cast<T>(cc ? w[2] : 1.0 - w[2])};
+					if (wabc == T(0)) continue;
 					const std::size_t idx {Zones::flat_index(zones, 1, zone,
 						0, a ? p[0].hi : p[0].lo, b ? p[1].hi : p[1].lo,
 						cc ? p[2].hi : p[2].lo)};
@@ -212,17 +225,25 @@ namespace AnomDiffusion
 	* @param xi_r Standard normal sample for the radial step.
 	* @param xi_b Standard normal sample for the binormal step.
 	* @param[out] dc Displacement in x, y and z.
+	*
+	* @tparam T The fields' and the arithmetic's type (DiffusionViewT).
+	*         The coefficients and dt stay double; products of them are
+	*         formed in double, then rounded to T.
 	*/
-	FLAN_HD inline void displacement(const double* v, const double D_r,
-		const double D_b, const double dt, const double xi_r,
-		const double xi_b, double* dc)
+	template <typename T>
+	FLAN_HD inline void displacement(const T* v, const double D_r,
+		const double D_b, const double dt, const T xi_r,
+		const T xi_b, T* dc)
 	{
-		const double s_r {xi_r * std::sqrt(2.0 * D_r * dt)};
-		const double s_b {xi_b * std::sqrt(2.0 * D_b * dt)};
+		const T s_r {xi_r * FlanMath::sqrt(static_cast<T>(2.0 * D_r * dt))};
+		const T s_b {xi_b * FlanMath::sqrt(static_cast<T>(2.0 * D_b * dt))};
+		const T D_r_t {static_cast<T>(D_r)};
+		const T D_b_t {static_cast<T>(D_b)};
+		const T dt_t {static_cast<T>(dt)};
 		for (int c {}; c < 3; ++c)
 		{
 			dc[c] = s_r * v[c] + s_b * v[3 + c]
-				+ (D_r * v[6 + c] + D_b * v[9 + c]) * dt;
+				+ (D_r_t * v[6 + c] + D_b_t * v[9 + c]) * dt_t;
 		}
 	}
 
@@ -241,15 +262,18 @@ namespace AnomDiffusion
 	*        may be anything, if D_r is 0).
 	* @param xi_b Standard normal sample for the binormal step (likewise).
 	* @param[out] dc Displacement in x, y and z.
+	*
+	* @tparam T The fields' and the arithmetic's type (DiffusionViewT).
 	*/
-	FLAN_HD inline void step_one(const DiffusionView& d,
+	template <typename T>
+	FLAN_HD inline void step_one(const DiffusionViewT<T>& d,
 		const Zones::ZonesView& zones, const int zone, const double x,
-		const double y, const double z, const double dt, const double xi_r,
-		const double xi_b, double* dc)
+		const double y, const double z, const double dt, const T xi_r,
+		const T xi_b, T* dc)
 	{
-		double v[num_fields];
+		T v[num_fields];
 		interp_cells<num_fields>(d.f, zones, zone, x, y, z, v);
-		displacement(v, d.D_r, d.D_b, dt, d.D_r > 0.0 ? xi_r : 0.0,
-			d.D_b > 0.0 ? xi_b : 0.0, dc);
+		displacement(v, d.D_r, d.D_b, dt, d.D_r > 0.0 ? xi_r : T(0),
+			d.D_b > 0.0 ? xi_b : T(0), dc);
 	}
 }

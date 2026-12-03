@@ -20,6 +20,7 @@
 #include <cstddef>
 #include <cstdint>
 
+#include "gpu_real.h"
 #include "host_device.h"
 #include "zones_hd.h"
 
@@ -117,32 +118,44 @@ namespace Sheath
 	* @param model "brooks" or "borodkina"; "off" gives 0.
 	* @param d Distance from the wall along its normal (m), >= 0.
 	* @return E . n (V/m).
+	*
+	* @tparam T The arithmetic's type: double (the default) on the CPU,
+	*         GpuReal in the GPU's push. d stays double, as positions are.
 	*/
-	FLAN_HD inline double field(const Params& p, const Model model,
+	template <typename T = double>
+	FLAN_HD inline T field(const Params& p, const Model model,
 		const double d)
 	{
-		if (model == Model::off || p.te == 0.0) return 0.0;
+		if (model == Model::off || p.te == 0.0) return T(0);
+		const T dt {static_cast<T>(d)};
 		if (model == Model::brooks)
 		{
-			const double l_ds {2.0 * p.lambda_d};
-			const double debye {p.f_d / l_ds * std::exp(-d / l_ds)};
-			const double mps {p.f_d < 1.0
-				? (1.0 - p.f_d) / p.rho_s * std::exp(-d / p.rho_s) : 0.0};
-			return p.phi_wall * (debye + mps);
+			const T l_ds {static_cast<T>(2.0 * p.lambda_d)};
+			const T f_d {static_cast<T>(p.f_d)};
+			const T debye {f_d / l_ds * FlanMath::exp(-dt / l_ds)};
+			const T rho_s {static_cast<T>(p.rho_s)};
+			const T mps {p.f_d < 1.0
+				? (T(1) - f_d) / rho_s * FlanMath::exp(-dt / rho_s) : T(0)};
+			return static_cast<T>(p.phi_wall) * (debye + mps);
 		}
 
 		// Borodkina: E . n = -(Te / lambda_D) dlam/dxi
-		const double xi {d / p.lambda_d};
-		double dlam {};
-		if (p.debye && xi <= p.xi_mps)
-			dlam = p.a * p.q * std::exp(-p.a * xi);
+		const T lambda_d {static_cast<T>(p.lambda_d)};
+		const T xi {dt / lambda_d};
+		T dlam {};
+		if (p.debye && xi <= static_cast<T>(p.xi_mps))
+		{
+			const T a {static_cast<T>(p.a)};
+			dlam = a * static_cast<T>(p.q) * FlanMath::exp(-a * xi);
+		}
 		else if (p.l_mps > 0.0)
 		{
-			const double lam0 {p.debye ? p.lam_mps : p.lam_w};
-			const double xi0 {p.debye ? p.xi_mps : 0.0};
-			dlam = -lam0 / p.l_mps * std::exp(-(xi - xi0) / p.l_mps);
+			const T lam0 {static_cast<T>(p.debye ? p.lam_mps : p.lam_w)};
+			const T xi0 {static_cast<T>(p.debye ? p.xi_mps : 0.0)};
+			const T l_mps {static_cast<T>(p.l_mps)};
+			dlam = -lam0 / l_mps * FlanMath::exp(-(xi - xi0) / l_mps);
 		}
-		return -p.te * dlam / p.lambda_d;
+		return -static_cast<T>(p.te) * dlam / lambda_d;
 	}
 
 	/**
@@ -363,14 +376,18 @@ namespace Sheath
 	* @param k z index of the cell.
 	* @param pos The particle's computational position, 3 values.
 	* @param[out] E The field (X, Y, Z).
+	*
+	* @tparam T The field's type and arithmetic (see field). Finding the
+	*         element and the distance stays double.
 	*/
+	template <typename T = double>
 	FLAN_HD inline void field_at(const SheathView& s, const int zone,
 		const int frame, const int i, const int j, const int k,
-		const double* pos, double* E)
+		const double* pos, T* E)
 	{
-		E[0] = 0.0;
-		E[1] = 0.0;
-		E[2] = 0.0;
+		E[0] = T(0);
+		E[1] = T(0);
+		E[2] = T(0);
 		std::size_t e {};
 		double d {};
 		if (s.model == Model::off || !distance(s, zone, i, j, k, pos, e, d))
@@ -378,17 +395,19 @@ namespace Sheath
 		const Params& p {params_at(s, frame, e)};
 		if (d > range(p, s.model)) return;
 
-		const double en {field(p, s.model, d)};
+		const T en {field<T>(p, s.model, d)};
+		const T n_R {static_cast<T>(s.n_R[e])};
+		const T n_Z {static_cast<T>(s.n_Z[e])};
 		if (s.cartesian[e])
 		{
-			E[0] = en * s.n_R[e];
-			E[1] = en * s.n_Z[e];
+			E[0] = en * n_R;
+			E[1] = en * n_Z;
 			return;
 		}
-		const double phi {pos[2]};
-		E[0] = en * s.n_R[e] * std::cos(phi);
-		E[1] = en * s.n_R[e] * s.phi_sign * std::sin(phi);
-		E[2] = en * s.n_Z[e];
+		const T phi {static_cast<T>(pos[2])};
+		E[0] = en * n_R * FlanMath::cos(phi);
+		E[1] = en * n_R * static_cast<T>(s.phi_sign) * FlanMath::sin(phi);
+		E[2] = en * n_Z;
 	}
 
 	/**

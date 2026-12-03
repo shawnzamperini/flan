@@ -11,6 +11,7 @@
 #include <iostream>
 #include <limits>
 #include <omp.h>
+#include <vector>
 
 #include "anom_diffusion.h"
 #include "errors.h"
@@ -383,7 +384,7 @@ namespace AnomDiffusion
 	{
 		std::size_t n {};
 		for (const auto& f : m_fields) n += f.get_data().size();
-		return n * sizeof(double);
+		return n * sizeof(GpuReal);
 	}
 
 	DiffusionDevice Diffusion::to_device(const int device_id) const
@@ -392,15 +393,18 @@ namespace AnomDiffusion
 #ifdef USE_CUDA
 		Errors::check_cuda(cudaSetDevice(device_id),
 			"AnomDiffusion::Diffusion::to_device");
-		out.view = view();
+		out.view.D_r = m_D_r;
+		out.view.D_b = m_D_b;
 		for (int n {}; n < num_fields; ++n)
 		{
+			// Converted to GpuReal (gpu_real.h) on the host
 			const auto& data {m_fields[n].get_data()};
-			double* dst {};
-			Errors::check_cuda(cudaMalloc(&dst, data.size() * sizeof(double)),
-				"AnomDiffusion::Diffusion::to_device");
-			Errors::check_cuda(cudaMemcpy(dst, data.data(),
-				data.size() * sizeof(double), cudaMemcpyHostToDevice),
+			const std::vector<GpuReal> conv(data.begin(), data.end());
+			GpuReal* dst {};
+			Errors::check_cuda(cudaMalloc(&dst, conv.size()
+				* sizeof(GpuReal)), "AnomDiffusion::Diffusion::to_device");
+			Errors::check_cuda(cudaMemcpy(dst, conv.data(),
+				conv.size() * sizeof(GpuReal), cudaMemcpyHostToDevice),
 				"AnomDiffusion::Diffusion::to_device");
 			out.view.f[n] = dst;
 		}
@@ -423,7 +427,7 @@ namespace AnomDiffusion
 		cudaSetDevice(diffusion_d.device_id);
 		for (auto& p : diffusion_d.view.f)
 		{
-			cudaFree(const_cast<double*>(p));
+			cudaFree(const_cast<GpuReal*>(p));
 			p = nullptr;
 		}
 #endif

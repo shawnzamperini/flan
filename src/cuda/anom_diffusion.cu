@@ -6,7 +6,9 @@
 * GPU version of AnomDiffusion::Diffusion::step_cpu. Both call step_one in
 * anom_diffusion_hd.h, so the interpolation and the displacement are the
 * same code; only where the normals come from differs (one generator per
-* slot here, one per OpenMP thread on the CPU).
+* slot here, one per OpenMP thread on the CPU), and the precision: the
+* GPU's fields, normals and step are GpuReal (gpu_real.h), added to the
+* double position.
 */
 #include <cuda_runtime.h>
 #include <cstdio>
@@ -34,7 +36,7 @@ namespace AnomDiffusion
 	* @param rngs_d One generator per slot.
 	*/
 	__global__ void step_kernel(Slots::SlotsDevice slots_d,
-		const Zones::ZonesView zones, const DiffusionView d, const double dt,
+		const Zones::ZonesView zones, const DiffusionViewDevice d, const double dt,
 		pcg32* rngs_d)
 	{
 		// This thread's slot (the next live one, see slot_of_thread)
@@ -45,9 +47,13 @@ namespace AnomDiffusion
 		if (slots_d.state[i] > 0 || slots_d.q[i] == 0) return;
 
 		pcg32& rng {rngs_d[i]};
-		const double xi_r {d.D_r > 0.0 ? rng.normal(0.0, 1.0) : 0.0};
-		const double xi_b {d.D_b > 0.0 ? rng.normal(0.0, 1.0) : 0.0};
-		double dc[3];
+		// The step in GpuReal (std_normal draws in it too), added to the
+		// double position
+		const GpuReal xi_r {d.D_r > 0.0 ? std_normal<GpuReal>(rng)
+			: GpuReal(0)};
+		const GpuReal xi_b {d.D_b > 0.0 ? std_normal<GpuReal>(rng)
+			: GpuReal(0)};
+		GpuReal dc[3];
 		step_one(d, zones, slots_d.zone[i], slots_d.x[i], slots_d.y[i],
 			slots_d.z[i], dt, xi_r, xi_b, dc);
 		slots_d.x[i] += dc[0];
@@ -68,7 +74,7 @@ namespace AnomDiffusion
 	* @param rngs_d One generator per slot.
 	*/
 	void step_gpu(Slots::SlotsDevice& slots_d,
-		const Background::BackgroundDevice& bkg_d, const DiffusionView& d,
+		const Background::BackgroundDevice& bkg_d, const DiffusionViewDevice& d,
 		const double dt, pcg32* rngs_d)
 	{
 		const int blockSize {256};

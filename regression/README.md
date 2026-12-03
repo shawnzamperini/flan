@@ -49,8 +49,8 @@ for v in z10 z10_nosub z5 z10_gpu c4; do <build dir>/reg_friction $v; done
 for v in z10 z10_ions z10_elec z10_nosub z10_off z10_gpu z5 c4_ions; do
     <build dir>/reg_thermal_force $v
 done
-for v in gyration exb polarization gradb curvature gradb_gpu; do
-    <build dir>/reg_drifts $v
+for v in gyration exb polarization gradb curvature; do
+    <build dir>/reg_drifts $v; <build dir>/reg_drifts ${v}_gpu
 done
 export OPENADAS_ROOT=<directory with scd50/ and acd50/>
 for v in p01 p03 p1 p3 p10 b4 full drop0 brooks_ref p01_gpu p1_gpu drop0_gpu; do

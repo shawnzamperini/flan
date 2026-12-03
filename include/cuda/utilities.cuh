@@ -27,10 +27,12 @@ namespace Utilities
 	* @param a First vector.
 	* @param b Second vector.
 	* @param[out] out Cross product a x b.
+	*
+	* @tparam T float or double.
 	*/
-	__device__ __forceinline__ 
-	void cross_product_cuda(const double a[3], const double b[3],
-		double out[3])
+	template <typename T>
+	__device__ __forceinline__
+	void cross_product_cuda(const T a[3], const T b[3], T out[3])
 	{
 		out[0] = a[1] * b[2] - a[2] * b[1];
 		out[1] = a[2] * b[0] - a[0] * b[2];

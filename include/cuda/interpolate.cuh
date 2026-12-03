@@ -227,8 +227,10 @@ namespace Interpolate
 	* trilinear_box (utilities_hd.h, shared with the CPU), which clamps
 	* the weights to [0, 1], so there
 	* is no extrapolation past the box of cell centers. The field is
-	* stored in GpuReal; its values are read into double and interpolated
-	* in double, like the 4D fields.
+	* stored in GpuReal and interpolated in GpuReal: the weights come from
+	* the offsets from the corner, taken in double, so in float they are
+	* good to float's precision, and the result to a few float roundings
+	* of the field, about what the stored values carry anyway.
 	*
 	* @param field Flattened 3D field on the device.
 	* @param s Stencil from build_stencil_3d, built at this point.
@@ -238,12 +240,12 @@ namespace Interpolate
 	* @return Interpolated field value.
 	*/
 	__device__ __forceinline__
-	double interpolate_field_3d(const GpuReal* __restrict__ field,
+	GpuReal interpolate_field_3d(const GpuReal* __restrict__ field,
 		const InterpolationStencil& s, double x, double y, double z)
 	{
 
 		// Values at the 8 corners of the spatial interpolation stencil
-		double verts0[8];
+		GpuReal verts0[8];
 
 		// Calculate the 8 indices at tidx. 
 		// pragma unroll just tells the compiler to break this loop 
@@ -252,7 +254,7 @@ namespace Interpolate
 		#pragma unroll
 		for (int i = 0; i < 8; ++i)
 		{
-			verts0[i] = static_cast<double>(field[s.base0 + s.local[i]]);
+			verts0[i] = field[s.base0 + s.local[i]];
 		}
 
 		// Trilinear interpolation within the spatial cell defined
@@ -284,13 +286,13 @@ namespace Interpolate
 	* @return Interpolated field value.
 	*/
 	__device__ __forceinline__
-	double interpolate_field_4d(const GpuReal* __restrict__ field,
+	GpuReal interpolate_field_4d(const GpuReal* __restrict__ field,
 		const InterpolationStencil& s, double t, double x, double y, double z)
 	{
 
 		// Arrays to hold all 8 values at the vertices
-		double verts0[8];
-		double verts1[8];
+		GpuReal verts0[8];
+		GpuReal verts1[8];
 
 		// Calculate the 8 indices at tidx and tidx_neighbor. 
 		// pragma unroll just tells the compiler to break this loop 
@@ -299,8 +301,8 @@ namespace Interpolate
 		#pragma unroll
 		for (int i = 0; i < 8; ++i)
 		{
-			verts0[i] = static_cast<double>(field[s.base0 + s.local[i]]);
-			verts1[i] = static_cast<double>(field[s.base1 + s.local[i]]);
+			verts0[i] = field[s.base0 + s.local[i]];
+			verts1[i] = field[s.base1 + s.local[i]];
 		}
 
 		// Trilinear interpolation at the particle location for this
@@ -308,11 +310,11 @@ namespace Interpolate
 		// at the next time index. I've lined the indices of v up with
 		// the corresponding ones from the trilinear_box 
 		// signature.
-		const double comp0 = Utilities::trilinear_box(s.x0, s.y0, s.z0,
+		const GpuReal comp0 = Utilities::trilinear_box(s.x0, s.y0, s.z0,
 				s.dx, s.dy, s.dz, verts0[0], verts0[4], verts0[2], verts0[6],
 				verts0[1], verts0[5], verts0[3], verts0[7], x, y, z);
 
-		const double comp1 = Utilities::trilinear_box(s.x0, s.y0, s.z0,
+		const GpuReal comp1 = Utilities::trilinear_box(s.x0, s.y0, s.z0,
 				s.dx, s.dy, s.dz, verts1[0], verts1[4], verts1[2], verts1[6],
 				verts1[1], verts1[5], verts1[3], verts1[7], x, y, z);
 
@@ -320,7 +322,8 @@ namespace Interpolate
 		// With one time frame (a steady background) frame_dt is 0 and
 		// both frames are the same one.
 		if (s.frame_dt == 0.0) return comp0;
-		return comp0 + (comp1 - comp0) * ((t - s.t0) / s.frame_dt);
+		return comp0 + (comp1 - comp0)
+			* static_cast<GpuReal>((t - s.t0) / s.frame_dt);
 
 	} // interpolate_field_4d
 

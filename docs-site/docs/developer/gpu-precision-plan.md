@@ -5,9 +5,9 @@ in single precision (`float`) instead of double. The work goes on the
 branch `gpu-precision`, from `main`.
 
 Status: written 2026-12-02. Decisions 1 to 3 made. P0 done on a consumer
-GPU and an A100 (go on both). P1 to P5 done (audit, plumbing,
+GPU and an A100 (go on both). P1 to P6 done (audit, plumbing,
 small-angle rewrite, collisions in float, background and tables in
-float); P6 is next.
+float, the rest in float); P7 is next.
 
 Earlier plans (the GPU port, the live-slot list, collision-kernel
 divergence, the sheath, reflection, anomalous diffusion, the HERMES and
@@ -436,6 +436,52 @@ yield and impact tables (read once per birth or landing).
 diffusion, the sheath push. Check: `reg_drifts` (a `_gpu` variant for
 each drift, not only grad-B), `reg_anom_diffusion`, and
 `test_sheath_cuda`'s energy conservation, now to float precision.
+
+Done 2026-12-02.
+
+- **Interpolation.** `trilinear_box` takes its values' type as a
+  template parameter (double on the CPU, unchanged), and the GPU's 3D and
+  4D interpolations run in `GpuReal`. The offset from the cell's corner is
+  taken in double and then rounded, so a float weight is good to float's
+  precision of the offset, not of the position. The shifted-metric path
+  (`interp_aligned_flat`, HERMES zones with a zShift table) still
+  interpolates in double.
+- **Boris push.** The fields, the E kicks and the rotation are in
+  `GpuReal`; v⁻ and v⁺ are double, and each change is added to them
+  (rule 3). Rule 3 alone isn't enough: in float the rotation misses |v|
+  by a few roundings each step, the same way every step, so |v| drifts
+  (2e-3 over 1e6 steps at ωdt = 0.3) instead of wandering. After the
+  rotation, in double, v⁺ gets v⁻'s component along B back and its
+  perpendicular part is rescaled to v⁻'s perpendicular speed, to first
+  order in the miss. Rescaling all of v would keep |v| but move speed
+  from across B to along it, 2e-4 of v∥ over 1e5 steps.
+  `UpdateVelocityGPU.UniformFieldKeepsSpeed` checks |v| and v∥ to 1e-10
+  over 1e5 steps in both precisions.
+- **Sheath field.** `Sheath::field` and `field_at` take the arithmetic's
+  type as a template parameter (double by default, for the CPU); the push
+  uses `GpuReal`. Finding the element and the distance stays double. The
+  sub-step count is found once per step and stays double.
+- **Anomalous diffusion.** `DiffusionViewT<T>`: the GPU's copy of the
+  twelve fields is `GpuReal`, and the step and its normal draws
+  (`std_normal<GpuReal>`) are in it; the displacement is added to the
+  double position.
+- **Drift variants.** Every `reg_drifts` variant has a `_gpu` version
+  (the name followed by `_gpu`).
+
+Results: every test passes in the double, float and CPU builds; the
+GPU-against-CPU tests take float tolerances from
+`tests/gpu_real_tolerance.h` (the sheath test's sub-step counts still
+match exactly, and the diffusion test replays the step on the host in
+`GpuReal`, so its draws still match one for one). Every `_gpu`
+regression variant (27, with the five drifts) passes its checker in float
+and in double. On the laptop GPU, `reg_friction z10_gpu` takes 10 s in
+float and 87 s in double, and `reg_thermal_force z10_gpu` 21 s and
+142 s; the cases dominated by host work or by the few GPU-heavy steps of
+sputtering change little. One float run of `reg_prompt_redep drop0_gpu`
+took 30 min, all of it waiting on the GPU; six reruns took 16 to 18 s
+(double: 22 s), so it looks like a stall of the GPU under WSL, as with
+the run that saw no GPU in P5. P7's timing runs should repeat each case
+to catch another.
 
 **P7. Measure and choose.** P0's cases again on both GPUs. If the float
 build passes every regression case, float is kept: the consumer-GPU gain
