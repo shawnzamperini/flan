@@ -5,7 +5,7 @@ in single precision (`float`) instead of double. The work goes on the
 branch `gpu-precision`, from `main`.
 
 Status: written 2026-12-02. Decisions 1 to 3 made. P0 done on a consumer
-GPU and an A100 (go on both); P1 is next.
+GPU and an A100 (go on both). P1 (audit) done; P2 is next.
 
 Earlier plans (the GPU port, the live-slot list, collision-kernel
 divergence, the sheath, reflection, anomalous diffusion, the HERMES and
@@ -236,6 +236,75 @@ P4 (collisions) and P5 (background) are where the A100 gains; P7 checks
 
 **P1. Precision audit.** Every device variable listed as double or
 GpuReal, with the reason, in a table on this page.
+
+### P1 audit (2026-12-02)
+
+Every struct the kernels read, by field. "Float" means GpuReal. A field
+is made float where it is read in a hot kernel (collisions, the push and
+its sub-steps, ionization, the background reads); lookups read once per
+birth or landing stay double, since float gains nothing there and each
+change is a chance of a mistake.
+
+| Struct (header) | Fields | Precision | Why |
+|---|---|---|---|
+| `SlotsDevice` (`slots_device.h`) | `t`, `pt`, `x`, `y`, `z` | double | Time and position (see above) |
+| | `vx`, `vy`, `vz`, `vX`, `vY`, `vZ` | double | Small kicks; changes are computed in float and added |
+| | `weight`, `prompt_by`, `mass` | double | Weight goes into the tallies; `prompt_by` is a time |
+| | `coll_ne`, `coll_te`, `coll_ti`, `coll_uX/Y/Z`, `coll_bX/Y/Z`, `coll_q_par_e/i` | float | Background values, read by the collision kernel each sub-step |
+| | ints (`zone`, indices, `q`, `state`, ...) | int | |
+| `ParticleInitDevice` (`cuda/slots.cuh`) | all | double | Initial state of a slot |
+| `BackgroundDevice` (`background_device.h`) | `t_min`, `t_max`, `times` | double | Compared against particle times |
+| | `ne`, `te`, `ti`, `bX/Y/Z`, `bmag`, `eX/Y/Z`, `emag`, `uX/Y/Z`, `q_par_i/e` | float | The scattered reads in Boris, collision prep and ionization; half the bytes |
+| | `dxdX` ... `dzdZ`, `dXdx` ... `dZdz` | float | Basis vectors, used to convert velocities; relative precision is enough |
+| | `chi` | float | A mask, compared with a threshold |
+| | `X`, `Y`, `Z`, `grid_*`, `J`, `gij_*` | removed | Never allocated on the device: drop them from the struct in P2 |
+| | `phi_sign` | double | A sign |
+| `ZonesView` (`zones_hd.h`) | `centers`, `edges`, `z_shift` | double | Grid coordinates, compared against positions |
+| `OptionsDevice` (`options_device.h`) | all | double | Read once per kernel; times and starting positions must be double. The minima (`min_ne` ...) are converted where used |
+| `OpenADASDevice` (`openadas_device.h`) | `te`, `ne`, `rates` | float | Hot (`ioniz_recomb_kernel`); the kernel already does its probability arithmetic in float |
+| Nanbu s-A table (`cuda/nanbu_s_a.cuh`) | `s`, `A` | float | Hot (each collision sub-step); 4993 values each, 7 significant digits in the file anyway |
+| `Sheath::Params`, `SheathView` (`sheath_hd.h`) | `params` | float | Read each near-wall sub-step |
+| | `lo`, `hi`, `thickness` | double | Distance from the wall comes from positions near a cell edge: with float edges it is off by about 1e-7 m, a percent of a Debye length |
+| | `n_R`, `n_Z` | float | Unit normals |
+| `StatisticsDevice` (`impurity_stats_device.h`) | all sums | double | atomicAdd tallies |
+| `DepositionView`, `SelfView` (`sputtering_hd.h`) | all tallies | double | atomicAdd tallies |
+| | `lifetime_edges`, `energy_edges` | double | Read once per landing |
+| `SourceView` (`sputtering_hd.h`) | `cdf`, `frame_lo/hi`, `cell_bounds`, `phi_min/max` | double | Sampling a birth over up to 1e5 entries and placing it: positions and times |
+| | yield tables, impact samples, `e_sheath`, `ti`, `te`, `energy` | double | Read once per birth; no gain |
+| `YieldView` (`sputtering_hd.h`) | `yield`, `reflection` | double | Read once per landing; `reflected` is already float |
+| `DiffusionView` (`anom_diffusion_hd.h`) | `f[]` | float | Hot when diffusion is on (interpolated each step) |
+| | `D_r`, `D_b` | double | Constants |
+| `BoundaryParams` (`boundary_hd.h`) | all | double | Times, buffers and the lcfs are compared against positions; `chi` follows the background's |
+| `IonizRecombWarningsDevice` | counters | integer | |
+
+Four things the audit found that change the approach:
+
+1. **SI units leave float's range.** Float holds about 1e-38 to 3e38.
+   In `nanbu_s_coeff_cuda` the product `imp_mass * mass_kg` for an
+   impurity and an electron is about 1e-55, which is zero in float, and
+   `eps0 * mu_ab` for electrons (about 8e-42) is below the smallest
+   normal float. The coefficient itself (about 1e21 to 1e23 m^3/s^4) fits.
+   It is computed once per particle per launch, outside the sub-step
+   loop, so it stays double and is converted to float after. Any other
+   formula that multiplies SI constants is kept in double the same way,
+   or written with the constants combined into one.
+2. **Random numbers that test a small probability stay double.** A
+   float uniform from `next_float` (24 bits) has steps of 6e-8, so
+   `U < P` is off by up to 6e-8 / P: 6% for P = 1e-6, which ionization
+   at small dt reaches. Ionization and recombination, the roulette, the
+   reflection test and the CDF picks keep `next_double`. The collision
+   draws (Nanbu's U, the angles, the background sample and the skew's
+   rejection test) use `next_float`, which takes one 32-bit number
+   instead of two. At U = 2^-24 the tail of `-log U` is cut at 16.6, a
+   Gaussian at 5.8 sigma, which is negligible.
+3. **The velocity is changed by adding.** The Boris rotation and the E
+   kick are written as v += dv, with dv computed in float. A velocity
+   rotated in float and stored back would lose the double precision
+   that the friction kicks are kept in.
+4. **The GPU's ionization arithmetic is already float** (ne, te, dt and
+   the probabilities in `calc_ioniz_recomb_probs`), and the CPU's is
+   double. So the regression cases have passed with float there; P5
+   only moves the tables to float.
 
 **P2. Plumbing.** `gpu_real.h`, the CMake option, templated `_hd`
 functions, the math overloads, `pcg32::next_float`. Check: with
