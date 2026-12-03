@@ -87,7 +87,7 @@ namespace Collisions
 		SkewCounts& counts)
 	{
 		const double b[3] {bX, bY, bZ};
-		const BkgVelocity v {sample_bkg(T, uX, uY, uZ, m, eps, shape, b,
+		const BkgVelocity<double> v {sample_bkg(T, uX, uY, uZ, m, eps, shape, b,
 			rng, counts)};
 		return std::make_tuple(v.vX, v.vY, v.vZ);
 	}

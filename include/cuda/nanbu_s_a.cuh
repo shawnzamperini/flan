@@ -13,12 +13,15 @@
 *
 * GPU version, as plain __device__ arrays since std::array can't be
 * used in device code. The CPU version is nanbu_s_a.h.
+* The values are GpuReal, the GPU's working precision (gpu_real.h).
 */
+#include "gpu_real.h"
+
 namespace Nanbu
 {
 	__device__ constexpr size_t N = 4993;
 
-	__device__ const double s[N] = {
+	__device__ const GpuReal s[N] = {
 		9.000000e-03, 1.000000e-02, 1.100000e-02,
 		1.200000e-02, 1.300000e-02, 1.400000e-02,
 		1.500000e-02, 1.600000e-02, 1.700000e-02,
@@ -1686,7 +1689,7 @@ namespace Nanbu
 		5.001000e+00
 	};
 
-	__device__ const double A[N] = {
+	__device__ const GpuReal A[N] = {
 		1.111111e+02, 1.005008e+02, 9.141001e+01,
 		8.383433e+01, 7.742416e+01, 7.192974e+01,
 		6.716792e+01, 6.300133e+01, 5.932495e+01,

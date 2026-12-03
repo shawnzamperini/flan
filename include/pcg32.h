@@ -16,6 +16,7 @@
 #include <cstdint>
 
 #include "constants.h"
+#include "gpu_real.h"
 
 // If using nvcc define this so that this struct can be used in CPU and GPU
 // code
@@ -144,4 +145,75 @@ struct pcg32
 
 		return mean + stddev * (r * cos(theta));
 	}
+
+	/**
+	* Returns a normally distributed random number, in float.
+	*
+	* The same Box-Muller transform as normal, with next_float's 24-bit
+	* uniforms and the float math functions, for the GPU's float path. u1
+	* is 1 - next_float, in (0, 1], so log(u1) is finite: the largest
+	* radius is sqrt(2 * 24 log 2) = 5.8, a tail cut that 6e-8 of draws
+	* would pass. The spare shares normal's cache, so the two can be
+	* mixed on one generator.
+	*
+	* @param mean Mean of the distribution.
+	* @param stddev Standard deviation of the distribution.
+	* @return Random value from the normal distribution.
+	*/
+	HD
+	float normal_float(const float mean, const float stddev)
+	{
+		if (has_spare)
+		{
+			has_spare = false;
+			return mean + stddev * static_cast<float>(spare);
+		}
+		const float u1 {1.0f - next_float()};
+		const float u2 {next_float()};
+		const float r {FlanMath::sqrt(-2.0f * FlanMath::log(u1))};
+		const float theta {static_cast<float>(2.0 * Constants::pi) * u2};
+		spare = r * FlanMath::sin(theta);
+		has_spare = true;
+		return mean + stddev * (r * FlanMath::cos(theta));
+	}
 };
+
+/**
+* A uniform random number in [0, 1) in the precision R: next_double for
+* double, next_float for float. For code templated on its real type. Not
+* for r < p with p that can be small in float (see next_float).
+*
+* @tparam R float or double.
+* @param rng The generator.
+* @return The number.
+*/
+template <typename R>
+HD inline R uniform(pcg32& rng);
+
+/// uniform for double: next_double
+template <>
+HD inline double uniform<double>(pcg32& rng) {return rng.next_double();}
+
+/// uniform for float: next_float
+template <>
+HD inline float uniform<float>(pcg32& rng) {return rng.next_float();}
+
+/**
+* A standard normal random number in the precision R: normal(0, 1) for
+* double, normal_float(0, 1) for float.
+*
+* @tparam R float or double.
+* @param rng The generator.
+* @return The number.
+*/
+template <typename R>
+HD inline R std_normal(pcg32& rng);
+
+/// std_normal for double: normal(0, 1)
+template <>
+HD inline double std_normal<double>(pcg32& rng) {return rng.normal(0.0, 1.0);}
+
+/// std_normal for float: normal_float(0, 1)
+template <>
+HD inline float std_normal<float>(pcg32& rng)
+	{return rng.normal_float(0.0f, 1.0f);}

@@ -6,6 +6,7 @@
 
 #include <cstddef>
 
+#include "gpu_real.h"
 #include "host_device.h"
 
 namespace Slots
@@ -65,20 +66,21 @@ namespace Slots
 		// Collisions::prepare_collisions_gpu (one interpolation for both
 		// species) and read by the ion and electron collision kernels.
 		// Only set for live, charged slots; coll_nsub_i and coll_nsub_e
-		// are 0 for the others.
-		double* coll_ne;		///< ne, at least min_ne (m^-3)
-		double* coll_te;		///< Te, at least min_te (eV)
-		double* coll_ti;		///< Ti, at least min_ti (eV)
-		double* coll_uX;		///< Background flow, Cartesian X (m/s)
-		double* coll_uY;		///< Background flow, Cartesian Y (m/s)
-		double* coll_uZ;		///< Background flow, Cartesian Z (m/s)
-		double* coll_bX;		///< B, Cartesian X, where a heat flux is
+		// are 0 for the others. In GpuReal, the GPU's working precision
+		// (background values that the sub-steps use in it).
+		GpuReal* coll_ne;		///< ne, at least min_ne (m^-3)
+		GpuReal* coll_te;		///< Te, at least min_te (eV)
+		GpuReal* coll_ti;		///< Ti, at least min_ti (eV)
+		GpuReal* coll_uX;		///< Background flow, Cartesian X (m/s)
+		GpuReal* coll_uY;		///< Background flow, Cartesian Y (m/s)
+		GpuReal* coll_uZ;		///< Background flow, Cartesian Z (m/s)
+		GpuReal* coll_bX;		///< B, Cartesian X, where a heat flux is
 								///< nonzero (else 0)
-		double* coll_bY;		///< B, Cartesian Y (likewise)
-		double* coll_bZ;		///< B, Cartesian Z (likewise)
-		double* coll_q_par_e;	///< Electron parallel heat flux (W/m^2), 0
+		GpuReal* coll_bY;		///< B, Cartesian Y (likewise)
+		GpuReal* coll_bZ;		///< B, Cartesian Z (likewise)
+		GpuReal* coll_q_par_e;	///< Electron parallel heat flux (W/m^2), 0
 								///< without the thermal force
-		double* coll_q_par_i;	///< Ion parallel heat flux (W/m^2), likewise
+		GpuReal* coll_q_par_i;	///< Ion parallel heat flux (W/m^2), likewise
 		int* coll_nsub_i;		///< Collision sub-steps with the ions
 		int* coll_nsub_e;		///< Collision sub-steps with the electrons
 

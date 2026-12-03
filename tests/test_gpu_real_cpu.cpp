@@ -132,3 +132,45 @@ TEST(GpuReal, NextFloatUniform)
 	EXPECT_LT(lo, 1.0e-5f);
 	EXPECT_GT(hi, 1.0f - 1.0e-5f);
 }
+
+/**
+* normal_float has mean 0, variance 1 and a fourth moment of 3, its
+* largest values below the 5.8 sigma that 24-bit uniforms allow, and
+* uniform<float> and std_normal<float> are next_float and normal_float.
+*/
+TEST(GpuReal, NormalFloat)
+{
+	pcg32 rng {7, 11};
+	const int n {1000000};
+	double m1 {};
+	double m2 {};
+	double m4 {};
+	float largest {};
+	for (int i = 0; i < n; ++i)
+	{
+		const float x {rng.normal_float(0.0f, 1.0f)};
+		m1 += x;
+		m2 += static_cast<double>(x) * x;
+		m4 += static_cast<double>(x) * x * x * x;
+		largest = std::fmax(largest, std::fabs(x));
+	}
+	m1 /= n;
+	m2 /= n;
+	m4 /= n;
+	// Standard errors: 1 / sqrt(n), sqrt(2 / n), sqrt(96 / n); 5 of them
+	EXPECT_NEAR(m1, 0.0, 5.0 / std::sqrt(n));
+	EXPECT_NEAR(m2, 1.0, 5.0 * std::sqrt(2.0 / n));
+	EXPECT_NEAR(m4, 3.0, 5.0 * std::sqrt(96.0 / n));
+	EXPECT_LT(largest, 5.8f);
+	EXPECT_GT(largest, 4.0f);
+
+	pcg32 a {3, 4};
+	pcg32 b {3, 4};
+	for (int i = 0; i < 100; ++i)
+	{
+		EXPECT_EQ(uniform<float>(a), b.next_float());
+		EXPECT_EQ(std_normal<float>(a), b.normal_float(0.0f, 1.0f));
+		EXPECT_EQ(uniform<double>(a), b.next_double());
+		EXPECT_EQ(std_normal<double>(a), b.normal(0.0, 1.0));
+	}
+}

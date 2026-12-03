@@ -35,15 +35,16 @@
 namespace Collisions
 {
 	/**
-	* Values returned from nanbu_calc_s_cuda: the s term and the Cartesian
-	* components of the relative velocity (m/s).
+	* Values returned from nanbu_calc_s_cuda, in the GPU's working
+	* precision: the s term and the Cartesian components of the relative
+	* velocity (m/s).
 	*/
 	struct NanbuSResult
 	{
-		double s;
-		double gX;
-		double gY;
-		double gZ;
+		GpuReal s;
+		GpuReal gX;
+		GpuReal gY;
+		GpuReal gZ;
 	};
 
 	/**
@@ -128,9 +129,16 @@ namespace Collisions
 	* sub-step is what lets the impurity meet several of them in one time
 	* step.
 	*
-	* @param s_coeff From nanbu_s_coeff_cuda, at the impurity location.
-	* @param dt Time this collision covers (s): the time step, or one
-	*        sub-step of it.
+	* Done in GpuReal, apart from the impurity's velocity, which is double
+	* and is subtracted from in double before g is rounded to GpuReal.
+	* s_coeff * dt is formed by the caller in double: s_coeff alone is up
+	* to about 1e29 m^3/s^4 for electrons, and divided by a small g^3 it
+	* could pass float's largest value (3e38), where s_coeff * dt / g^3
+	* can't for any g a plasma has.
+	*
+	* @param s_coeff_dt s_coeff (from nanbu_s_coeff_cuda, at the impurity
+	*        location) times the time this collision covers (the time
+	*        step, or one sub-step of it), in m^3/s^3.
 	* @param T Temperature of the background species colliding with the
 	*        impurity (eV).
 	* @param mass_kg Mass of the background species (kg).
@@ -151,31 +159,27 @@ namespace Collisions
 	*         velocity (m/s).
 	*/
 	__device__ __forceinline__
-	NanbuSResult nanbu_calc_s_cuda(const double s_coeff, const double dt,
-		const double T, const double mass_kg, const double uX,
-		const double uY, const double uZ, const double vX, const double vY,
-		const double vZ, const double eps, const SkewShape& shape,
-		const double* b, pcg32& rng, SkewCounts& skew_counts)
+	NanbuSResult nanbu_calc_s_cuda(const GpuReal s_coeff_dt,
+		const GpuReal T, const GpuReal mass_kg, const GpuReal uX,
+		const GpuReal uY, const GpuReal uZ, const double vX, const double vY,
+		const double vZ, const GpuReal eps, const SkewShape& shape,
+		const GpuReal* b, pcg32& rng, SkewCounts& skew_counts)
 	{
 		// Sample background particle velocity
-		const BkgVelocity bkg_v {sample_bkg(T, uX, uY, uZ, mass_kg, eps,
-			shape, b, rng, skew_counts)};
+		const BkgVelocity<GpuReal> bkg_v {sample_bkg(T, uX, uY, uZ, mass_kg,
+			eps, shape, b, rng, skew_counts)};
 
 		// Instantaneous relative velocity
-		double inst_gX = vX - bkg_v.vX;
-		double inst_gY = vY - bkg_v.vY;
-		double inst_gZ = vZ - bkg_v.vZ;
+		const GpuReal gX {static_cast<GpuReal>(vX - bkg_v.vX)};
+		const GpuReal gY {static_cast<GpuReal>(vY - bkg_v.vY)};
+		const GpuReal gZ {static_cast<GpuReal>(vZ - bkg_v.vZ)};
 
-		// Magnitude
-		double inst_g = sqrt(inst_gX * inst_gX + inst_gY * inst_gY +
-				 inst_gZ * inst_gZ);
-		inst_g = fmax(inst_g, 1.0e-3);
+		// Magnitude, at least 1e-3 m/s
+		const GpuReal g {FlanMath::fmax(FlanMath::sqrt(gX * gX + gY * gY
+			+ gZ * gZ), GpuReal(1.0e-3))};
 
 		// Calculate s (Eq. 19)
-		const double s = s_coeff / (inst_g * inst_g * inst_g) * dt;
-
-		// Return as struct
-		return {s, inst_gX, inst_gY, inst_gZ};
+		return {s_coeff_dt / (g * g * g), gX, gY, gZ};
 
 	}  // nanbu_calc_s_cuda
 
@@ -236,38 +240,25 @@ namespace Collisions
 	* For s < 0.01 (weakly collisional) A = 1 / s, and for s > 5 (strongly
 	* collisional) A = 3 exp(-s). In between, A is linearly interpolated
 	* from the precomputed table in nanbu_s_a.cuh, which was calculated
-	* using python/calc_nanbu.py.
+	* using python/calc_nanbu_A.py. All in GpuReal, the table included.
 	*
 	* @param s The s term from nanbu_calc_s_cuda.
 	* @return The A term.
 	*/
 	__device__
-	double nanbu_calc_A_cuda(const double s)
+	GpuReal nanbu_calc_A_cuda(const GpuReal s)
 	{
 		// Not very collisional approximation
-		if (s < 0.01)
-		{
-			return 1.0 / s;
-		}
+		if (s < GpuReal(0.01)) return GpuReal(1.0) / s;
 
 		// Very collisional approximation
-		else if (s > 5.0)
-		{
-			return 3.0 * exp(-s);
-		}
+		if (s > GpuReal(5.0)) return GpuReal(3.0) * FlanMath::exp(-s);
 
-		// Little bit of collisional, little bit of not collisional
-		else
-		{
-			// Use interpolation function to find A value from precomputed 
-			// arrays of A(s) values found in nanbu_s_a.cuhh. These values were 
-			// calculated using python/calc_nanbu.py.
-			// Like the CPU code, we use a uniform spacing interpolate 
-			// because it's way faster. 
-			//return Utilities::linear_interpolate_cuda(Nanbu::s, Nanbu::A, s);
-			return Utilities::linear_interpolate_uniform_cuda(Nanbu::s, 
-				Nanbu::A, s);
-		}
+		// In between, from the table in nanbu_s_a.cuh (calculated with
+		// python/calc_nanbu_A.py), with the uniform spacing interpolation
+		// like the CPU code, since it's much faster
+		return Utilities::linear_interpolate_uniform_cuda(Nanbu::s, Nanbu::A,
+			s);
 	}  // nanbu_calc_A
 
 
@@ -370,17 +361,17 @@ namespace Collisions
 				x, y, z);
 		}
 
-		slots_d.coll_ne[i] = ne;
-		slots_d.coll_te[i] = Te;
-		slots_d.coll_ti[i] = Ti;
-		slots_d.coll_uX[i] = u[0];
-		slots_d.coll_uY[i] = u[1];
-		slots_d.coll_uZ[i] = u[2];
-		slots_d.coll_bX[i] = bX;
-		slots_d.coll_bY[i] = bY;
-		slots_d.coll_bZ[i] = bZ;
-		slots_d.coll_q_par_e[i] = q_par_e;
-		slots_d.coll_q_par_i[i] = q_par_i;
+		slots_d.coll_ne[i] = static_cast<GpuReal>(ne);
+		slots_d.coll_te[i] = static_cast<GpuReal>(Te);
+		slots_d.coll_ti[i] = static_cast<GpuReal>(Ti);
+		slots_d.coll_uX[i] = static_cast<GpuReal>(u[0]);
+		slots_d.coll_uY[i] = static_cast<GpuReal>(u[1]);
+		slots_d.coll_uZ[i] = static_cast<GpuReal>(u[2]);
+		slots_d.coll_bX[i] = static_cast<GpuReal>(bX);
+		slots_d.coll_bY[i] = static_cast<GpuReal>(bY);
+		slots_d.coll_bZ[i] = static_cast<GpuReal>(bZ);
+		slots_d.coll_q_par_e[i] = static_cast<GpuReal>(q_par_e);
+		slots_d.coll_q_par_i[i] = static_cast<GpuReal>(q_par_i);
 
 		// Sub-steps for each species (see the notes on sub-cycling in
 		// collisions.h and nanbu_coll_kernel)
@@ -479,27 +470,41 @@ namespace Collisions
 
 		// Everything in s but dt / g^3 (see nanbu_s_coeff_cuda), and the
 		// background flow. Neither changes during the time step, so they
-		// are worked out once, before the sub-steps.
+		// are worked out once, before the sub-steps. s_coeff is done in
+		// double: its SI products (the reduced mass of an impurity and an
+		// electron, about 1e-55 kg^2 before the division) are outside
+		// float's range.
 		const double s_coeff {nanbu_s_coeff_cuda(q, T, Te, ne, slots_d.mass,
 			mass_kg)};
-		const double uX {slots_d.coll_uX[i]};
-		const double uY {slots_d.coll_uY[i]};
-		const double uZ {slots_d.coll_uZ[i]};
+		const GpuReal uX {slots_d.coll_uX[i]};
+		const GpuReal uY {slots_d.coll_uY[i]};
+		const GpuReal uZ {slots_d.coll_uZ[i]};
 
 		// Heat-flux skew of the species colliding with the impurity
 		// (thermal force): eps from its parallel heat flux, with ni = ne,
 		// and the unit vector along B it's measured along. Where q_par = 0
 		// (or the thermal force is off), no skew.
-		double eps {};
-		double b[3] {};
+		// Worked out once in double, then used in GpuReal.
+		double eps_d {};
+		double b_d[3] {};
 		const double q_par {elec ? slots_d.coll_q_par_e[i]
 			: slots_d.coll_q_par_i[i]};
 		if (q_par != 0.0)
 		{
-			eps = skew_at(q_par, ne, T, mass_kg, slots_d.coll_bX[i],
-				slots_d.coll_bY[i], slots_d.coll_bZ[i], b);
+			eps_d = skew_at(q_par, ne, T, mass_kg, slots_d.coll_bX[i],
+				slots_d.coll_bY[i], slots_d.coll_bZ[i], b_d);
 		}
+		const GpuReal eps {static_cast<GpuReal>(eps_d)};
+		const GpuReal b[3] {static_cast<GpuReal>(b_d[0]),
+			static_cast<GpuReal>(b_d[1]), static_cast<GpuReal>(b_d[2])};
 		SkewCounts skew_counts {};
+
+		// The species' temperature and mass, and the mass ratio of the
+		// velocity change, in GpuReal for the sub-steps
+		const GpuReal T_r {static_cast<GpuReal>(T)};
+		const GpuReal mass_r {static_cast<GpuReal>(mass_kg)};
+		const GpuReal mu {static_cast<GpuReal>(mass_kg
+			/ (slots_d.mass + mass_kg))};
 
 		// Sub-cycling. Nanbu's model collides the impurity with ONE
 		// background particle per call. The friction force comes mostly
@@ -516,6 +521,10 @@ namespace Collisions
 			: slots_d.coll_nsub_i[i]};
 		const double dt_sub {dt / n_sub};
 
+		// s = s_coeff * dt_sub / g^3, with s_coeff * dt_sub formed in
+		// double (see nanbu_calc_s_cuda)
+		const GpuReal s_coeff_dt {static_cast<GpuReal>(s_coeff * dt_sub)};
+
 		for (int i_sub {}; i_sub < n_sub; ++i_sub)
 		{
 
@@ -528,12 +537,12 @@ namespace Collisions
 
 		// Sample a background particle and calculate s (Eq. 19) for it,
 		// with the impurity velocity as it is after the previous sub-steps.
-		NanbuSResult s_res {nanbu_calc_s_cuda(s_coeff, dt_sub, T, mass_kg,
+		const NanbuSResult s_res {nanbu_calc_s_cuda(s_coeff_dt, T_r, mass_r,
 			uX, uY, uZ, vX, vY, vZ, eps, shape, b, rngs_d[i], skew_counts)};
-		double s {s_res.s};
-		double gX {s_res.gX};
-		double gY {s_res.gY};
-		double gZ {s_res.gZ};
+		const GpuReal s {s_res.s};
+		const GpuReal gX {s_res.gX};
+		const GpuReal gY {s_res.gY};
+		const GpuReal gZ {s_res.gZ};
 
 		// Add to running sum of s values in each cell so we can do an average
 		// later. Only consider for ions since they are the dominant collision
@@ -553,25 +562,26 @@ namespace Collisions
 		*/
 
 		// Calcluate A (Eq. 13)
-		double A {nanbu_calc_A_cuda(s)};
+		const GpuReal A {nanbu_calc_A_cuda(s)};
 
 		// Sample u = 1 - cos chi for the deflection angle chi (Eq. 17)
-		const double u {nanbu_one_minus_cos(s, A, rngs_d[i].next_double())};
+		const GpuReal u {nanbu_one_minus_cos(s, A,
+			uniform<GpuReal>(rngs_d[i]))};
 		if (isnan(u))
 		{
 			printf("Error! 1 - cos chi = nan\n");
 			printf("  T   = %.17e\n", T);
 			printf("  Te  = %.17e\n", Te);
 			printf("  ne  = %.17e\n", ne);
-			printf("  s   = %.17e\n", s);
-			printf("  A   = %.17e\n", A);
+			printf("  s   = %.17e\n", static_cast<double>(s));
+			printf("  A   = %.17e\n", static_cast<double>(A));
 		}
 
-		// Velocity change (Eq. 20a). The next sub-step collides from the
-		// changed velocity.
-		double dv[3] {};
-		nanbu_velocity_change(gX, gY, gZ, u,
-			mass_kg / (slots_d.mass + mass_kg), rngs_d[i].next_double(), dv);
+		// Velocity change (Eq. 20a), added to the double velocity. The
+		// next sub-step collides from the changed velocity.
+		GpuReal dv[3] {};
+		nanbu_velocity_change(gX, gY, gZ, u, mu,
+			uniform<GpuReal>(rngs_d[i]), dv);
 		vX += dv[0];
 		vY += dv[1];
 		vZ += dv[2];

@@ -5,8 +5,8 @@ in single precision (`float`) instead of double. The work goes on the
 branch `gpu-precision`, from `main`.
 
 Status: written 2026-12-02. Decisions 1 to 3 made. P0 done on a consumer
-GPU and an A100 (go on both). P1 (audit), P2 (plumbing) and P3
-(small-angle rewrite) done; P4 is next.
+GPU and an A100 (go on both). P1 to P4 done (audit, plumbing,
+small-angle rewrite, collisions in float); P5 is next.
 
 Earlier plans (the GPU port, the live-slot list, collision-kernel
 divergence, the sheath, reflection, anomalous diffusion, the HERMES and
@@ -367,6 +367,37 @@ The GPU still runs it in double; P4 switches it to float.
 `coll_*` caches and the s-A table. Check: `reg_friction` and
 `reg_thermal_force` `_gpu` variants within their tolerances, and the
 drift against the double GPU run within error bars.
+
+Done 2026-12-02, on the laptop GPU (RTX A500). In `nanbu_coll_kernel`
+the sub-steps run in `GpuReal`: the background sample (`sample_bkg`,
+templated, with `normal_float` and `next_float` for its draws), the
+relative velocity, s, A from the table, 1 - cos χ and dv, which is added
+to the double velocity. Kept double: `nanbu_s_coeff_cuda` (its SI
+products leave float's range, see P1), the skew eps and the unit vector
+(once per launch), and `s_coeff * dt_sub`, formed in double so that
+s_coeff / g³ can't overflow float for electrons. The `coll_*` caches and
+the device s-A table (`nanbu_s_a.cuh`, and its generator) are
+`GpuReal`. `collision_prep_kernel` still interpolates in double (P5 moves
+the background) and works out the sub-step counts in double.
+
+- Both builds pass every test. `test_collisions_cuda` compares the GPU
+  with the CPU particle by particle in double; in float the GPU draws
+  other random numbers, so there it compares each particle's velocity
+  change as paired differences (mean 0 within 5 standard errors), the
+  number of skewed samples exactly and the draws within statistics.
+- `reg_friction z10_gpu` and `reg_thermal_force z10_gpu` pass
+  `check_collisions.py` in both precisions, and float agrees with double
+  within the error bars:
+
+| Case | | Double | Float |
+|---|---|---|---|
+| `reg_friction z10_gpu` | τ_s (model 7.00 ± 0.38 µs) | 7.17 µs | 7.02 µs |
+| | run time | 89 s | 9.0 s |
+| `reg_thermal_force z10_gpu` | drift (model -1195 ± 64 m/s) | -1196 m/s | -1197 m/s |
+| | run time | 272 s | 9.0 s |
+
+The whole run is 10 to 30 times faster on the laptop GPU, from the
+collision kernel alone.
 
 **P5. Background and tables in float.** `BackgroundDevice` fields, the
 OpenADAS tables, the yield and impact tables. Check: every `_gpu`

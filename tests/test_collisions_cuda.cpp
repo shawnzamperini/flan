@@ -13,6 +13,13 @@
 * draw the same random numbers, and the velocities must agree to rounding
 * (the GPU fuses multiply-adds), sub-steps and rejected draws included. The
 * skewed sampler's counts from the device must equal the CPU's exactly.
+*
+* That holds with the GPU in double (FLAN_GPU_REAL=double). In float the
+* GPU draws other numbers (next_float, normal_float), so the two follow
+* different particles and are compared statistically instead: the
+* velocity change of each particle on the GPU against the CPU's, as paired
+* differences whose mean must be 0 within 5 standard errors, the same
+* number of skewed samples, and draws within statistics.
 */
 
 #include <array>
@@ -143,6 +150,50 @@ namespace
 			const Result cpu {cpu_one_by_one(slots, bkg, opts, elec, dt)};
 			const Result gpu {gpu_all(slots, bkg, opts, elec, dt)};
 
+#ifdef FLAN_GPU_REAL_FLOAT
+			// Paired differences of the velocity change, per component
+			const int n {slots.N()};
+			const std::vector<double>* in[3] {&slots.vX(), &slots.vY(),
+				&slots.vZ()};
+			const std::vector<double>* c[3] {&cpu.vX, &cpu.vY, &cpu.vZ};
+			const std::vector<double>* g[3] {&gpu.vX, &gpu.vY, &gpu.vZ};
+			for (int d {}; d < 3; ++d)
+			{
+				double sum {};
+				double sum_sq {};
+				double change_sq {};
+				for (int i {}; i < n; ++i)
+				{
+					const double dv_cpu {(*c[d])[i] - (*in[d])[i]};
+					const double dv_gpu {(*g[d])[i] - (*in[d])[i]};
+					const double diff {dv_gpu - dv_cpu};
+					sum += diff;
+					sum_sq += diff * diff;
+					change_sq += dv_cpu * dv_cpu;
+				}
+				const double mean {sum / n};
+				const double sem {std::sqrt((sum_sq / n - mean * mean)
+					/ (n - 1))};
+				// The particles did change, and the changes differ
+				EXPECT_GT(change_sq, 0.0) << "component " << d;
+				EXPECT_GT(sem, 0.0) << "component " << d;
+				EXPECT_LT(std::abs(mean), 5.0 * sem) << "component " << d
+					<< ": mean GPU - CPU change " << mean << " m/s";
+			}
+
+			// The same number of skewed samples (one per particle and
+			// sub-step, set in double), and draws within statistics
+			EXPECT_GT(cpu.counts.samples, 0);
+			EXPECT_GT(cpu.counts.draws, cpu.counts.samples);
+			EXPECT_EQ(gpu.counts.samples, cpu.counts.samples);
+			EXPECT_EQ(gpu.counts.eps_capped, cpu.counts.eps_capped);
+			const double extra_cpu {static_cast<double>(cpu.counts.draws
+				- cpu.counts.samples)};
+			const double extra_gpu {static_cast<double>(gpu.counts.draws
+				- gpu.counts.samples)};
+			EXPECT_LT(std::abs(extra_gpu - extra_cpu),
+				5.0 * std::sqrt(extra_cpu + extra_gpu));
+#else
 			// Relative to the particle's speed after the collision (or
 			// before it, if that's larger), since a component can pass
 			// near 0
@@ -175,6 +226,7 @@ namespace
 			EXPECT_EQ(gpu.counts.draws, cpu.counts.draws);
 			EXPECT_EQ(gpu.counts.negative, cpu.counts.negative);
 			EXPECT_EQ(gpu.counts.eps_capped, cpu.counts.eps_capped);
+#endif
 		}
 	}
 }

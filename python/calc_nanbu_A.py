@@ -111,17 +111,19 @@ with open("nanbu_s_a.cuh", "w") as f:
 	f.write("#pragma once\n\n")
 	f.write(file_block("nanbu_s_a.cuh", "*\n"
 		"* GPU version, as plain __device__ arrays since std::array can't be\n"
-		"* used in device code. The CPU version is nanbu_s_a.h.\n"))
+		"* used in device code. The CPU version is nanbu_s_a.h.\n"
+		"* The values are GpuReal, the GPU's working precision (gpu_real.h).\n"))
+	f.write('#include "gpu_real.h"\n\n')
 	f.write("namespace Nanbu\n{\n")
 	f.write("\t__device__ constexpr size_t N = {:};\n\n".format(len(s_values)))
 
 	# Write out s values
-	f.write("\t__device__ const double s[N] = {\n")
+	f.write("\t__device__ const GpuReal s[N] = {\n")
 	write_values(f, s_values, "\t\t")
 	f.write("\t};\n\n")
 
 	# Write out A values
-	f.write("\t__device__ const double A[N] = {\n")
+	f.write("\t__device__ const GpuReal A[N] = {\n")
 	write_values(f, a_values, "\t\t")
 	f.write("\t};\n\n")
 

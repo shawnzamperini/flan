@@ -230,6 +230,7 @@ namespace Collisions
 	* for large enough |eps| in the tails, where the expansion breaks
 	* down.
 	*
+	* @tparam R float or double.
 	* @param eps Size of the skew, from skew_eps.
 	* @param w_par Velocity relative to the flow along B, in units of
 	*        v_th.
@@ -238,11 +239,12 @@ namespace Collisions
 	* @param shape Shape of the skew, from skew_shape.
 	* @return The factor f / f_M.
 	*/
-	FLAN_HD inline double skew_factor(const double eps, const double w_par,
-		const double w_sq, const SkewShape& shape)
+	template <typename R>
+	FLAN_HD inline R skew_factor(const R eps, const R w_par, const R w_sq,
+		const SkewShape& shape)
 	{
-		return 1.0 + eps * w_par
-			* (shape.a + shape.b * w_sq + shape.c * w_sq * w_sq);
+		return R(1.0) + eps * w_par * (R(shape.a) + R(shape.b) * w_sq
+			+ R(shape.c) * w_sq * w_sq);
 	}
 
 	/**
@@ -255,17 +257,20 @@ namespace Collisions
 	* with that speed, whatever its direction, so rejection sampling from
 	* f_M G is exact at all speeds.
 	*
+	* @tparam R float or double.
 	* @param eps Size of the skew.
 	* @param w Speed relative to the flow, in units of v_th.
 	* @param shape Shape of the skew.
 	* @return G(w).
 	*/
-	FLAN_HD inline double skew_envelope_at(const double eps, const double w,
+	template <typename R>
+	FLAN_HD inline R skew_envelope_at(const R eps, const R w,
 		const SkewShape& shape)
 	{
-		const double w2 {w * w};
-		return 1.0 + std::fabs(eps) * w * (std::fabs(shape.a)
-			+ std::fabs(shape.b) * w2 + std::fabs(shape.c) * w2 * w2);
+		const R w2 {w * w};
+		return R(1.0) + FlanMath::fabs(eps) * w
+			* (R(FlanMath::fabs(shape.a)) + R(FlanMath::fabs(shape.b)) * w2
+			+ R(FlanMath::fabs(shape.c)) * w2 * w2);
 	}
 
 	/**
@@ -286,12 +291,14 @@ namespace Collisions
 			* (shape.env_a + shape.env_b + shape.env_c);
 	}
 
-	/// Velocity of a sampled background particle (m/s, Cartesian)
+	/// Velocity of a sampled background particle (m/s, Cartesian), in
+	/// the precision R it was sampled in
+	template <typename R>
 	struct BkgVelocity
 	{
-		double vX;
-		double vY;
-		double vZ;
+		R vX;
+		R vY;
+		R vZ;
 	};
 
 	/**
@@ -329,6 +336,11 @@ namespace Collisions
 	* threads of a warp wait for the one that needs the most draws, so
 	* the number of draws matters more than its cost suggests.
 	*
+	* In float (R = float) the draws are next_float and normal_float, the
+	* same distributions to float precision. Its acceptance test F / G
+	* isn't small, so 24-bit uniforms are fine for it.
+	*
+	* @tparam R float or double.
 	* @param T Temperature of the background species (eV).
 	* @param uX Cartesian X flow velocity of the background species (m/s).
 	* @param uY Cartesian Y flow velocity (m/s).
@@ -343,51 +355,53 @@ namespace Collisions
 	* @param[in,out] counts Counts a skewed sample's draws are added to.
 	* @return Sampled velocity.
 	*/
-	FLAN_HD inline BkgVelocity sample_bkg(const double T, const double uX,
-		const double uY, const double uZ, const double m, const double eps,
-		const SkewShape& shape, const double* b, pcg32& rng,
+	template <typename R>
+	FLAN_HD inline BkgVelocity<R> sample_bkg(const R T, const R uX,
+		const R uY, const R uZ, const R m, const R eps,
+		const SkewShape& shape, const R* b, pcg32& rng,
 		SkewCounts& counts)
 	{
-		const double v_th {std::sqrt(T * Constants::ev_to_j / m)};  // m/s
+		const R v_th {FlanMath::sqrt(T * R(Constants::ev_to_j) / m)};  // m/s
 
 		// Unskewed: a single draw from the drifting Maxwellian
-		if (eps == 0.0)
+		if (eps == R(0.0))
 		{
-			const double wX {rng.normal(0.0, 1.0)};
-			const double wY {rng.normal(0.0, 1.0)};
-			const double wZ {rng.normal(0.0, 1.0)};
+			const R wX {std_normal<R>(rng)};
+			const R wY {std_normal<R>(rng)};
+			const R wZ {std_normal<R>(rng)};
 			return {uX + v_th * wX, uY + v_th * wY, uZ + v_th * wZ};
 		}
 
 		// Skewed: rejection sampling
 		counts.samples++;
-		double e {eps};
-		if (std::fabs(e) > max_skew_eps)
+		R e {eps};
+		if (FlanMath::fabs(e) > R(max_skew_eps))
 		{
-			e = std::copysign(max_skew_eps, e);
+			e = FlanMath::copysign(R(max_skew_eps), e);
 			counts.eps_capped++;
 		}
+
 		// Weights of the envelope's four parts: the Maxwellian, then
 		// w f_M, w^3 f_M and w^5 f_M
-		const double ae {std::fabs(e)};
-		const double cum_a {1.0 + ae * shape.env_a};
-		const double cum_b {cum_a + ae * shape.env_b};
-		const double total {cum_b + ae * shape.env_c};
+		const R ae {FlanMath::fabs(e)};
+		const R cum_a {R(1.0) + ae * R(shape.env_a)};
+		const R cum_b {cum_a + ae * R(shape.env_b)};
+		const R total {cum_b + ae * R(shape.env_c)};
 
 		while (true)
 		{
 			counts.draws++;
 
 			// A candidate from the envelope
-			double wX {};
-			double wY {};
-			double wZ {};
-			const double pick {rng.next_double() * total};
-			if (pick < 1.0)
+			R wX {};
+			R wY {};
+			R wZ {};
+			const R pick {uniform<R>(rng) * total};
+			if (pick < R(1.0))
 			{
-				wX = rng.normal(0.0, 1.0);
-				wY = rng.normal(0.0, 1.0);
-				wZ = rng.normal(0.0, 1.0);
+				wX = std_normal<R>(rng);
+				wY = std_normal<R>(rng);
+				wZ = std_normal<R>(rng);
 			}
 			else
 			{
@@ -395,32 +409,32 @@ namespace Collisions
 				// and scale 2, a sum of that many exponentials of mean 2.
 				// 1 - U is in (0, 1], so the log is finite.
 				const int n_exp {pick < cum_a ? 2 : (pick < cum_b ? 3 : 4)};
-				double w2 {};
+				R w2 {};
 				for (int k {}; k < n_exp; ++k)
-					w2 -= 2.0 * std::log(1.0 - rng.next_double());
-				const double w {std::sqrt(w2)};
+					w2 -= R(2.0) * FlanMath::log(R(1.0) - uniform<R>(rng));
+				const R w {FlanMath::sqrt(w2)};
 
 				// Uniform direction
-				const double cos_t {2.0 * rng.next_double() - 1.0};
-				const double sin_t {std::sqrt(std::fmax(0.0,
-					1.0 - cos_t * cos_t))};
-				const double phi {2.0 * Constants::pi * rng.next_double()};
-				wX = w * sin_t * std::cos(phi);
-				wY = w * sin_t * std::sin(phi);
+				const R cos_t {R(2.0) * uniform<R>(rng) - R(1.0)};
+				const R sin_t {FlanMath::sqrt(FlanMath::fmax(R(0.0),
+					R(1.0) - cos_t * cos_t))};
+				const R phi {R(2.0 * Constants::pi) * uniform<R>(rng)};
+				wX = w * sin_t * FlanMath::cos(phi);
+				wY = w * sin_t * FlanMath::sin(phi);
 				wZ = w * cos_t;
 			}
 
 			// Accept with probability max(F, 0) / G
-			const double w_par {wX * b[0] + wY * b[1] + wZ * b[2]};
-			const double w_sq {wX * wX + wY * wY + wZ * wZ};
-			const double F {skew_factor(e, w_par, w_sq, shape)};
-			if (F <= 0.0)
+			const R w_par {wX * b[0] + wY * b[1] + wZ * b[2]};
+			const R w_sq {wX * wX + wY * wY + wZ * wZ};
+			const R F {skew_factor(e, w_par, w_sq, shape)};
+			if (F <= R(0.0))
 			{
 				counts.negative++;
 				continue;
 			}
-			const double G {skew_envelope_at(e, std::sqrt(w_sq), shape)};
-			if (rng.next_double() * G < F)
+			const R G {skew_envelope_at(e, FlanMath::sqrt(w_sq), shape)};
+			if (uniform<R>(rng) * G < F)
 				return {uX + v_th * wX, uY + v_th * wY, uZ + v_th * wZ};
 		}
 	}
