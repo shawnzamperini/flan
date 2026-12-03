@@ -23,6 +23,15 @@ namespace Slots
 	* Positions and their velocities
 	* (x, vx) are in computational coordinates, and vX, vY, vZ are the
 	* Cartesian velocity.
+	*
+	* The particles' state (times, positions, velocities, weights) is
+	* double, though the GPU's arithmetic is float (gpu_real.h): a float
+	* time can't take a step of 1e-8 s at 1e-3 s, a float position near 1
+	* m can't take the 1e-8 m a slow drift moves a particle per step, and a
+	* float velocity keeps only two digits of a friction kick of 1e-5 v.
+	* The kernels compute each change in float and add it to the double
+	* value. The coll_* arrays, values for one step's arithmetic, are
+	* GpuReal.
 	*/
 	struct SlotsDevice
 	{

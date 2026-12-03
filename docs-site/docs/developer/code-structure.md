@@ -248,11 +248,14 @@ The GPU's sampler counts go to device counters and are added to the
 host's (`skew_counts_from_device`, `add_skew_counts`), so they're reduced
 and printed together.
 
-Results from the two sides agree to rounding, not bit for bit: nvcc fuses
-`a + b * c` into one fused multiply-add, which rounds once instead of twice.
-A GPU run with a fixed `seed` is reproducible: the trajectories and counts
-are the same every time, and sums made with `atomicAdd` (the statistics)
-differ only by rounding, since the order of the additions varies.
+Results from the two sides agree statistically, not particle for
+particle: the GPU works in float (see [Precision on the
+GPU](#precision-on-the-gpu)) and draws its random numbers differently, so
+it follows other trajectories. The tests compare them that way, or to a
+few float roundings where the same inputs give the same path. A GPU run
+with a fixed `seed` is reproducible: the trajectories and counts are the
+same every time, and sums made with `atomicAdd` (the statistics) differ
+only by rounding, since the order of the additions varies.
 
 ### CPU (OpenMP)
 
@@ -359,6 +362,84 @@ copies something back from the device each step (the dead-slot count in
 "Filling slots", or the self-sputtering and reflection flags in
 "Boundary conditions"). For the time each kernel takes, use `nsys profile -t cuda`.
 
+### Precision on the GPU
+
+The GPU does its arithmetic, and stores the background and the tables,
+in float, and keeps the particles' state and the statistics in double.
+On a consumer GPU FP64 runs at 1/64 of the FP32 rate, so float makes the
+collision-bound runs several times faster (up to about 20×); on an A100,
+where FP64 runs at half rate, it gains about 20%. The comparison that
+chose it is in the [GPU precision plan](gpu-precision-plan.md).
+
+`GpuReal` (`include/gpu_real.h`) names the GPU's working precision, float.
+`FlanMath` has float and double overloads of the math functions, so a
+function templated on its real type calls `FlanMath::sqrt(x)` and gets
+the float one for a float `x`. Shared `*_hd.h` code is written that way
+when the GPU should run it in float: the CPU calls it with double and is
+unchanged, and the GPU calls it with `GpuReal` (for example
+`Utilities::trilinear_box`, `Sheath::field_at`, `AnomDiffusion::step_one`,
+`Collisions::sample_bkg`, `nanbu_one_minus_cos`).
+
+What is float on the GPU:
+
+- the background's plasma and field data and the reciprocal basis
+  (`BackgroundDevice`), the OpenADAS tables, the anomalous diffusion's
+  fields, and the collision kernel's per-slot values (`coll_*`);
+- the interpolation, the Boris kicks and rotation, the sheath field, the
+  collisions' sub-steps, ionization and recombination's probabilities,
+  and the diffusion step.
+
+What stays double, and why:
+
+- **Times and positions.** `t += dt` in float can't take a step of 1e-8 s
+  at 1e-3 s, and a float position near 1 m can't take the 1e-8 m a slow
+  drift moves a particle per step. The background's times and the zones'
+  grids are double with them, since they're compared against them.
+- **Velocities.** A friction kick is about 1e-5 of v, of which a float
+  velocity would keep two digits. Each change is computed in float and
+  added to the double velocity.
+- **Weights and the statistics.** A float sum stops growing at about 1e7
+  times what's added to it; a cell takes 1e8 or more additions.
+- **Draws tested against a small probability.** `next_float` has steps of
+  6e-8, so `U < P` is off by up to 6e-8 / P, 6% at P = 1e-6.
+  Ionization, recombination, the roulette, reflection and the CDF picks
+  use `next_double`. The collisions' draws use `next_float` and
+  `normal_float`.
+- **Products outside float's range.** The SI form of Nanbu's coefficient
+  (`nanbu_s_coeff_cuda`) passes through about 1e-55; it is formed in
+  double, multiplied by dt, and only then rounded.
+- **Data read once per particle step or event**, where float would save
+  little: the wall mask `chi` and the sputtering yield tables, which are
+  shared with the CPU.
+
+Two places need more than "compute in float, add to double":
+
+- **The Boris rotation** keeps v∥ and |v⊥| exactly in exact arithmetic,
+  but in float it misses |v| by a few roundings each step, always the
+  same way, so |v| drifts. After the rotation, in double, `push_one` puts
+  back v⁻'s component along B and rescales v⁺'s perpendicular part to
+  v⁻'s perpendicular speed (`UpdateVelocityGPU.UniformFieldKeepsSpeed`).
+- **The collision sub-steps** change the velocity many times in one
+  kernel. It is kept as a `RealPair`, float hi + lo combined by two-sum,
+  which keeps about 48 bits with float instructions only, and turned
+  back into double once per step.
+
+When writing GPU code:
+
+- On a consumer GPU every FP64 instruction costs tens of float ones, and
+  that includes conversions between float and double and double
+  compares. Keep double out of loops that run many times per particle;
+  convert once, outside them.
+- Do divisions, square roots and transcendentals in float where the
+  values allow it: in double they are long instruction sequences.
+- A kernel that draws many random numbers per particle should copy the
+  slot's generator into a local `pcg32`, draw from that, and write it
+  back (as `nanbu_coll_kernel` does). Drawing through `rngs_d[i]` reads
+  and writes its state through the cache on every draw.
+- Find what limits a kernel with Nsight Compute (FP64 pipe, memory and
+  SM throughput); `ncu --page source --print-source sass` gives the
+  instruction counts by opcode.
+
 ### Adding a feature that runs on both
 
 1. Write the per-particle math once, as `FLAN_HD` functions in a
@@ -378,10 +459,14 @@ copies something back from the device each step (the dead-slot count in
    `Slots::num_blocks` blocks, as above.
 4. Add any options the kernels read to `OptionsDevice` (see "Adding an
    input option" below), and count large arrays in `device_bytes`.
-5. Test that the two agree: a `*_cuda` test that runs the CPU routine one
+5. Write the GPU's arithmetic in `GpuReal`, keeping the particle state
+   and tallies double (see [Precision on the GPU](#precision-on-the-gpu)).
+6. Test that the two agree: a `*_cuda` test that runs the CPU routine one
    particle at a time with GPU slot i's generator (`pcg32(seed + i, i)`)
-   and compares to rounding, and a `_gpu` variant of the feature's
-   regression case that passes the same checker.
+   and compares to a few float roundings where both draw the same
+   numbers, or statistically where the GPU draws in float, and a `_gpu`
+   variant of the feature's regression case that passes the same
+   checker.
 
 ### Fields at a particle
 

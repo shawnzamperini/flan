@@ -7,7 +7,8 @@ branch `gpu-precision`, from `main`.
 Status: written 2026-12-02. Decisions 1 to 3 made. P0 done on a consumer
 GPU and an A100 (go on both). P1 to P7 done (audit, plumbing,
 small-angle rewrite, collisions in float, background and tables in
-float, the rest in float, measured and chose float); P8 is next.
+float, the rest in float, measured and chose float) and P8 (docs); P9
+is next.
 
 Earlier plans (the GPU port, the live-slot list, collision-kernel
 divergence, the sheath, reflection, anomalous diffusion, the HERMES and
@@ -575,6 +576,18 @@ banner's `GPU Precision` line are removed.
 **P8. Docs.** What is float and why, in
 [Code Structure](code-structure.md); Doxygen comments on each field kept
 double saying why.
+
+Done 2026-12-03. Code Structure has a section "Precision on the GPU":
+what is float and what stays double and why, the Boris and collision
+special cases, and notes for writing GPU code (FP64 and conversions in
+loops, divisions in float, a local generator in draw-heavy kernels,
+finding the limit with Nsight Compute). Its CPU-against-GPU paragraph and
+the checklist for features that run on both now say the two agree
+statistically. Doxygen notes say why the double fields stay double:
+`BackgroundDevice`'s times, `phi_sign` and `chi`, `SlotsDevice`'s state,
+`StatisticsDevice`'s sums and `YieldView`. `BackgroundDevice`'s tangent
+basis fields, never allocated on the GPU, were removed. Running Flan
+says the GPU works in single precision.
 
 **P9. Remove `BkgFPType`.** Replace every `BkgFPType` with `double` (about
 950 uses in some 30 files: the background and statistics classes, the

@@ -20,27 +20,31 @@ namespace Background
 	* (x, y, z) ones. Vector components are in physical (Cartesian) X, Y and
 	* Z.
 	*
-	* The plasma and field data and the basis vectors are stored in
-	* GpuReal, the GPU's working precision (gpu_real.h), which halves their
-	* memory and the bytes the kernels read in float; Background::to_device
-	* converts them. The times, the grids (in zones) and the wall mask chi
-	* stay double: the first two are compared against particle times and
-	* positions, and chi is read through Boundary::BoundaryParams, which the
-	* CPU shares.
+	* The plasma and field data and the reciprocal basis vectors are stored
+	* in GpuReal, float (gpu_real.h), which halves their memory and the
+	* bytes the kernels read; Background::to_device converts them. The
+	* times, the grids (in zones) and the wall mask chi stay double (see
+	* each). Only the reciprocal basis is copied: the kernels don't use the
+	* tangent one.
 	*/
 	struct BackgroundDevice
 	{
 		int device_id;	///< ID of the GPU the arrays are on
 		int tdim;		///< Number of background times
-		double t_min;	///< First background time (s)
-		double t_max;	///< Last background time (s)
-		double* times;	///< Background times (s), tdim values
+		/// First background time (s). The times are double, like the
+		/// particles' times they're compared with: float can't resolve a
+		/// time step of 1e-8 s at a time of 1e-3 s
+		double t_min;
+		double t_max;	///< Last background time (s), double like t_min
+		double* times;	///< Background times (s), tdim values, double
+						///< like t_min
 
 		/// The zones' grids, on the device (Zones::to_device)
 		Zones::ZonesView zones;
 
 		/// +1 if (R, z, Z) is right handed, -1 if not, for rotating
-		/// vectors in toroidal zones (Background::get_phi_sign)
+		/// vectors in toroidal zones (Background::get_phi_sign). Double,
+		/// as the host's, since it's exact either way
 		double phi_sign;
 
 		// Plasma and field data, 4D
@@ -73,7 +77,9 @@ namespace Background
 		GpuReal* q_par_e;
 
 		/// SOLEDGE3X wall mask chi, 3D (1 inside the wall), or nullptr if
-		/// the background has none
+		/// the background has none. Double: it's read through
+		/// Boundary::BoundaryParams, which the CPU shares, and only once
+		/// per particle step, so float would save little
 		double* chi;
 
 		// Reciprocal (contravariant) basis vectors, 3D
@@ -88,19 +94,6 @@ namespace Background
 		GpuReal* dzdX;	///< Reciprocal basis vector grad z, X component
 		GpuReal* dzdY;	///< Reciprocal basis vector grad z, Y component
 		GpuReal* dzdZ;	///< Reciprocal basis vector grad z, Z component
-
-		// Tangent (covariant) basis vectors, 3D
-		double* dXdx;	///< Tangent basis vector dR/dx, X component
-		double* dYdx;	///< Tangent basis vector dR/dx, Y component
-		double* dZdx;	///< Tangent basis vector dR/dx, Z component
-
-		double* dXdy;	///< Tangent basis vector dR/dy, X component
-		double* dYdy;	///< Tangent basis vector dR/dy, Y component
-		double* dZdy;	///< Tangent basis vector dR/dy, Z component
-
-		double* dXdz;	///< Tangent basis vector dR/dz, X component
-		double* dYdz;	///< Tangent basis vector dR/dz, Y component
-		double* dZdz;	///< Tangent basis vector dR/dz, Z component
 
 	};  // BackgroundDevice
 

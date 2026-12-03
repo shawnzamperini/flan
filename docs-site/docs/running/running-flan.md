@@ -132,7 +132,10 @@ the background and setting up the tables (the sputtered source's rates,
 the D⁺ impacts on the wall) happen on the CPU before the particles are
 followed, as on a CPU run. A GPU run gives the same results as a CPU run
 within the Monte Carlo error, not bit for bit, since each slot has its
-own random number generator.
+own random number generator and the GPU does its arithmetic in single
+precision (the particles' times, positions and velocities, and the
+statistics, stay double). Single precision is what makes a consumer GPU
+worth using: it runs double precision at a small fraction of the speed.
 
 The GPUs pay off when they have many particles at once. A few thousand
 particles leave an A100 mostly idle, so such a run is only a little

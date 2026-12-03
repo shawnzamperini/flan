@@ -21,6 +21,11 @@ namespace ImpurityStats
 	* it's in every time step (see record_stats_kernel). Apart from counts,
 	* every value is added multiplied by the particle's weight * dt, so
 	* dividing by weights gives the weighted average.
+	*
+	* The sums are double, though the GPU's arithmetic is float
+	* (gpu_real.h): a float sum stops growing once it is about 1e7 times
+	* what's added to it, and a cell takes 1e8 or more additions of
+	* weight * dt. atomicAdd on doubles is native on the GPUs Flan uses.
 	*/
 	struct StatisticsDevice
 	{

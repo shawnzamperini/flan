@@ -106,6 +106,10 @@ namespace Sputtering
 	* A sputtering yield table as flat arrays (see YieldTable), with the
 	* reflection of the projectile if the table has it (reflection is
 	* nullptr if not).
+	*
+	* Double on the GPU too, though its arithmetic is float (gpu_real.h):
+	* it's shared with the CPU and read once per birth or landing, so float
+	* would save little; the reflected atoms are float already.
 	*/
 	struct YieldView
 	{
