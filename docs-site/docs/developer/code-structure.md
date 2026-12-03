@@ -368,8 +368,9 @@ The GPU does its arithmetic, and stores the background and the tables,
 in float, and keeps the particles' state and the statistics in double.
 On a consumer GPU FP64 runs at 1/64 of the FP32 rate, so float makes the
 collision-bound runs several times faster (up to about 20×); on an A100,
-where FP64 runs at half rate, it gains about 20%. The comparison that
-chose it is in the [GPU precision plan](gpu-precision-plan.md).
+where FP64 runs at half rate, it gains about 20%. The plan that made the
+change and compared the two is in the git history (the `gpu-precision`
+branch, `docs-site/docs/developer/gpu-precision-plan.md`).
 
 `GpuReal` (`include/gpu_real.h`) names the GPU's working precision, float.
 `FlanMath` has float and double overloads of the math functions, so a

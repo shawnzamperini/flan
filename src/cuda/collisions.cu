@@ -459,8 +459,9 @@ namespace Collisions
 		// species colliding with the impurity: electrons (Te) if elec,
 		// ions (Ti) if not.
 		// The velocity as GpuReal pairs (gpu_real.h) through the
-		// sub-steps: each change keeps double's precision (rule 3 of the
-		// precision plan) without an FP64 instruction per sub-step
+		// sub-steps: each change keeps double's precision (see Precision
+		// on the GPU, code-structure.md) without an FP64 instruction per
+		// sub-step
 		RealPair v[3] {RealPair::from(slots_d.vX[i]),
 			RealPair::from(slots_d.vY[i]), RealPair::from(slots_d.vZ[i])};
 		const double ne {slots_d.coll_ne[i]};

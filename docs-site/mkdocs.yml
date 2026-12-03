@@ -44,7 +44,6 @@ nav:
       - MPI Parallelism: developer/mpi-parallelism.md
       - OpenMP Layout: developer/openmp-layout.md
       - Contributing: developer/contributing.md
-      - GPU Precision Plan: developer/gpu-precision-plan.md
       - Gangster Spongebob: developer/gangster-spongebob.md
       - API Reference:
           - Namespaces: api/namespaces.md

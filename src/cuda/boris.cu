@@ -208,9 +208,10 @@ namespace Boris
 			for (int j {}; j < 3; ++j) E[j] += e_sh[j];
 		}
 
-		// The push in GpuReal, with the velocity kept in double (rule 3
-		// of the precision plan): each kick and the rotation's change are
-		// computed in GpuReal and added to the double velocity.
+		// The push in GpuReal, with the velocity kept in double (see
+		// Precision on the GPU, code-structure.md): each kick and the
+		// rotation's change are computed in GpuReal and added to the
+		// double velocity.
 		//
 		// q/m * dt/2 in GpuReal: e (1.6e-19), the mass (~1e-25 kg), q/m
 		// (~1e6 C/kg) and the product are all well inside float's range,

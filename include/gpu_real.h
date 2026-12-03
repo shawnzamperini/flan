@@ -7,12 +7,12 @@
 *
 * The GPU keeps the particles' state (times, positions, velocities,
 * weights) and every tally in double, and does the arithmetic inside a
-* step, the background fields and the lookup tables in GpuReal. See the
-* GPU precision plan (docs-site/docs/developer/gpu-precision-plan.md) for
-* which is which and why.
+* step, the background fields and the lookup tables in GpuReal. See
+* "Precision on the GPU" in docs-site/docs/developer/code-structure.md
+* for which is which and why.
 *
 * GpuReal is float. Float and double were compared on a consumer GPU and
-* an A100 (the plan's P7): every regression case passes in float, which
+* an A100: every regression case passes in float, which
 * is several times faster on a consumer GPU, where FP64 runs at 1/64 of
 * the FP32 rate, and somewhat faster on an A100. GpuReal stays as the one
 * place that names the precision.
@@ -22,8 +22,10 @@
 * which the CPU calls with double) calls FlanMath::sqrt(x) and gets the
 * float version for a float x. The float versions are the C ones (sqrtf
 * and so on), which on the GPU have fast hardware approximations; the
-* double versions are the std:: ones. --use_fast_math is not used (see
-* the plan).
+* double versions are the std:: ones. --use_fast_math is not used: it
+* changes denormals and division for the whole build and makes
+* CPU-against-GPU comparisons harder; intrinsics such as __logf can be
+* used by hand where profiling shows they matter.
 */
 
 #include <cmath>
