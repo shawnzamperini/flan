@@ -188,7 +188,6 @@ These are set with `-D` when configuring, e.g., `cmake .. -DENABLE_CUDA=ON`.
 | Option | Default | Description |
 |---|---|---|
 | `ENABLE_CUDA` | `OFF` | Build the GPU version. Needs the CUDA Toolkit. |
-| `FLAN_GPU_REAL` | `double` | Precision of the GPU's arithmetic, `double` or `float`. For development only: it exists while the two are compared (see the [GPU precision plan](../developer/gpu-precision-plan.md)) and will be removed. |
 | `CMAKE_BUILD_TYPE` | `Release` | `Release` for normal use. `Debug` turns off optimization and turns on extra checks, e.g., the GPU waits after every kernel and prints any error. `RelWithDebInfo` is optimized but keeps debugging information. |
 
 ### Rebuilding

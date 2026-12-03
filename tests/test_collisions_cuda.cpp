@@ -8,18 +8,13 @@
 * - the HERMES test grid, whose heat fluxes are calculated from the
 *   conduction and are interpolated along the field lines, over six zones.
 *
-* Slot i's generator on the GPU is pcg32(seed + i, i) (init_rngs_cuda), so
-* the CPU is run one particle at a time with that generator. The two then
-* draw the same random numbers, and the velocities must agree to rounding
-* (the GPU fuses multiply-adds), sub-steps and rejected draws included. The
-* skewed sampler's counts from the device must equal the CPU's exactly.
-*
-* That holds with the GPU in double (FLAN_GPU_REAL=double). In float the
-* GPU draws other numbers (next_float, normal_float), so the two follow
-* different particles and are compared statistically instead: the
-* velocity change of each particle on the GPU against the CPU's, as paired
-* differences whose mean must be 0 within 5 standard errors, the same
-* number of skewed samples, and draws within statistics.
+* Slot i's generator on the GPU is pcg32(seed + i, i) (init_rngs_cuda),
+* and the CPU is run one particle at a time with that generator. The GPU
+* works in float (GpuReal) and draws other numbers from it (next_float,
+* normal_float), so the two follow different particles and are compared
+* statistically: the velocity change of each particle on the GPU against
+* the CPU's, as paired differences whose mean must be 0 within 5 standard
+* errors, the same number of skewed samples, and draws within statistics.
 */
 
 #include <array>
@@ -150,7 +145,6 @@ namespace
 			const Result cpu {cpu_one_by_one(slots, bkg, opts, elec, dt)};
 			const Result gpu {gpu_all(slots, bkg, opts, elec, dt)};
 
-#ifdef FLAN_GPU_REAL_FLOAT
 			// Paired differences of the velocity change, per component
 			const int n {slots.N()};
 			const std::vector<double>* in[3] {&slots.vX(), &slots.vY(),
@@ -193,40 +187,6 @@ namespace
 				- gpu.counts.samples)};
 			EXPECT_LT(std::abs(extra_gpu - extra_cpu),
 				5.0 * std::sqrt(extra_cpu + extra_gpu));
-#else
-			// Relative to the particle's speed after the collision (or
-			// before it, if that's larger), since a component can pass
-			// near 0
-			int bad {};
-			for (int i {}; i < slots.N(); ++i)
-			{
-				const double v_in {std::hypot(slots.vX()[i], slots.vY()[i],
-					slots.vZ()[i])};
-				const double v_out {std::hypot(cpu.vX[i], cpu.vY[i],
-					cpu.vZ[i])};
-				const double scale {std::max(v_in, v_out)};
-				const double diff {std::max({std::abs(gpu.vX[i] - cpu.vX[i]),
-					std::abs(gpu.vY[i] - cpu.vY[i]),
-					std::abs(gpu.vZ[i] - cpu.vZ[i])})};
-				if (!(diff <= 1e-9 * scale) && bad++ < 5)
-				{
-					ADD_FAILURE() << "particle " << i << " (zone "
-						<< slots.zone()[i] << ", q " << slots.q()[i]
-						<< "): GPU (" << gpu.vX[i] << ", " << gpu.vY[i]
-						<< ", " << gpu.vZ[i] << "), CPU (" << cpu.vX[i]
-						<< ", " << cpu.vY[i] << ", " << cpu.vZ[i] << ")";
-				}
-			}
-			EXPECT_EQ(bad, 0);
-
-			// The skew was sampled, and the same way
-			EXPECT_GT(cpu.counts.samples, 0);
-			EXPECT_GT(cpu.counts.draws, cpu.counts.samples);
-			EXPECT_EQ(gpu.counts.samples, cpu.counts.samples);
-			EXPECT_EQ(gpu.counts.draws, cpu.counts.draws);
-			EXPECT_EQ(gpu.counts.negative, cpu.counts.negative);
-			EXPECT_EQ(gpu.counts.eps_capped, cpu.counts.eps_capped);
-#endif
 		}
 	}
 }

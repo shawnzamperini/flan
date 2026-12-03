@@ -261,7 +261,7 @@ namespace Boris
 		// perpendicular speed, to first order in the miss (its square,
 		// ~1e-14, is far below double's rounding). Rescaling all of v
 		// instead would keep |v| but move speed from across B to along
-		// it. In double the misses are rounding and this changes nothing.
+		// it.
 		//
 		// B's direction only has to be the same in both projections, not
 		// exact, so it's found in GpuReal (in double, a sqrt and divisions

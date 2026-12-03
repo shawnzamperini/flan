@@ -2,7 +2,6 @@
 #include <array>
 #include <filesystem>
 #include <gtest/gtest.h>
-#include "gpu_real_tolerance.h"
 #include <string>
 #include <unistd.h>
 
@@ -151,13 +150,12 @@ TEST(UpdateVelocityGPU, UniformFieldBorisRotation)
 
 /**
 * The magnetic rotation keeps the speed: W+ in a uniform 1 T field at
-* omega dt = 0.3, pushed 1e5 times, keeps |v| and v_par to double's
-* rounding in either precision. In float the rotation alone misses |v|
-* by a few roundings each step, the same way every step, which would add
-* up to about 2e-4 here; push_one puts v_par back and rescales the
-* perpendicular speed in double so it doesn't. Double's own rounding
-* drifts |v| by about 5e-17 a step. The particle isn't moved, only
-* pushed.
+* omega dt = 0.3, pushed 1e5 times, keeps |v| and v_par to 1e-10. In
+* float the rotation alone misses |v| by a few roundings each step, the
+* same way every step, which would add up to about 2e-4 here; push_one
+* puts v_par back and rescales the perpendicular speed in double so it
+* doesn't. Double's own rounding drifts |v| by about 5e-17 a step. The
+* particle isn't moved, only pushed.
 */
 TEST(UpdateVelocityGPU, UniformFieldKeepsSpeed)
 {
@@ -263,8 +261,8 @@ namespace
 			max_v[2] = std::max(max_v[2], std::abs(cpu.vz()[i]));
 		}
 		ASSERT_GT(max_c, 0.0);
-		// The fields' float rounding in float (gpu_real_tolerance.h)
-		const double r {GpuRealTolerance::by_precision(1e-10, 1e-6)};
+		// The fields' and the push's float rounding
+		const double r {1e-6};
 		int bad {};
 		for (int i {}; i < cpu.N(); ++i)
 		{

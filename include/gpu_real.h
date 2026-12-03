@@ -11,32 +11,27 @@
 * GPU precision plan (docs-site/docs/developer/gpu-precision-plan.md) for
 * which is which and why.
 *
-* GpuReal is double unless the build sets FLAN_GPU_REAL_FLOAT (CMake
-* option FLAN_GPU_REAL=float). The option exists only while float and
-* double are compared; afterwards one is kept and the option is removed,
-* and GpuReal stays as the one place that names the precision.
+* GpuReal is float. Float and double were compared on a consumer GPU and
+* an A100 (the plan's P7): every regression case passes in float, which
+* is several times faster on a consumer GPU, where FP64 runs at 1/64 of
+* the FP32 rate, and somewhat faster on an A100. GpuReal stays as the one
+* place that names the precision.
 *
 * FlanMath holds float and double overloads of the math functions, so a
 * function templated on its real type (e.g., the shared *_hd.h functions,
 * which the CPU calls with double) calls FlanMath::sqrt(x) and gets the
 * float version for a float x. The float versions are the C ones (sqrtf
 * and so on), which on the GPU have fast hardware approximations; the
-* double versions are the same functions the code calls now, so a double
-* build gives the same results. --use_fast_math is not used (see the
-* plan).
+* double versions are the std:: ones. --use_fast_math is not used (see
+* the plan).
 */
 
 #include <cmath>
 
 #include "host_device.h"
 
-#ifdef FLAN_GPU_REAL_FLOAT
-/// The GPU's working precision: float (FLAN_GPU_REAL=float)
+/// The GPU's working precision
 using GpuReal = float;
-#else
-/// The GPU's working precision: double (FLAN_GPU_REAL=double, the default)
-using GpuReal = double;
-#endif
 
 /**
 * Float and double overloads of the math functions the kernels use, for
@@ -149,8 +144,6 @@ namespace FlanMath
 * It is made from a double and turned back into one once per kernel.
 * Exactness needs the additions done as written (no reassociation, as
 * without --use_fast_math); there are no products to contract.
-*
-* With GpuReal = double, lo stays at the rounding of a double sum.
 */
 struct RealPair
 {

@@ -34,7 +34,6 @@
 #include "slots_device.h"
 
 #include "anom_diffusion.cuh"
-#include "gpu_real_tolerance.h"
 
 namespace
 {
@@ -143,9 +142,9 @@ namespace
 				// cancel to a dc smaller than their roundings, so the
 				// floor is a few float roundings of a typical term
 				// (about 1e-6 here) rather than of x0's
-				const double tol {GpuRealTolerance::by_precision(1e-14, 1e-12)
+				const double tol {1e-12
 					* (std::abs(x0[d]) + 1.0)
-					+ GpuRealTolerance::by_precision(1e-10, 1e-5)
+					+ 1e-5
 					* std::abs(dc[d])};
 				EXPECT_NEAR(got[d], x0[d] + dc[d], tol) << "slot " << i
 					<< " zone " << before.zone()[i] << " coordinate " << d;

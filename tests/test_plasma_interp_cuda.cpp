@@ -19,7 +19,6 @@
 #include <cmath>
 #include <filesystem>
 #include <gtest/gtest.h>
-#include "gpu_real_tolerance.h"
 #include <string>
 #include <unistd.h>
 #include <vector>
@@ -83,8 +82,8 @@ namespace
 		{
 			for (int v {}; v < nv; ++v)
 			{
-				// The fields' float rounding in float (gpu_real_tolerance.h)
-				const double tol {GpuRealTolerance::by_precision(1e-11, 1e-6)
+				// The fields' float rounding
+				const double tol {1e-6
 					* scale[v < 4 ? v : 4]};
 				const double d {std::abs(gpu[i * nv + v] - cpu[i * nv + v])};
 				if (!(d <= tol) && bad++ < 5)

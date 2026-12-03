@@ -13,7 +13,6 @@
 #include <omp.h>
 #include <optional>
 #include <string>
-#include <type_traits>
 #include <vector>
 
 #include "background.h"
@@ -21,7 +20,6 @@
 #include "collisions.h"
 #include "config.h"
 #include "git_commit.h"
-#include "gpu_real.h"
 #include "errors.h"
 #include "flan.h"
 #include "flan_types.h"
@@ -102,12 +100,6 @@ R"(
 		std::cout << " Git Commit:        " << Version::git_commit << "\n";
 		std::cout << " MPI Processes:     " << nprocs << "\n";
 		std::cout << " OMP Threads/Rank:  " << omp_threads << "\n";
-#ifdef USE_CUDA
-		// Which GpuReal this library was built with (FLAN_GPU_REAL), so a
-		// log shows which build ran
-		std::cout << " GPU Precision:     "
-			<< (std::is_same_v<GpuReal, float> ? "float" : "double") << "\n";
-#endif
 
 		std::cout <<
 	"============================================================\n\n";

@@ -5,9 +5,9 @@ in single precision (`float`) instead of double. The work goes on the
 branch `gpu-precision`, from `main`.
 
 Status: written 2026-12-02. Decisions 1 to 3 made. P0 done on a consumer
-GPU and an A100 (go on both). P1 to P6 done (audit, plumbing,
+GPU and an A100 (go on both). P1 to P7 done (audit, plumbing,
 small-angle rewrite, collisions in float, background and tables in
-float, the rest in float); P7 is next.
+float, the rest in float, measured and chose float); P8 is next.
 
 Earlier plans (the GPU port, the live-slot list, collision-kernel
 divergence, the sheath, reflection, anomalous diffusion, the HERMES and
@@ -80,11 +80,11 @@ in float.
 
 ### One type for the GPU's working precision
 
-`include/gpu_real.h` defines `GpuReal`. While the work is under way a
-CMake option `FLAN_GPU_REAL` (`float` or `double`, default `double`)
-chooses it, so the two can be compared on the same build tree. After P7
-one precision is kept and the option is removed (decision 2). `GpuReal`
-stays as the one place that names the precision.
+`include/gpu_real.h` defines `GpuReal`. While the work was under way a
+CMake option `FLAN_GPU_REAL` (`float` or `double`) chose it, so the two
+could be compared on the same build tree. P7 kept float and removed the
+option (decision 2). `GpuReal` stays as the one place that names the
+precision.
 
 `BkgFPType` in `flan_types.h`, the CPU background's type (always double),
 is an old option that is removed at the end (P9), so the code has one
@@ -488,7 +488,7 @@ build passes every regression case, float is kept: the consumer-GPU gain
 alone is worth it, even if the A100's is small. Otherwise double is.
 Then the CMake option and the other path are removed.
 
-In progress (2026-12-03).
+Done 2026-12-03: float is kept.
 
 **FP64 left after P6.** Nsight Compute on the float build (laptop) found
 the time-taking kernels still limited by FP64 instructions, which on a
@@ -562,6 +562,15 @@ the kernel's memory load from 65% to 5% (SM now 70%, FP32-bound) and
 full regression cases on the laptop: `reg_friction z10_gpu` 3.3 s in
 float and 34 s in double, `reg_thermal_force z10_gpu` 4.2 s and 104 s,
 both passing their checks in both.
+
+**The choice.** Float passes every regression case and every test, so
+by the rule above it is kept. It is 3× to 21× faster on the laptop GPU
+and 1.2× to 1.3× faster on the A100 in five of the six cases there (the
+sixth, a 3% loss before the generator fix, is the case that fix
+addresses; the A100 wasn't rerun after it). `GpuReal` is `float`, and
+the `FLAN_GPU_REAL` option, the double path in the tests (the exact
+GPU-against-CPU comparisons, `tests/gpu_real_tolerance.h`) and the
+banner's `GPU Precision` line are removed.
 
 **P8. Docs.** What is float and why, in
 [Code Structure](code-structure.md); Doxygen comments on each field kept

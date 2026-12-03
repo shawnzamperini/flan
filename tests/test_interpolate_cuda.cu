@@ -15,7 +15,6 @@
 
 #include "background.h"
 #include "background_device.h"
-#include "gpu_real_tolerance.h"
 #include "indices.cuh"
 #include "interpolate.cuh"
 #include "options.h"
@@ -237,9 +236,8 @@ TEST(InterpolateCUDA, SlabLinearField)
 
 	const Point p {0, 20e-6, 0.023, 0.01, 0.007};
 	const auto got {run(bkg, {p})};
-	// Exact to rounding in double; to a few float roundings of values
-	// near 0.06 in float
-	const double tol {GpuRealTolerance::by_precision(1e-12, 1e-7)};
+	// To a few float roundings of values near 0.06
+	const double tol {1e-7};
 	EXPECT_NEAR(got[0].dxdX, p.x + 2 * p.y + 3 * p.z, tol);
 	EXPECT_NEAR(got[0].ne, p.t + p.x + 2 * p.y + 3 * p.z, tol);
 }
@@ -276,9 +274,8 @@ TEST(InterpolateCUDA, AcrossZones)
 		// The outer x faces are absorbing, so the field is held past the
 		// first and last centers (global x 0.5 and 6.5)
 		const double hx {std::min(std::max(gx, 0.5), 6.5)};
-		// Exact to rounding in double; in float, a few float roundings
-		// of values up to about 25 (gpu_real_tolerance.h)
-		const double tol {GpuRealTolerance::by_precision(1e-11, 5e-6)};
+		// A few float roundings of values up to about 25
+		const double tol {5e-6};
 		EXPECT_NEAR(got[i].ne, linear(hx, p.y, p.t), tol) << i;
 		EXPECT_NEAR(got[i].dxdX, linear(hx, p.y, 0.0), tol) << i;
 		EXPECT_NEAR(got[i].ne, bkg.interp_ne(p.zone, p.t, p.x, p.y, p.z),

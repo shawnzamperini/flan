@@ -23,16 +23,12 @@ static_assert(std::is_same_v<decltype(FlanMath::pow(1.0f, 2.0f)), float>);
 static_assert(std::is_same_v<decltype(FlanMath::pow(1.0, 2.0)), double>);
 static_assert(std::is_same_v<decltype(FlanMath::copysign(1.0f, 2.0f)),
 	float>);
-// GpuReal follows the build's FLAN_GPU_REAL
-#ifdef FLAN_GPU_REAL_FLOAT
+// The GPU works in float
 static_assert(std::is_same_v<GpuReal, float>);
-#else
-static_assert(std::is_same_v<GpuReal, double>);
-#endif
 
 /**
-* Double versions give exactly the std:: functions' results, so code that
-* moves to them doesn't change in a double build.
+* Double versions give exactly the std:: functions' results, so the CPU,
+* which calls the shared templates with double, isn't changed by them.
 */
 TEST(GpuReal, DoubleMatchesStd)
 {
