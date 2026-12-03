@@ -16,6 +16,7 @@
 #include <cmath>
 
 #include "constants.h"
+#include "gpu_real.h"
 #include "host_device.h"
 #include "pcg32.h"
 
@@ -422,6 +423,128 @@ namespace Collisions
 			if (rng.next_double() * G < F)
 				return {uX + v_th * wX, uY + v_th * wY, uZ + v_th * wZ};
 		}
+	}
+
+	///@}
+
+	/**
+	* @name Nanbu's scattering angle and the velocity change
+	*
+	* Shared by the CPU (collisions.cpp) and the GPU (cuda/collisions.cu),
+	* and templated on the real type T, float or double.
+	*
+	* Both work with u = 1 - cos chi rather than chi or cos chi. With
+	* s ~ 1e-4 most collisions turn the velocity by a tiny angle, and the
+	* mean of u is what sets the friction and the diffusion. Written as
+	* cos chi = 1 + s log U and turned back into 1 - cos chi (or into chi
+	* through acos, then cos chi again), u keeps only the digits of cos chi
+	* below 1: about 12 of 16 in double at s ~ 1e-4, and about 3 of 7 in
+	* float. Computed as u directly, there's no such cancellation, and
+	* sin chi = sqrt(u (2 - u)) needs no acos, sin or cos.
+	*/
+	///@{
+
+	/**
+	* Samples u = 1 - cos chi for Nanbu's scattering angle (Eq. 17 of
+	* Nanbu, Phys. Rev. E 55, 4642 (1997)), by inverting the cumulative
+	* distribution set by A, f(cos chi) ~ exp(A cos chi).
+	*
+	* The inversion cos chi = log(exp(-A) + 2 U sinh A) / A is rewritten
+	* as u = -log(U + (1 - U) exp(-2 A)) / A, the same in exact
+	* arithmetic, with no overflow of exp(A) for large A. With
+	* x = (1 - U) expm1(-2 A), from 0 to -1, the argument of the log is
+	* 1 + x, and it's evaluated in the form without cancellation:
+	*
+	*     u = -log1p(x) / A                       for x > -1/2,
+	*     u = -log(U + (1 - U) exp(-2 A)) / A     for x <= -1/2.
+	*
+	* log1p alone would be taken near -1 for small U and large A, where it
+	* magnifies the rounding of x by 1 / (1 + x); the log alone would be
+	* taken near 1 for small A, and lose the digits of x. As before, s < 0.02
+	* uses the small-s limit u = -s log U, and s > 6 the isotropic
+	* u = 2 (1 - U). U is held to at least 1e-12 so log U is finite, and u
+	* to [0, 2] against rounding.
+	*
+	* @tparam T float or double.
+	* @param s Nanbu's s for this collision.
+	* @param A Nanbu's A for this s.
+	* @param U Uniform random number in [0, 1).
+	* @return u = 1 - cos chi, from 0 to 2.
+	*/
+	template <typename T>
+	FLAN_HD inline T nanbu_one_minus_cos(const T s, const T A, T U)
+	{
+		U = FlanMath::fmax(U, T(1.0e-12));
+		T u {};
+		if (s < T(0.02)) u = -s * FlanMath::log(U);
+		else if (s > T(6.0)) u = T(2.0) * (T(1.0) - U);
+		else
+		{
+			const T x {(T(1.0) - U) * FlanMath::expm1(T(-2.0) * A)};
+			if (x > T(-0.5)) u = -FlanMath::log1p(x) / A;
+			else u = -FlanMath::log(U + (T(1.0) - U)
+				* FlanMath::exp(T(-2.0) * A)) / A;
+		}
+
+		// A NaN stays NaN (fmax and fmin return the other argument, so
+		// test it first) for the caller to report
+		if (u != u) return u;
+		return FlanMath::fmin(T(2.0), FlanMath::fmax(T(0.0), u));
+	}
+
+	/**
+	* The change of the impurity's velocity in one Nanbu collision
+	* (Eq. 20a): dv = -mu (g u + h sin chi), with u = 1 - cos chi, g the
+	* relative velocity, h perpendicular to g with |h| = |g| at the random
+	* azimuth eps, and mu = m_b / (m_a + m_b). The caller adds dv to the
+	* velocity, which stays double, so a small dv computed in float isn't
+	* lost against the velocity's own rounding.
+	*
+	* The case of g along X (g_perp, g's part across X, is 0) is handled
+	* separately, since h divides by g_perp. Any g_perp above 0 is safe:
+	* gY and gZ are at most g_perp, so the ratios stay at most 1.
+	*
+	* @tparam T float or double.
+	* @param gX Cartesian X component of g (m/s).
+	* @param gY Cartesian Y component of g (m/s).
+	* @param gZ Cartesian Z component of g (m/s).
+	* @param u 1 - cos chi, from nanbu_one_minus_cos.
+	* @param mu Mass ratio m_b / (m_a + m_b), with a the impurity and b the
+	*        background species.
+	* @param U_eps Uniform random number in [0, 1) for the azimuth,
+	*        eps = 2 pi U_eps.
+	* @param[out] dv The velocity change (m/s), 3 values.
+	*/
+	template <typename T>
+	FLAN_HD inline void nanbu_velocity_change(const T gX, const T gY,
+		const T gZ, const T u, const T mu, const T U_eps, T* dv)
+	{
+		const T g_perp {FlanMath::sqrt(gY * gY + gZ * gZ)};
+		const T g {FlanMath::sqrt(gX * gX + gY * gY + gZ * gZ)};
+		const T eps {T(2.0 * Constants::pi) * U_eps};
+		const T cos_eps {FlanMath::cos(eps)};
+		const T sin_eps {FlanMath::sin(eps)};
+
+		T hX {};
+		T hY {};
+		T hZ {};
+		if (!(g_perp > T(0.0)))
+		{
+			hX = T(0.0);
+			hY = g * cos_eps;
+			hZ = g * sin_eps;
+		}
+		else
+		{
+			hX = g_perp * cos_eps;
+			hY = -(gY * gX * cos_eps + g * gZ * sin_eps) / g_perp;
+			hZ = -(gZ * gX * cos_eps - g * gY * sin_eps) / g_perp;
+		}
+
+		const T sin_chi {FlanMath::sqrt(u * (T(2.0) - u))};
+		dv[0] = -mu * (gX * u + hX * sin_chi);
+		dv[1] = -mu * (gY * u + hY * sin_chi);
+		dv[2] = -mu * (gZ * u + hZ * sin_chi);
 	}
 
 	///@}

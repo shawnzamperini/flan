@@ -462,131 +462,15 @@ namespace Collisions
 
 
 	/**
-	* Samples the deflection angle chi in the Nanbu collision model (Eq. 17).
-	*
-	* cos(chi) is found by directly inverting the cumulative distribution
-	* built from A, using a uniform random number U. For s < 0.02 the small-s
-	* limit 1 + s ln(U) is used, and for s > 6 the deflection is isotropic,
-	* 2U - 1. cos(chi) is clamped to [-1, 1] to guard against rounding
-	* errors.
-	*
-	* @param s The s term from nanbu_calc_s.
-	* @param A The A term from nanbu_calc_A.
-	* @param rng Random number generator for this thread.
-	* @return Deflection angle chi (radians).
-	*/
-	double nanbu_calc_chi(const double s, const double A, pcg32& rng)
-	{
-		// Random number uniformly distributed between 0-1
-		double U {rng.next_double()};
-		U = std::max(U, 1e-12);
-
-		// Boolean masks to determine which case we want (small, middle or 
-		// large s calculation). This avoids branching and makes for for
-		// SIMD-friendly code for the compiler to vectorize.
-		const bool mask_small {(s < 0.02)};
-		const bool mask_large {(s > 6.0)};
-
-		// Compute cos_chi when s is small or large
-		const double cos_small {1.0 + s * std::log(U)};
-		const double cos_large {2.0 * U - 1.0};
-
-		// Compute cos_chi when s is somewhere in between
-		const double expA  {std::exp(-A)};
-		const double sinhA {std::sinh(A)};
-		const double cos_mid {(1.0 / A) * std::log(expA + 2.0 * U * sinhA)};
-
-		// Blend to choose the correct branch
-		double cos_chi {cos_mid};
-		cos_chi = mask_small ? cos_small : cos_chi;
-		cos_chi = mask_large ? cos_large : cos_chi;
-
-		// Clamp to handle any rounding errors that could error acos
-		cos_chi = std::clamp(cos_chi, -1.0, 1.0);
-		return std::acos(cos_chi);
-	}
-
-
-	/**
-	* Calculates the post-collision Cartesian velocity of the impurity in the
-	* Nanbu collision model (Eq. 20a).
-	*
-	* The relative velocity g is rotated by the deflection angle chi about a
-	* random azimuthal angle, uniformly distributed in [0, 2 pi). The case
-	* where g is parallel to X is handled separately to avoid dividing by
-	* zero.
-	*
-	* @param gX Cartesian X component of the relative velocity (m/s).
-	* @param gY Cartesian Y component of the relative velocity (m/s).
-	* @param gZ Cartesian Z component of the relative velocity (m/s).
-	* @param chi Deflection angle from nanbu_calc_chi (radians).
-	* @param mass_a Mass of the impurity (kg).
-	* @param mass_b Mass of the background species (kg).
-	* @param vX Cartesian X velocity of the impurity before the collision
-	*        (m/s).
-	* @param vY Cartesian Y velocity of the impurity before the collision
-	*        (m/s).
-	* @param vZ Cartesian Z velocity of the impurity before the collision
-	*        (m/s).
-	* @param rng Random number generator for this thread.
-	* @return Post-collision velocity {vX, vY, vZ} in Cartesian space (m/s).
-	*/
-	std::tuple<double, double, double> nanbu_post_coll(const double gX,
-		const double gY, const double gZ, const double chi, const double mass_a,
-		const double mass_b, const double vX, const double vY, const double vZ,
-		pcg32& rng)
-	{
-		// For calculating h components
-		double g_perp {std::sqrt(gY*gY + gZ*gZ)};
-		double g {std::sqrt(gX*gX + gY*gY + gZ*gZ)};
-		double eps {2.0 * Constants::pi * rng.next_double()};
-		double cos_eps {std::cos(eps)};
-		double sin_eps {std::sin(eps)};
-
-		// Calculate the h components. If g_perp = 0 then g is
-		// parallel to X and can cause NaNs/infs when we divide by g_perp, so
-		// we handle accordingly.
-		double hX {};
-		double hY {};
-		double hZ {};
-		if (g_perp < Constants::small)
-		{
-			hX = 0.0;
-			hY = g * cos_eps;
-			hZ = g * sin_eps;
-		}
-		else
-		{
-			hX = g_perp * cos_eps;
-			hY = -(gY * gX * cos_eps + g * gZ * sin_eps) / g_perp;
-			hZ = -(gZ * gX * cos_eps - g * gY * sin_eps) / g_perp;
-		}
-
-		// Calculate post collision velocities
-		double mu {mass_b / (mass_a + mass_b)};
-		double cos_chi {std::cos(chi)};
-		double sin_chi {std::sin(chi)};
-		
-		// From Nanbu paper, assuming self-consistent particle interaction
-		double vX_post {vX - mu * (gX * (1.0 - cos_chi) + hX * sin_chi)};
-		double vY_post {vY - mu * (gY * (1.0 - cos_chi) + hY * sin_chi)};
-		double vZ_post {vZ - mu * (gZ * (1.0 - cos_chi) + hZ * sin_chi)};
-
-		// Return as tuple
-		return std::make_tuple(vX_post, vY_post, vZ_post);
-	}
-
-
-	/**
 	* Updates the Cartesian velocity of every particle due to Coulomb
 	* collisions with one background species using the Nanbu model.
 	*
 	* Dead and neutral particles are skipped. For each particle, ne and Te
 	* (and Ti for ions) are interpolated at the particle location, then s,
-	* A and chi are calculated and the velocity is updated with
-	* nanbu_post_coll. Since this happens after the Boris update, the
-	* updated velocity is v at n+1/2. An error is printed if ne < 0 or chi is
-	* NaN.
+	* A and 1 - cos chi are calculated and the velocity is changed with
+	* nanbu_velocity_change (collisions_hd.h). Since this happens after the
+	* Boris update, the updated velocity is v at n+1/2. An error is printed
+	* if ne < 0 or 1 - cos chi is NaN.
 	*
 	* Where the time step is too collisional for the model (see
 	* nanbu_num_substeps), the collision is split into sub-steps, each with
@@ -769,8 +653,9 @@ namespace Collisions
 			// s:    How collisional is this (sub-)step?
 			// A(s): What is the shape of the scattering distribution? A(s) is
 			//       the PDF.
-			// chi:  What is the actual deflection angle this time? It is calculated
-			//       via direct inversion from the CDF formed from our PDF (A(s)). 
+			// chi:  What is the actual deflection angle this time? 1 - cos
+			//       chi is sampled by inverting the CDF of the PDF that A(s)
+			//       sets.
 
 			// Sample a background particle and calculate s (Eq. 19) for
 			// it, with the impurity velocity as it is after the previous
@@ -802,30 +687,29 @@ namespace Collisions
 			// Calcluate A (Eq. 13)
 			double A {nanbu_calc_A(s)};
 
-			// Calculate deflection angle, chi (Eq. 17)
-			double chi {nanbu_calc_chi(s, A, rng)};
-			if (std::isnan(chi))
+			// Sample u = 1 - cos chi for the deflection angle chi (Eq. 17)
+			const double u {nanbu_one_minus_cos(s, A, rng.next_double())};
+			if (std::isnan(u))
 			{
 				#pragma omp critical
 				{
-					std::cerr << "Error! chi = nan\n";
+					std::cerr << "Error! 1 - cos chi = nan\n";
 					std::cerr << "  T = " << T << '\n';
 					std::cerr << "  Te = " << Te << '\n';
 					std::cerr << "  ne = " << ne << '\n';
-					std::cerr << "  chi = " << chi << '\n';
 					std::cerr << "  s = " << s << '\n';
 					std::cerr << "  A = " << A << '\n';
 				}
 			}
 
-			// Calculate post-collision velocity (Eq. 20a)
-			auto [vX_post, vY_post, vZ_post] = nanbu_post_coll(gX, gY, gZ, chi, 
-				slots.mass(), mass_kg, vX, vY, vZ, rng);
-
-			// The next sub-step collides from this velocity
-			vX = vX_post;
-			vY = vY_post;
-			vZ = vZ_post;
+			// Velocity change (Eq. 20a). The next sub-step collides from
+			// the changed velocity.
+			double dv[3] {};
+			nanbu_velocity_change(gX, gY, gZ, u,
+				mass_kg / (slots.mass() + mass_kg), rng.next_double(), dv);
+			vX += dv[0];
+			vY += dv[1];
+			vZ += dv[2];
 
 			}  // sub-steps
 

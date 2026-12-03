@@ -132,6 +132,10 @@ add_executable(test_gpu_real_cpu test_gpu_real_cpu.cpp)
 target_link_libraries(test_gpu_real_cpu PRIVATE flan gtest_main)
 add_test(NAME GpuRealCPUTest COMMAND test_gpu_real_cpu)
 
+add_executable(test_nanbu_angle_cpu test_nanbu_angle_cpu.cpp)
+target_link_libraries(test_nanbu_angle_cpu PRIVATE flan gtest_main)
+add_test(NAME NanbuAngleCPUTest COMMAND test_nanbu_angle_cpu)
+
 add_executable(test_save_results_cpu test_save_results_cpu.cpp)
 target_link_libraries(test_save_results_cpu PRIVATE flan gtest_main hdf5
 	netcdf-cxx4 netcdf OpenMP::OpenMP_CXX)
@@ -268,6 +272,13 @@ if(ENABLE_CUDA)
 	target_link_libraries(test_gpu_real_cuda PRIVATE flan gtest_main
 		CUDA::cudart)
 	add_test(NAME GpuRealCUDATest COMMAND test_gpu_real_cuda)
+
+	# Nanbu's 1 - cos chi and velocity change in float and double on the
+	# device
+	add_executable(test_nanbu_angle_cuda test_nanbu_angle_cuda.cu)
+	target_link_libraries(test_nanbu_angle_cuda PRIVATE flan gtest_main
+		CUDA::cudart)
+	add_test(NAME NanbuAngleCUDATest COMMAND test_nanbu_angle_cuda)
 	add_test(NAME InterpolateCUDATest COMMAND test_interpolate_cuda)
 	add_test(NAME ZonesCUDATest COMMAND test_zones_cuda)
 	add_test(NAME PlasmaInterpCUDATest COMMAND test_plasma_interp_cuda)

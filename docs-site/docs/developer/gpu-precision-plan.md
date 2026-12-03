@@ -5,8 +5,8 @@ in single precision (`float`) instead of double. The work goes on the
 branch `gpu-precision`, from `main`.
 
 Status: written 2026-12-02. Decisions 1 to 3 made. P0 done on a consumer
-GPU and an A100 (go on both). P1 (audit) and P2 (plumbing) done; P3 is
-next.
+GPU and an A100 (go on both). P1 (audit), P2 (plumbing) and P3
+(small-angle rewrite) done; P4 is next.
 
 Earlier plans (the GPU port, the live-slot list, collision-kernel
 divergence, the sheath, reflection, anomalous diffusion, the HERMES and
@@ -64,10 +64,12 @@ everywhere it breaks:
 One more needs a rewrite before it can be float:
 
 - **Small scattering angles.** Nanbu's `cos_small = 1 + s log U` with
-  s ~ 1e-4 keeps about three digits of 1 - cos χ in float, and the mean
-  of 1 - cos χ is what sets friction and diffusion; the thermal force is
-  a small skew on top of it. Computed as 1 - cos χ directly, there is no
-  cancellation.
+  s ~ 1e-4 keeps about three digits of each sample of 1 - cos χ in
+  float, and the mean of 1 - cos χ is what sets friction and diffusion;
+  the thermal force is a small skew on top of it. Computed as 1 - cos χ
+  directly, there is no cancellation. (Measured in P3, the rounding is
+  mostly unbiased: the mean over U was off by 4e-7 at s = 1e-4 and 1.5e-4
+  at s = 1e-6. The rewrite is still the safer form.)
 
 So the GPU goes to **mixed precision**: the state and the accumulators in
 double, the background data, the tables and the arithmetic inside a step
@@ -333,6 +335,33 @@ terms of 1 - cos χ (-s log U for small s, the A form through `expm1` and
 `log1p`), in double first, on CPU and GPU. Check: unit test against the
 current form in double, then float against double over s from 1e-6 to
 10. Removes cancellation at small s in double too.
+
+Done 2026-12-02. `Collisions::nanbu_one_minus_cos` and
+`Collisions::nanbu_velocity_change` in `collisions_hd.h`, templated on
+the real type, replace the separate CPU and GPU versions of the sampler
+and the rotation, so both run one code. The sampler returns
+u = 1 - cos χ; the change uses sin χ = sqrt(u (2 - u)), with no `acos`,
+`cos` or `sin` of χ, and is added to the double velocity. In the middle
+branch, u = -log(U + (1 - U) e^(-2A)) / A is evaluated as
+`-log1p(x) / A` with x = (1 - U) `expm1(-2A)` while x > -1/2, and directly
+below that: `log1p` alone loses digits at large angles with large A (x
+near -1), and the direct log loses them at small A (argument near 1).
+The GPU still runs it in double; P4 switches it to float.
+
+- `test_nanbu_angle_cpu`: the old form's values in double (to its
+  rounding, which grows as 1/A); small angles against the inversion in
+  long double; float against double to 2e-6 for s from 1e-6 to 10 at all
+  U; the mean of u against 1 - e^(-s); and the velocity change keeping
+  |g| and turning it by χ, in both precisions. `test_nanbu_angle_cuda`:
+  the device against the host in both precisions.
+- Both builds pass every test. The collision regression cases (the five
+  `reg_friction` and eight `reg_thermal_force` variants, CPU and GPU)
+  pass `check_collisions.py`: 52 of 55 checks, with the same 3 expected
+  misses as before (no sub-cycling, and the electron thermal force
+  against the fluid result).
+- In double, results change at the level of rounding only (the old and
+  new forms differ by about 1e-16 of cos χ), so P3 is not compared
+  against `main` sample by sample.
 
 **P4. Collisions in float.** The collision kernels' arithmetic, the
 `coll_*` caches and the s-A table. Check: `reg_friction` and
