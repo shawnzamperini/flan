@@ -42,10 +42,10 @@ namespace Axisym
 	* @param dim1 Size of the leading dimension (e.g., time frames).
 	* @return The field, filled with zeros.
 	*/
-	Vectors::ZonedVector<BkgFPType> zoned(const Zones::Zones& zones,
+	Vectors::ZonedVector<double> zoned(const Zones::Zones& zones,
 		const int dim1)
 	{
-		return Vectors::ZonedVector<BkgFPType>(dim1, zones.get_nx_all(),
+		return Vectors::ZonedVector<double>(dim1, zones.get_nx_all(),
 			zones.get_ny_all(), zones.get_nz_all(), zones.get_ghost());
 	}
 
@@ -118,9 +118,9 @@ namespace Axisym
 	* @return {df/dx, df/dy, df/dz}.
 	*/
 	std::array<double, 3> derivatives(const Zones::Zones& zones,
-		const Vectors::ZonedVector<BkgFPType>& f, const int zone,
+		const Vectors::ZonedVector<double>& f, const int zone,
 		const int t, const int i, const int j, const int k,
-		const Vectors::ZonedVector<BkgFPType>* dfdy)
+		const Vectors::ZonedVector<double>* dfdy)
 	{
 		const std::array<int, 3> idx {i, j, k};
 		const bool ghosts {zones.get_ghost() > 0};
@@ -176,13 +176,13 @@ namespace Axisym
 	* @return {df/dX, df/dY, df/dZ}.
 	*/
 	std::array<double, 3> gradient(const Background::Background& bkg,
-		const Vectors::ZonedVector<BkgFPType>& f, const int zone,
+		const Vectors::ZonedVector<double>& f, const int zone,
 		const int t, const int i, const int j, const int k,
-		const Vectors::ZonedVector<BkgFPType>* dfdy)
+		const Vectors::ZonedVector<double>* dfdy)
 	{
 		const auto df {derivatives(bkg.get_zones(), f, zone, t, i, j, k,
 			dfdy)};
-		const std::array<std::array<const Vectors::ZonedVector<BkgFPType>*,
+		const std::array<std::array<const Vectors::ZonedVector<double>*,
 			3>, 3> recp {{
 			{&bkg.get_dxdX(), &bkg.get_dxdY(), &bkg.get_dxdZ()},
 			{&bkg.get_dydX(), &bkg.get_dydY(), &bkg.get_dydZ()},
@@ -219,7 +219,7 @@ namespace Axisym
 	* @return b . grad f.
 	*/
 	double grad_par(const Background::Background& bkg,
-		const Vectors::ZonedVector<BkgFPType>& dfdy, const int zone,
+		const Vectors::ZonedVector<double>& dfdy, const int zone,
 		const int t, const int i, const int j, const int k)
 	{
 		const Vec3 B {bkg.get_bX()(zone, t, i, j, k), bkg.get_bY()(zone, t,
@@ -312,8 +312,8 @@ namespace Axisym
 	* @param f Field, with filled ghost cells.
 	* @return df/dy|_zeta, shaped like f.
 	*/
-	Vectors::ZonedVector<BkgFPType> aligned_dfdy(const Zones::Zones& zones,
-		const Vectors::ZonedVector<BkgFPType>& f)
+	Vectors::ZonedVector<double> aligned_dfdy(const Zones::Zones& zones,
+		const Vectors::ZonedVector<double>& f)
 	{
 		const int nframes {f.get_dim1()};
 		auto out {zoned(zones, nframes)};
@@ -361,7 +361,7 @@ namespace Axisym
 						- zones.center(zone, 1, lo)};
 					for (int k {}; k < nz; ++k)
 					{
-						out(zone, t, i, j, k) = static_cast<BkgFPType>(
+						out(zone, t, i, j, k) = static_cast<double>(
 							(f_hi[k] - f_lo[k]) / dy);
 					}
 				}
@@ -399,7 +399,7 @@ namespace Axisym
 		auto Y {zoned(zones, 1)};
 		auto Z {zoned(zones, 1)};
 		auto J {zoned(zones, 1)};
-		std::array<Vectors::ZonedVector<BkgFPType>, 9> recp {};
+		std::array<Vectors::ZonedVector<double>, 9> recp {};
 		for (auto& r : recp) r = zoned(zones, 1);
 
 		// Cell corners have one more value in each dimension and no ghost
@@ -413,7 +413,7 @@ namespace Axisym
 				ny.push_back(zones.get_ny(zone) + 1);
 				nz.push_back(zones.get_nz(zone) + 1);
 			}
-			return Vectors::ZonedVector<BkgFPType>(1, nx, ny, nz, 0);
+			return Vectors::ZonedVector<double>(1, nx, ny, nz, 0);
 		};
 		auto grid_X {corners()};
 		auto grid_Y {corners()};
@@ -622,9 +622,9 @@ namespace Axisym
 	* @param name Name of the field (for the message).
 	*/
 	void report_ghosts(const Zones::Zones& zones,
-		const Vectors::ZonedVector<BkgFPType>& v, const std::string& name)
+		const Vectors::ZonedVector<double>& v, const std::string& name)
 	{
-		Vectors::ZonedVector<BkgFPType> ours {v};
+		Vectors::ZonedVector<double> ours {v};
 		zones.fill_ghosts(ours);
 
 		double scale {};
@@ -681,9 +681,9 @@ namespace Axisym
 	*        parallel part. It doesn't change the E x B drift.
 	*/
 	void calc_efield_and_flows(Background::Background& bkg,
-		const Vectors::ZonedVector<BkgFPType>& vp,
-		const Vectors::ZonedVector<BkgFPType>& upar,
-		const Vectors::ZonedVector<BkgFPType>* epar)
+		const Vectors::ZonedVector<double>& vp,
+		const Vectors::ZonedVector<double>& upar,
+		const Vectors::ZonedVector<double>* epar)
 	{
 		const Zones::Zones& zones {bkg.get_zones()};
 		const int nframes {vp.get_dim1()};
@@ -713,7 +713,7 @@ namespace Axisym
 		bool any_shift {};
 		for (int zone {}; zone < zones.get_nzones(); ++zone)
 			any_shift = any_shift || zones.has_z_shift(zone);
-		Vectors::ZonedVector<BkgFPType> dvp_dy {};
+		Vectors::ZonedVector<double> dvp_dy {};
 		if (any_shift) dvp_dy = aligned_dfdy(zones, vp);
 		const auto* dfdy {any_shift ? &dvp_dy : nullptr};
 
@@ -873,7 +873,7 @@ namespace Axisym
 
 		const double mi {Braginskii::mp * c.ion_aa};
 		const double me {Braginskii::me};
-		const Vectors::ZonedVector<BkgFPType>* mask {c.wall_mask};
+		const Vectors::ZonedVector<double>* mask {c.wall_mask};
 		const bool ghosts {zones.get_ghost() > 0};
 
 		// Whether a cell is inside the wall (wall mask only)
@@ -901,8 +901,8 @@ namespace Axisym
 		};
 
 		// Parallel gradient of T at an interior cell
-		auto parallel_gradient = [&](const Vectors::ZonedVector<BkgFPType>& T,
-			const Vectors::ZonedVector<BkgFPType>& dTdy, const int zone,
+		auto parallel_gradient = [&](const Vectors::ZonedVector<double>& T,
+			const Vectors::ZonedVector<double>& dTdy, const int zone,
 			const int t, const int i, const int j, const int k)
 		{
 			// Along the field line on a shifted-metric zone (HERMES)
@@ -932,7 +932,7 @@ namespace Axisym
 					- zones.center(zone, 1, lo));
 			}
 			const std::array<std::array<const Vectors::ZonedVector<
-				BkgFPType>*, 3>, 3> recp {{
+				double>*, 3>, 3> recp {{
 				{&bkg.get_dxdX(), &bkg.get_dxdY(), &bkg.get_dxdZ()},
 				{&bkg.get_dydX(), &bkg.get_dydY(), &bkg.get_dydZ()},
 				{&bkg.get_dzdX(), &bkg.get_dzdY(), &bkg.get_dzdZ()}}};
@@ -982,10 +982,10 @@ namespace Axisym
 					Braginskii::kappa_par(c.coef_i, n_i, t_i, nu_i, mi),
 					g_i, n_i, t_i, mi, c.limit_alpha_i)};
 
-				q_e(zone, t, i, j, k) = static_cast<BkgFPType>(-k_e * g_e);
-				q_i(zone, t, i, j, k) = static_cast<BkgFPType>(-k_i * g_i);
-				kappa_e(zone, t, i, j, k) = static_cast<BkgFPType>(k_e);
-				kappa_i(zone, t, i, j, k) = static_cast<BkgFPType>(k_i);
+				q_e(zone, t, i, j, k) = static_cast<double>(-k_e * g_e);
+				q_i(zone, t, i, j, k) = static_cast<double>(-k_i * g_i);
+				kappa_e(zone, t, i, j, k) = static_cast<double>(k_e);
+				kappa_i(zone, t, i, j, k) = static_cast<double>(k_i);
 			}
 		}
 
@@ -1019,14 +1019,14 @@ namespace Axisym
 						continue;
 					}
 					if (nb < 0 || nb >= ny) continue;
-					auto face = [&](Vectors::ZonedVector<BkgFPType>& q,
-						const Vectors::ZonedVector<BkgFPType>& kap)
+					auto face = [&](Vectors::ZonedVector<double>& q,
+						const Vectors::ZonedVector<double>& kap)
 					{
 						const double kc {kap(zone, t, i, j, k)};
 						const double kn {kap(zone, t, i, nb, k)};
 						if (kc == 0.0) return;
 						const double g {-q(zone, t, i, j, k) / kc};
-						q(zone, t, i, j, k) = static_cast<BkgFPType>(
+						q(zone, t, i, j, k) = static_cast<double>(
 							-0.5 * 0.5 * (kc + kn) * g);
 					};
 					face(q_e, kappa_e);

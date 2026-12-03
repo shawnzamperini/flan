@@ -1,19 +1,3 @@
-/**
-* @brief Floating point type used in most of the simulation.
-*
-* This determines the precision used in the vectors within Background and
-* Statistics classes. This is just to reduce memory overhead, since a
-* Statistics object is copied for each thread, so the memory can balloon 
-* quickly. Only double and float are valid, but others could be added if
-* there is a good reason.
-*/
-//using BkgFPType = float;
-
-// Double. The GPU copies its fields from these vectors and sets its own
-// working precision, GpuReal (gpu_real.h); a float BkgFPType hasn't been
-// tried with CUDA.
-using BkgFPType = double;
-
 // CUDA cannot handle STL types, so we make sure it doesn't try to compile
 // them in when they sneak in through other compilation units.
 #ifndef __CUDACC__
@@ -55,9 +39,8 @@ using Inputs = std::map<std::string, std::variant<int, double, std::string,
 	Mapc2p_ptr>>;
 
 
-// Templates to make sure the correct MPI type is select when we need to base
-// it on BkgFPType. Can have it return the correct type by calling
-// mpi_type<BkgFPType>::type 
+// The MPI type for a C++ type, for code templated on its type:
+// mpi_type<T>::type
 template <typename T> struct mpi_type;
 template <> struct mpi_type<int>  { static constexpr MPI_Datatype type = MPI_INT; };
 template <> struct mpi_type<float>  { static constexpr MPI_Datatype type = MPI_FLOAT; };

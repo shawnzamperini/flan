@@ -92,17 +92,17 @@ namespace Impurity
 		// to only allocate and track these if requested.
 
 		// Cartesian velocity components
-		m_vX = Vectors::ZonedVector<BkgFPType>(dim1, nx, ny, nz);
-		m_vY = Vectors::ZonedVector<BkgFPType>(dim1, nx, ny, nz);
-		m_vZ = Vectors::ZonedVector<BkgFPType>(dim1, nx, ny, nz);
+		m_vX = Vectors::ZonedVector<double>(dim1, nx, ny, nz);
+		m_vY = Vectors::ZonedVector<double>(dim1, nx, ny, nz);
+		m_vZ = Vectors::ZonedVector<double>(dim1, nx, ny, nz);
 
 		// Curvilinear velocity components
-		m_vx = Vectors::ZonedVector<BkgFPType>(dim1, nx, ny, nz);
-		m_vy = Vectors::ZonedVector<BkgFPType>(dim1, nx, ny, nz);
-		m_vz = Vectors::ZonedVector<BkgFPType>(dim1, nx, ny, nz);
+		m_vx = Vectors::ZonedVector<double>(dim1, nx, ny, nz);
+		m_vy = Vectors::ZonedVector<double>(dim1, nx, ny, nz);
+		m_vz = Vectors::ZonedVector<double>(dim1, nx, ny, nz);
 
 		// Collisionality strength from Nanbu model
-		m_s = Vectors::ZonedVector<BkgFPType>(dim1, nx, ny, nz);
+		m_s = Vectors::ZonedVector<double>(dim1, nx, ny, nz);
 	}
 
 	/**
@@ -251,7 +251,7 @@ namespace Impurity
 	*
 	* @return Reference to the weights array.
 	*/
-	Vectors::ZonedVector<BkgFPType>& Statistics::get_weights() {return m_weights;}
+	Vectors::ZonedVector<double>& Statistics::get_weights() {return m_weights;}
 
 	/**
 	* Returns the impurity density in each cell and time frame (m^-3).
@@ -260,7 +260,7 @@ namespace Impurity
 	*
 	* @return Reference to the density array.
 	*/
-	Vectors::ZonedVector<BkgFPType>& Statistics::get_density() {return m_density;}
+	Vectors::ZonedVector<double>& Statistics::get_density() {return m_density;}
 
 	/**
 	* Returns the Cartesian X velocity in each cell and time frame.
@@ -270,7 +270,7 @@ namespace Impurity
 	*
 	* @return Reference to the vX array.
 	*/
-	Vectors::ZonedVector<BkgFPType>& Statistics::get_vX() {return m_vX;}
+	Vectors::ZonedVector<double>& Statistics::get_vX() {return m_vX;}
 
 	/**
 	* Returns the Cartesian Y velocity in each cell and time frame.
@@ -280,7 +280,7 @@ namespace Impurity
 	*
 	* @return Reference to the vY array.
 	*/
-	Vectors::ZonedVector<BkgFPType>& Statistics::get_vY() {return m_vY;}
+	Vectors::ZonedVector<double>& Statistics::get_vY() {return m_vY;}
 
 	/**
 	* Returns the Cartesian Z velocity in each cell and time frame.
@@ -290,7 +290,7 @@ namespace Impurity
 	*
 	* @return Reference to the vZ array.
 	*/
-	Vectors::ZonedVector<BkgFPType>& Statistics::get_vZ() {return m_vZ;}
+	Vectors::ZonedVector<double>& Statistics::get_vZ() {return m_vZ;}
 
 	/**
 	* Returns the velocity along computational x in each cell and time frame.
@@ -300,7 +300,7 @@ namespace Impurity
 	*
 	* @return Reference to the vx array.
 	*/
-	Vectors::ZonedVector<BkgFPType>& Statistics::get_vx() {return m_vx;}
+	Vectors::ZonedVector<double>& Statistics::get_vx() {return m_vx;}
 
 	/**
 	* Returns the velocity along computational y in each cell and time frame.
@@ -310,7 +310,7 @@ namespace Impurity
 	*
 	* @return Reference to the vy array.
 	*/
-	Vectors::ZonedVector<BkgFPType>& Statistics::get_vy() {return m_vy;}
+	Vectors::ZonedVector<double>& Statistics::get_vy() {return m_vy;}
 
 	/**
 	* Returns the velocity along computational z in each cell and time frame.
@@ -320,7 +320,7 @@ namespace Impurity
 	*
 	* @return Reference to the vz array.
 	*/
-	Vectors::ZonedVector<BkgFPType>& Statistics::get_vz() {return m_vz;}
+	Vectors::ZonedVector<double>& Statistics::get_vz() {return m_vz;}
 
 	/**
 	* Returns the charge state in each cell and time frame.
@@ -330,7 +330,7 @@ namespace Impurity
 	*
 	* @return Reference to the charge array.
 	*/
-	Vectors::ZonedVector<BkgFPType>& Statistics::get_charge() {return m_charge;}
+	Vectors::ZonedVector<double>& Statistics::get_charge() {return m_charge;}
 
 	/**
 	* Returns the Nanbu collisionality s in each cell and time frame.
@@ -340,7 +340,7 @@ namespace Impurity
 	*
 	* @return Reference to the s array.
 	*/
-	Vectors::ZonedVector<BkgFPType>& Statistics::get_s() {return m_s;}
+	Vectors::ZonedVector<double>& Statistics::get_s() {return m_s;}
 
 	/**
 	* Adds two Statistics objects together.
@@ -414,7 +414,7 @@ namespace Impurity
 	* @param value Weight to add, usually the particle weight * dt.
 	*/
 	void Statistics::add_weights(const int zone, const int tidx, const int xidx, 
-		const int yidx, const int zidx, const BkgFPType value)
+		const int yidx, const int zidx, const double value)
 	{
 		m_weights(zone, tidx, xidx, yidx, zidx) += value;
 	}
@@ -436,9 +436,9 @@ namespace Impurity
 	* @param bkg Background plasma. Currently unused.
 	*/
 	void Statistics::add_vels(const int zone, const int tidx,
-		const int xidx, const int yidx, const int zidx, const BkgFPType vX, const BkgFPType vY, 
-		const BkgFPType vZ, const BkgFPType vx, const BkgFPType vy, 
-		const BkgFPType vz,const Background::Background& bkg)
+		const int xidx, const int yidx, const int zidx, const double vX, const double vY, 
+		const double vZ, const double vx, const double vy, 
+		const double vz,const Background::Background& bkg)
 	{
 		// Add velocities to the running total at each cell location
 		m_vX(zone, tidx, xidx, yidx, zidx) += vX;
@@ -463,7 +463,7 @@ namespace Impurity
 	* @param value Charge to add, usually the charge * weight * dt.
 	*/
 	void Statistics::add_charge(const int zone, const int tidx, const int xidx, 
-		const int yidx, const int zidx, const BkgFPType value)
+		const int yidx, const int zidx, const double value)
 	{
 		m_charge(zone, tidx, xidx, yidx, zidx) += value;
 	}
@@ -479,7 +479,7 @@ namespace Impurity
 	* @param value s to add, usually s * weight * dt.
 	*/
 	void Statistics::add_s(const int zone, const int tidx, const int xidx, 
-		const int yidx, const int zidx, const BkgFPType value)
+		const int yidx, const int zidx, const double value)
 	{
 		m_s(zone, tidx, xidx, yidx, zidx) += value;
 	}
@@ -606,7 +606,7 @@ namespace Impurity
 	* @return The factor for each frame (1/s for a pulse, unitless
 	*         otherwise).
 	*/
-	std::vector<double> frame_factors(const std::vector<BkgFPType>& times,
+	std::vector<double> frame_factors(const std::vector<double>& times,
 		const Options::Options& opts)
 	{
 		const std::size_t n {times.size()};
@@ -665,7 +665,7 @@ namespace Impurity
 		// Allocate empty density array. Important we do this here, since if
 		// we do it when Statistics gets constructed that means an unused
 		// allocated array is held for the enitre simulation.
-		m_density = Vectors::ZonedVector<BkgFPType>(m_dim1, m_nx, m_ny, m_nz);
+		m_density = Vectors::ZonedVector<double>(m_dim1, m_nx, m_ny, m_nz);
 
 		// Turns each frame's time integral into the density near its time
 		const std::vector<double> factor {frame_factors(bkg.get_times(),

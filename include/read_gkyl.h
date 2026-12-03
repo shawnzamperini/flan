@@ -18,22 +18,22 @@
 namespace Gkyl
 {
 	// Alias for tuple to hold all the grid data to be passed around
-	using grid_data_t = std::tuple<std::vector<BkgFPType>&, 
-		std::vector<BkgFPType>&, std::vector<BkgFPType>&, 
-		std::vector<BkgFPType>&, std::vector<BkgFPType>&, 
-		std::vector<BkgFPType>&, std::vector<BkgFPType>&,
-		Vectors::Vector3D<BkgFPType>&, Vectors::Vector3D<BkgFPType>&,
-		Vectors::Vector3D<BkgFPType>&, Vectors::Vector3D<BkgFPType>&, 
-		Vectors::Vector3D<BkgFPType>&, Vectors::Vector3D<BkgFPType>&>;
+	using grid_data_t = std::tuple<std::vector<double>&, 
+		std::vector<double>&, std::vector<double>&, 
+		std::vector<double>&, std::vector<double>&, 
+		std::vector<double>&, std::vector<double>&,
+		Vectors::Vector3D<double>&, Vectors::Vector3D<double>&,
+		Vectors::Vector3D<double>&, Vectors::Vector3D<double>&, 
+		Vectors::Vector3D<double>&, Vectors::Vector3D<double>&>;
 
 	Background::Background read_gkyl(const Options::Options& opts);
 	
 	std::string get_read_gkyl_py();
 
-	std::vector<BkgFPType> load_times();
+	std::vector<double> load_times();
 
-	std::tuple<std::vector<BkgFPType>, std::vector<BkgFPType>, 
-		std::vector<BkgFPType>> load_grid();
+	std::tuple<std::vector<double>, std::vector<double>, 
+		std::vector<double>> load_grid();
 
 	std::vector<std::string> load_interp_settings();
 
@@ -41,7 +41,7 @@ namespace Gkyl
 	void write_values(const Vectors::Vector4D<T>& vec4d, 
 		const std::string& data_type);
 
-	std::vector<BkgFPType> cell_centers(std::vector<BkgFPType>& grid);
+	std::vector<double> cell_centers(std::vector<double>& grid);
 
 	template <typename T>
 	void read_data_pgkyl(const std::string& species, 
@@ -119,15 +119,15 @@ namespace Gkyl
 
 	template <typename T>
 	void calc_gradients(grid_data_t& grid_data, 
-		const Vectors::Vector4D<BkgFPType>& gkyl_vp, 
-		Vectors::Vector4D<BkgFPType>& gkyl_eX, 
-		Vectors::Vector4D<BkgFPType>& gkyl_eY, 
-		Vectors::Vector4D<BkgFPType>& gkyl_eZ, 
-		Vectors::Vector4D<BkgFPType>& gkyl_emag, 
-		const Vectors::Vector4D<BkgFPType>& gkyl_bmag, 
-		Vectors::Vector4D<BkgFPType>& gkyl_dbdX, 
-		Vectors::Vector4D<BkgFPType>& gkyl_dbdY, 
-		Vectors::Vector4D<BkgFPType>& gkyl_dbdZ, 
+		const Vectors::Vector4D<double>& gkyl_vp, 
+		Vectors::Vector4D<double>& gkyl_eX, 
+		Vectors::Vector4D<double>& gkyl_eY, 
+		Vectors::Vector4D<double>& gkyl_eZ, 
+		Vectors::Vector4D<double>& gkyl_emag, 
+		const Vectors::Vector4D<double>& gkyl_bmag, 
+		Vectors::Vector4D<double>& gkyl_dbdX, 
+		Vectors::Vector4D<double>& gkyl_dbdY, 
+		Vectors::Vector4D<double>& gkyl_dbdZ, 
 		const Vectors::Vector4D<T>& gkyl_dxdX, 
 		const Vectors::Vector4D<T>& gkyl_dxdY, 
 		const Vectors::Vector4D<T>& gkyl_dxdZ, 
@@ -146,30 +146,30 @@ namespace Gkyl
 		const Options::Options& opts);
 
 	void read_gradient_data(grid_data_t& grid_data, 
-		Vectors::Vector4D<BkgFPType>& dataX, 
-		Vectors::Vector4D<BkgFPType>& dataY, 
-		Vectors::Vector4D<BkgFPType>& dataZ,
-		Vectors::Vector4D<BkgFPType>& gkyl_dataX, 
-		Vectors::Vector4D<BkgFPType>& gkyl_dataY, 
-		Vectors::Vector4D<BkgFPType>& gkyl_dataZ);
+		Vectors::Vector4D<double>& dataX, 
+		Vectors::Vector4D<double>& dataY, 
+		Vectors::Vector4D<double>& dataZ,
+		Vectors::Vector4D<double>& gkyl_dataX, 
+		Vectors::Vector4D<double>& gkyl_dataY, 
+		Vectors::Vector4D<double>& gkyl_dataZ);
 
 	void gradient_ybound_fix(grid_data_t& grid_data, 
-		Vectors::Vector4D<BkgFPType>& ecomp);
+		Vectors::Vector4D<double>& ecomp);
 
 	void read_elec_field(grid_data_t& grid_data, 
-		Vectors::Vector4D<BkgFPType>& gkyl_eX, 
-		Vectors::Vector4D<BkgFPType>& gkyl_eY, 
-		Vectors::Vector4D<BkgFPType>& gkyl_eZ);
+		Vectors::Vector4D<double>& gkyl_eX, 
+		Vectors::Vector4D<double>& gkyl_eY, 
+		Vectors::Vector4D<double>& gkyl_eZ);
 
 	void read_grad_elec_field(grid_data_t& grid_data, 
-		Vectors::Vector4D<BkgFPType>& gkyl_gradeX, 
-		Vectors::Vector4D<BkgFPType>& gkyl_gradeY, 
-		Vectors::Vector4D<BkgFPType>& gkyl_gradeZ);
+		Vectors::Vector4D<double>& gkyl_gradeX, 
+		Vectors::Vector4D<double>& gkyl_gradeY, 
+		Vectors::Vector4D<double>& gkyl_gradeZ);
 
 	void read_gradb(grid_data_t& grid_data, 
-		Vectors::Vector4D<BkgFPType>& gkyl_gradbX, 
-		Vectors::Vector4D<BkgFPType>& gkyl_gradbY, 
-		Vectors::Vector4D<BkgFPType>& gkyl_gradbZ);
+		Vectors::Vector4D<double>& gkyl_gradbX, 
+		Vectors::Vector4D<double>& gkyl_gradbY, 
+		Vectors::Vector4D<double>& gkyl_gradbZ);
 
 	void write_XYZ(grid_data_t& grid_data, const Options::Options& opts);
 
@@ -182,23 +182,23 @@ namespace Gkyl
 		Vectors::Vector4D<T>& gkyl_viperp_sq, const Options::Options& opts);
 
 	void calc_bkg_flow(grid_data_t& grid_data, 
-		Vectors::Vector4D<BkgFPType>& gkyl_uiz, 
-		Vectors::Vector4D<BkgFPType>& gkyl_uX, 
-		Vectors::Vector4D<BkgFPType>& gkyl_uY, 
-		Vectors::Vector4D<BkgFPType>& gkyl_uZ,
-		const Vectors::Vector4D<BkgFPType>& gkyl_bX, 
-		const Vectors::Vector4D<BkgFPType>& gkyl_bY,
-		const Vectors::Vector4D<BkgFPType>& gkyl_bZ, 
-		Vectors::Vector4D<BkgFPType>& gkyl_eX, 
-		Vectors::Vector4D<BkgFPType>& gkyl_eY, 
-		Vectors::Vector4D<BkgFPType>& gkyl_eZ, 
-		Vectors::Vector4D<BkgFPType>& gkyl_gradbX, 
-		Vectors::Vector4D<BkgFPType>& gkyl_gradbY,
-		Vectors::Vector4D<BkgFPType>& gkyl_gradbZ, 
-		Vectors::Vector4D<BkgFPType>& gkyl_viperp_sq, 
+		Vectors::Vector4D<double>& gkyl_uiz, 
+		Vectors::Vector4D<double>& gkyl_uX, 
+		Vectors::Vector4D<double>& gkyl_uY, 
+		Vectors::Vector4D<double>& gkyl_uZ,
+		const Vectors::Vector4D<double>& gkyl_bX, 
+		const Vectors::Vector4D<double>& gkyl_bY,
+		const Vectors::Vector4D<double>& gkyl_bZ, 
+		Vectors::Vector4D<double>& gkyl_eX, 
+		Vectors::Vector4D<double>& gkyl_eY, 
+		Vectors::Vector4D<double>& gkyl_eZ, 
+		Vectors::Vector4D<double>& gkyl_gradbX, 
+		Vectors::Vector4D<double>& gkyl_gradbY,
+		Vectors::Vector4D<double>& gkyl_gradbZ, 
+		Vectors::Vector4D<double>& gkyl_viperp_sq, 
 		const Options::Options& opts);
 
-	void check_tdim(Vectors::Vector4D<BkgFPType>& gkyl_arr, 
+	void check_tdim(Vectors::Vector4D<double>& gkyl_arr, 
 		const Options::Options& opts);
 }
 

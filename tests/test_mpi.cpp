@@ -240,18 +240,18 @@ Background::Background make_full_background(const std::string& variant)
 	opts.set_max_ybound_type("periodic");
 	Background::Background bkg {Slab::read_slab(opts)};
 
-	auto shift = [](std::vector<BkgFPType> v)
+	auto shift = [](std::vector<double> v)
 	{
 		for (auto& e : v) e += 1.0;
 		return v;
 	};
-	std::vector<BkgFPType> t {shift(bkg.get_times())};
-	std::vector<BkgFPType> x {shift(bkg.get_x(0))};
-	std::vector<BkgFPType> y {shift(bkg.get_y(0))};
-	std::vector<BkgFPType> z {shift(bkg.get_z(0))};
-	std::vector<BkgFPType> gx {shift(bkg.get_grid_x(0))};
-	std::vector<BkgFPType> gy {shift(bkg.get_grid_y(0))};
-	std::vector<BkgFPType> gz {shift(bkg.get_grid_z(0))};
+	std::vector<double> t {shift(bkg.get_times())};
+	std::vector<double> x {shift(bkg.get_x(0))};
+	std::vector<double> y {shift(bkg.get_y(0))};
+	std::vector<double> z {shift(bkg.get_z(0))};
+	std::vector<double> gx {shift(bkg.get_grid_x(0))};
+	std::vector<double> gy {shift(bkg.get_grid_y(0))};
+	std::vector<double> gz {shift(bkg.get_grid_z(0))};
 	bkg.move_into_times(t);
 	Zones::Zones zones {Background::single_zone(x, y, z, gx, gy, gz, opts)};
 	bkg.move_into_zones(zones);
@@ -265,15 +265,15 @@ Background::Background make_full_background(const std::string& variant)
 	// every element
 	auto pattern = [](int id, int n)
 	{
-		std::vector<BkgFPType> v(n);
+		std::vector<double> v(n);
 		for (int i {}; i < n; ++i) v[i] = id + 1e-6 * i;
 		return v;
 	};
-	auto v4 = [&](int id) {return Vectors::Vector4D<BkgFPType>
+	auto v4 = [&](int id) {return Vectors::Vector4D<double>
 		{pattern(id, nt * nx * ny * nz), nt, nx, ny, nz};};
-	auto v3 = [&](int id) {return Vectors::Vector3D<BkgFPType>
+	auto v3 = [&](int id) {return Vectors::Vector3D<double>
 		{pattern(id, nx * ny * nz), nx, ny, nz};};
-	auto v3_grid = [&](int id) {return Vectors::Vector3D<BkgFPType>
+	auto v3_grid = [&](int id) {return Vectors::Vector3D<double>
 		{pattern(id, (nx + 1) * (ny + 1) * (nz + 1)), nx + 1, ny + 1,
 		nz + 1};};
 
@@ -558,7 +558,7 @@ void check_reduce_stats(Impurity::Statistics stats)
 	auto pattern = [](int field, int i) {return 10.0 * field + i % 13 + 1;};
 
 	// Arrays to fill, in no particular order
-	std::vector<Vectors::ZonedVector<BkgFPType>*> arrays {&stats.get_weights(),
+	std::vector<Vectors::ZonedVector<double>*> arrays {&stats.get_weights(),
 		&stats.get_vX(), &stats.get_vY(), &stats.get_vZ(), &stats.get_vx(),
 		&stats.get_vy(), &stats.get_vz(), &stats.get_charge(),
 		&stats.get_s()};
@@ -577,7 +577,7 @@ void check_reduce_stats(Impurity::Statistics stats)
 	const int count_scale {rank == 0 ? total_scale : 0};
 	const double array_scale {rank == 0 ? double(total_scale) : 0.0};
 
-	std::vector<Vectors::ZonedVector<BkgFPType>*> sums {&sum.get_weights(),
+	std::vector<Vectors::ZonedVector<double>*> sums {&sum.get_weights(),
 		&sum.get_vX(), &sum.get_vY(), &sum.get_vZ(), &sum.get_vx(),
 		&sum.get_vy(), &sum.get_vz(), &sum.get_charge(), &sum.get_s()};
 	const std::vector<std::string> names {"weights", "vX", "vY", "vZ", "vx",

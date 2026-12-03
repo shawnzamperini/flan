@@ -70,92 +70,92 @@ namespace Gkyl
 
 		// Time of each frame, and the computational grid. x, y, z are the
 		// cell centers and grid_x, grid_y, grid_z are the grid edges.
-		std::vector<BkgFPType> gkyl_times {};
-		std::vector<BkgFPType> gkyl_x {};
-		std::vector<BkgFPType> gkyl_y {};
-		std::vector<BkgFPType> gkyl_z {};
-		std::vector<BkgFPType> gkyl_grid_x {};
-		std::vector<BkgFPType> gkyl_grid_y {};
-		std::vector<BkgFPType> gkyl_grid_z {};
+		std::vector<double> gkyl_times {};
+		std::vector<double> gkyl_x {};
+		std::vector<double> gkyl_y {};
+		std::vector<double> gkyl_z {};
+		std::vector<double> gkyl_grid_x {};
+		std::vector<double> gkyl_grid_y {};
+		std::vector<double> gkyl_grid_z {};
 
 		// Cell centers and grid edges in physical space
-		Vectors::Vector3D<BkgFPType> gkyl_X {};
-		Vectors::Vector3D<BkgFPType> gkyl_Y {};
-		Vectors::Vector3D<BkgFPType> gkyl_Z {};
-		Vectors::Vector3D<BkgFPType> gkyl_grid_X {};
-		Vectors::Vector3D<BkgFPType> gkyl_grid_Y {};
-		Vectors::Vector3D<BkgFPType> gkyl_grid_Z {};
+		Vectors::Vector3D<double> gkyl_X {};
+		Vectors::Vector3D<double> gkyl_Y {};
+		Vectors::Vector3D<double> gkyl_Z {};
+		Vectors::Vector3D<double> gkyl_grid_X {};
+		Vectors::Vector3D<double> gkyl_grid_Y {};
+		Vectors::Vector3D<double> gkyl_grid_Z {};
 
 		// Metric coefficients and Jacobian
-		Vectors::Vector4D<BkgFPType> gkyl_gij_00 {};
-		Vectors::Vector4D<BkgFPType> gkyl_gij_01 {};
-		Vectors::Vector4D<BkgFPType> gkyl_gij_02 {};
-		Vectors::Vector4D<BkgFPType> gkyl_gij_11 {};
-		Vectors::Vector4D<BkgFPType> gkyl_gij_12 {};
-		Vectors::Vector4D<BkgFPType> gkyl_gij_22 {};
-		Vectors::Vector4D<BkgFPType> gkyl_J {};
+		Vectors::Vector4D<double> gkyl_gij_00 {};
+		Vectors::Vector4D<double> gkyl_gij_01 {};
+		Vectors::Vector4D<double> gkyl_gij_02 {};
+		Vectors::Vector4D<double> gkyl_gij_11 {};
+		Vectors::Vector4D<double> gkyl_gij_12 {};
+		Vectors::Vector4D<double> gkyl_gij_22 {};
+		Vectors::Vector4D<double> gkyl_J {};
 
 		// Plasma density, temperatures, ion perpendicular thermal velocity
 		// squared and plasma potential
-		Vectors::Vector4D<BkgFPType> gkyl_ne {};
-		Vectors::Vector4D<BkgFPType> gkyl_te {};
-		Vectors::Vector4D<BkgFPType> gkyl_ti {};
-		Vectors::Vector4D<BkgFPType> gkyl_viperp_sq {};
-		Vectors::Vector4D<BkgFPType> gkyl_vp {};
+		Vectors::Vector4D<double> gkyl_ne {};
+		Vectors::Vector4D<double> gkyl_te {};
+		Vectors::Vector4D<double> gkyl_ti {};
+		Vectors::Vector4D<double> gkyl_viperp_sq {};
+		Vectors::Vector4D<double> gkyl_vp {};
 
 		// Magnetic field magnitude and covariant components
-		Vectors::Vector4D<BkgFPType> gkyl_bmag {};
-		Vectors::Vector4D<BkgFPType> gkyl_b_x {};
-		Vectors::Vector4D<BkgFPType> gkyl_b_y {};
-		Vectors::Vector4D<BkgFPType> gkyl_b_z {};
+		Vectors::Vector4D<double> gkyl_bmag {};
+		Vectors::Vector4D<double> gkyl_b_x {};
+		Vectors::Vector4D<double> gkyl_b_y {};
+		Vectors::Vector4D<double> gkyl_b_z {};
 
 		// Magnetic field components and its gradient in physical space
-		Vectors::Vector4D<BkgFPType> gkyl_bX {};
-		Vectors::Vector4D<BkgFPType> gkyl_bY {};
-		Vectors::Vector4D<BkgFPType> gkyl_bZ {};
-		Vectors::Vector4D<BkgFPType> gkyl_bR {};
-		Vectors::Vector4D<BkgFPType> gkyl_dbdX {};
-		Vectors::Vector4D<BkgFPType> gkyl_dbdY {};
-		Vectors::Vector4D<BkgFPType> gkyl_dbdZ {};
+		Vectors::Vector4D<double> gkyl_bX {};
+		Vectors::Vector4D<double> gkyl_bY {};
+		Vectors::Vector4D<double> gkyl_bZ {};
+		Vectors::Vector4D<double> gkyl_bR {};
+		Vectors::Vector4D<double> gkyl_dbdX {};
+		Vectors::Vector4D<double> gkyl_dbdY {};
+		Vectors::Vector4D<double> gkyl_dbdZ {};
 
 		// Electric field components, magnitude and gradient components in
 		// physical space
-		Vectors::Vector4D<BkgFPType> gkyl_eX {};
-		Vectors::Vector4D<BkgFPType> gkyl_eY {};
-		Vectors::Vector4D<BkgFPType> gkyl_eZ {};
-		Vectors::Vector4D<BkgFPType> gkyl_emag {};
-		Vectors::Vector4D<BkgFPType> gkyl_gradeX {};
-		Vectors::Vector4D<BkgFPType> gkyl_gradeY {};
-		Vectors::Vector4D<BkgFPType> gkyl_gradeZ {};
+		Vectors::Vector4D<double> gkyl_eX {};
+		Vectors::Vector4D<double> gkyl_eY {};
+		Vectors::Vector4D<double> gkyl_eZ {};
+		Vectors::Vector4D<double> gkyl_emag {};
+		Vectors::Vector4D<double> gkyl_gradeX {};
+		Vectors::Vector4D<double> gkyl_gradeY {};
+		Vectors::Vector4D<double> gkyl_gradeZ {};
 
 		// Parallel (to z) ion flow, and the flow components in physical
 		// space
-		Vectors::Vector4D<BkgFPType> gkyl_uz {};
-		Vectors::Vector4D<BkgFPType> gkyl_uX {};
-		Vectors::Vector4D<BkgFPType> gkyl_uY {};
-		Vectors::Vector4D<BkgFPType> gkyl_uZ {};
+		Vectors::Vector4D<double> gkyl_uz {};
+		Vectors::Vector4D<double> gkyl_uX {};
+		Vectors::Vector4D<double> gkyl_uY {};
+		Vectors::Vector4D<double> gkyl_uZ {};
 
 		// Tangent (covariant) basis vectors
-		Vectors::Vector4D<BkgFPType> gkyl_dXdx {};
-		Vectors::Vector4D<BkgFPType> gkyl_dYdx {};
-		Vectors::Vector4D<BkgFPType> gkyl_dZdx {};
-		Vectors::Vector4D<BkgFPType> gkyl_dXdy {};
-		Vectors::Vector4D<BkgFPType> gkyl_dYdy {};
-		Vectors::Vector4D<BkgFPType> gkyl_dZdy {};
-		Vectors::Vector4D<BkgFPType> gkyl_dXdz {};
-		Vectors::Vector4D<BkgFPType> gkyl_dYdz {};
-		Vectors::Vector4D<BkgFPType> gkyl_dZdz {};
+		Vectors::Vector4D<double> gkyl_dXdx {};
+		Vectors::Vector4D<double> gkyl_dYdx {};
+		Vectors::Vector4D<double> gkyl_dZdx {};
+		Vectors::Vector4D<double> gkyl_dXdy {};
+		Vectors::Vector4D<double> gkyl_dYdy {};
+		Vectors::Vector4D<double> gkyl_dZdy {};
+		Vectors::Vector4D<double> gkyl_dXdz {};
+		Vectors::Vector4D<double> gkyl_dYdz {};
+		Vectors::Vector4D<double> gkyl_dZdz {};
 
 		// Reciprocal (contravariant) basis vectors
-		Vectors::Vector4D<BkgFPType> gkyl_dxdX {};
-		Vectors::Vector4D<BkgFPType> gkyl_dxdY {};
-		Vectors::Vector4D<BkgFPType> gkyl_dxdZ {};
-		Vectors::Vector4D<BkgFPType> gkyl_dydX {};
-		Vectors::Vector4D<BkgFPType> gkyl_dydY {};
-		Vectors::Vector4D<BkgFPType> gkyl_dydZ {};
-		Vectors::Vector4D<BkgFPType> gkyl_dzdX {};
-		Vectors::Vector4D<BkgFPType> gkyl_dzdY {};
-		Vectors::Vector4D<BkgFPType> gkyl_dzdZ {};
+		Vectors::Vector4D<double> gkyl_dxdX {};
+		Vectors::Vector4D<double> gkyl_dxdY {};
+		Vectors::Vector4D<double> gkyl_dxdZ {};
+		Vectors::Vector4D<double> gkyl_dydX {};
+		Vectors::Vector4D<double> gkyl_dydY {};
+		Vectors::Vector4D<double> gkyl_dydZ {};
+		Vectors::Vector4D<double> gkyl_dzdX {};
+		Vectors::Vector4D<double> gkyl_dzdY {};
+		Vectors::Vector4D<double> gkyl_dzdZ {};
 
 		// These are passed to every function call, so save some time/space by
 		// zipping them up into a tuple and passing together.
@@ -484,7 +484,7 @@ namespace Gkyl
 	*
 	* @return Time of each frame (s).
 	*/
-	std::vector<BkgFPType> load_times()
+	std::vector<double> load_times()
 	{
 		// Filename is treated as a constant.
 		std::string filename {"bkg_from_pgkyl_times.csv"};
@@ -492,7 +492,7 @@ namespace Gkyl
 
 		// Go through one line at a time
 		std::string line {};
-		std::vector<BkgFPType> times {};
+		std::vector<double> times {};
 		int ntimes {};
 		bool ntimes_read {false};
 		while(std::getline(fstream, line))
@@ -538,8 +538,8 @@ namespace Gkyl
 	*
 	* @return Tuple of the grid edges in x, y and z.
 	*/
-	std::tuple<std::vector<BkgFPType>, std::vector<BkgFPType>,
-		std::vector<BkgFPType>> load_grid()
+	std::tuple<std::vector<double>, std::vector<double>,
+		std::vector<double>> load_grid()
 	{
 		// Filename is treated as a constant.
 		std::string filename {"bkg_from_pgkyl_grid.csv"};
@@ -547,9 +547,9 @@ namespace Gkyl
 
 		// Define variables needed for the following loop
 		std::string line {};
-		std::vector<BkgFPType> grid_x {};
-		std::vector<BkgFPType> grid_y {};
-		std::vector<BkgFPType> grid_z {};
+		std::vector<double> grid_x {};
+		std::vector<double> grid_y {};
+		std::vector<double> grid_z {};
 		std::vector<int> dims {};
 		[[maybe_unused]] int ngrid {};
 		bool ngrid_read {false};
@@ -602,7 +602,7 @@ namespace Gkyl
 				else
 				{
 					// Append to each vector accordingly
-					BkgFPType grid_value {static_cast<BkgFPType>(
+					double grid_value {static_cast<double>(
 						std::stod(line))};
 					if (count < dims[0])
 						grid_x.push_back(grid_value);
@@ -672,17 +672,8 @@ namespace Gkyl
 		fstream.read(reinterpret_cast<char*>(values.data()),
 			num_vals * sizeof(double));
 
-		// If BkgFPType is not double, we need another vector of that type
-		// to return. If it is already double, well I hope the compiler
-		// can optimize this out. Not a huge deal.
-		std::vector<BkgFPType> values_bkgtype (values.size());
-
-		#pragma omp parallel for simd
-		for (std::size_t i=0; i < values_bkgtype.size(); ++i)
-			values_bkgtype[i] = static_cast<BkgFPType>(values[i]);
-
 		// Return as a Vector4D
-		return {values_bkgtype, tdim, xdim, ydim, zdim};
+		return {std::move(values), tdim, xdim, ydim, zdim};
 	}
 
 
@@ -774,9 +765,9 @@ namespace Gkyl
 	* @param grid Grid edges for one dimension.
 	* @return Cell centers, one shorter than grid.
 	*/
-	std::vector<BkgFPType> cell_centers(std::vector<BkgFPType>& grid)
+	std::vector<double> cell_centers(std::vector<double>& grid)
 	{
-		std::vector<BkgFPType> centers (std::ssize(grid) - 1);
+		std::vector<double> centers (std::ssize(grid) - 1);
 		for (std::size_t i {}; i < grid.size() - 1; ++i)
 		{
 			centers[i] = grid[i] + (grid[i+1] - grid[i]) / 2.0;
@@ -1195,7 +1186,7 @@ namespace Gkyl
 		//	gkyl_bX.get_dim3(), gkyl_bX.get_dim4());
 
 		// Load the magnetic field magnitude at each location
-		//Vectors::Vector4D<BkgFPType> gkyl_bmag {};
+		//Vectors::Vector4D<double> gkyl_bmag {};
 		read_data_pgkyl("null"s, "magnetic_magnitude", grid_data, gkyl_bmag,
 			opts);
 
@@ -1309,7 +1300,7 @@ namespace Gkyl
 
 		// Load the magnetic field magnitude. Only used internally to scale
 		// the Cartesian unit vector components we calculate
-		Vectors::Vector4D<BkgFPType> gkyl_bmag {};
+		Vectors::Vector4D<double> gkyl_bmag {};
 		read_data_pgkyl("null"s, "magnetic_magnitude", grid_data, gkyl_bmag,
 			opts);
 
@@ -1324,10 +1315,10 @@ namespace Gkyl
 		int xdim {static_cast<int>(std::get<1>(grid_data).size())};
 		int ydim {static_cast<int>(std::get<2>(grid_data).size())};
 		int zdim {static_cast<int>(std::get<3>(grid_data).size())};
-		gkyl_bX = Vectors::Vector4D<BkgFPType>(tdim, xdim, ydim, zdim);
-		gkyl_bY = Vectors::Vector4D<BkgFPType>(tdim, xdim, ydim, zdim);
-		gkyl_bZ = Vectors::Vector4D<BkgFPType>(tdim, xdim, ydim, zdim);
-		gkyl_bR = Vectors::Vector4D<BkgFPType>(tdim, xdim, ydim, zdim);
+		gkyl_bX = Vectors::Vector4D<double>(tdim, xdim, ydim, zdim);
+		gkyl_bY = Vectors::Vector4D<double>(tdim, xdim, ydim, zdim);
+		gkyl_bZ = Vectors::Vector4D<double>(tdim, xdim, ydim, zdim);
+		gkyl_bR = Vectors::Vector4D<double>(tdim, xdim, ydim, zdim);
 
 		// Note we are baking in the assumption that the grid does not change,
 		// but the magnetic field magnitude is still free to change.
@@ -1541,15 +1532,15 @@ namespace Gkyl
 	*/
 	template <typename T>
 	void calc_gradients(grid_data_t& grid_data,
-		const Vectors::Vector4D<BkgFPType>& gkyl_vp,
-		Vectors::Vector4D<BkgFPType>& gkyl_eX,
-		Vectors::Vector4D<BkgFPType>& gkyl_eY,
-		Vectors::Vector4D<BkgFPType>& gkyl_eZ,
-		Vectors::Vector4D<BkgFPType>& gkyl_emag,
-		const Vectors::Vector4D<BkgFPType>& gkyl_bmag,
-		Vectors::Vector4D<BkgFPType>& gkyl_dbdX,
-		Vectors::Vector4D<BkgFPType>& gkyl_dbdY,
-		Vectors::Vector4D<BkgFPType>& gkyl_dbdZ,
+		const Vectors::Vector4D<double>& gkyl_vp,
+		Vectors::Vector4D<double>& gkyl_eX,
+		Vectors::Vector4D<double>& gkyl_eY,
+		Vectors::Vector4D<double>& gkyl_eZ,
+		Vectors::Vector4D<double>& gkyl_emag,
+		const Vectors::Vector4D<double>& gkyl_bmag,
+		Vectors::Vector4D<double>& gkyl_dbdX,
+		Vectors::Vector4D<double>& gkyl_dbdY,
+		Vectors::Vector4D<double>& gkyl_dbdZ,
 		const Vectors::Vector4D<T>& gkyl_dxdX,
 		const Vectors::Vector4D<T>& gkyl_dxdY,
 		const Vectors::Vector4D<T>& gkyl_dxdZ,
@@ -1844,12 +1835,12 @@ namespace Gkyl
 	* @param gkyl_dataZ Array the Z component is moved into.
 	*/
 	void read_gradient_data(grid_data_t& grid_data,
-		Vectors::Vector4D<BkgFPType>& dataX,
-		Vectors::Vector4D<BkgFPType>& dataY,
-		Vectors::Vector4D<BkgFPType>& dataZ,
-		Vectors::Vector4D<BkgFPType>& gkyl_dataX,
-		Vectors::Vector4D<BkgFPType>& gkyl_dataY,
-		Vectors::Vector4D<BkgFPType>& gkyl_dataZ)
+		Vectors::Vector4D<double>& dataX,
+		Vectors::Vector4D<double>& dataY,
+		Vectors::Vector4D<double>& dataZ,
+		Vectors::Vector4D<double>& gkyl_dataX,
+		Vectors::Vector4D<double>& gkyl_dataY,
+		Vectors::Vector4D<double>& gkyl_dataZ)
 	{
 		// Apply fix to y boundaries where the gradient generally messes up
 		//gradient_ybound_fix(grid_data, dataX);
@@ -1877,7 +1868,7 @@ namespace Gkyl
 	* @param ecomp Gradient-calculated data to fix in place.
 	*/
 	void gradient_ybound_fix(grid_data_t& grid_data,
-		Vectors::Vector4D<BkgFPType>& ecomp)
+		Vectors::Vector4D<double>& ecomp)
 	{
 		// The following comment is for the electric field, but the same
 		// logic applies to any other gradient-calculated data (e.g., the
@@ -1912,8 +1903,8 @@ namespace Gkyl
 		for (int l {}; l < std::ssize(std::get<3>(grid_data)); l++)  // z
 		{
 			// Just naming these variables according to the example above.
-			BkgFPType e1 {ecomp(i,j,1,l)};
-			BkgFPType e4 {ecomp(i,j,leny-2,l)};
+			double e1 {ecomp(i,j,1,l)};
+			double e4 {ecomp(i,j,leny-2,l)};
 			ecomp(i,j,0,l) = (1.0/3.0) * e4 + (2.0/3.0) * e1;
 			ecomp(i,j,leny-1,l) = (2.0/3.0) * e4 + (1.0/3.0) * e1;
 		}
@@ -1935,21 +1926,21 @@ namespace Gkyl
 	* @param gkyl_eZ Array the Z component is moved into.
 	*/
 	void read_elec_field(grid_data_t& grid_data,
-		Vectors::Vector4D<BkgFPType>& gkyl_eX,
-		Vectors::Vector4D<BkgFPType>& gkyl_eY,
-		Vectors::Vector4D<BkgFPType>& gkyl_eZ)
+		Vectors::Vector4D<double>& gkyl_eX,
+		Vectors::Vector4D<double>& gkyl_eY,
+		Vectors::Vector4D<double>& gkyl_eZ)
 	{
 		// Ex
-		Vectors::Vector4D<BkgFPType> tmp_dataX
-			{load_values<BkgFPType>("elec_field_X")};
+		Vectors::Vector4D<double> tmp_dataX
+			{load_values<double>("elec_field_X")};
 
 		// Ey
-		Vectors::Vector4D<BkgFPType> tmp_dataY
-			{load_values<BkgFPType>("elec_field_Y")};
+		Vectors::Vector4D<double> tmp_dataY
+			{load_values<double>("elec_field_Y")};
 
 		// Ez
-		Vectors::Vector4D<BkgFPType> tmp_dataZ
-			{load_values<BkgFPType>("elec_field_Z")};
+		Vectors::Vector4D<double> tmp_dataZ
+			{load_values<double>("elec_field_Z")};
 
 		// Call general function to handle calculated-gradient data.
 		read_gradient_data(grid_data, tmp_dataX, tmp_dataY, tmp_dataZ,
@@ -1982,21 +1973,21 @@ namespace Gkyl
 	* @param gkyl_gradeZ Array the Z component is moved into.
 	*/
 	void read_grad_elec_field(grid_data_t& grid_data,
-		Vectors::Vector4D<BkgFPType>& gkyl_gradeX,
-		Vectors::Vector4D<BkgFPType>& gkyl_gradeY,
-		Vectors::Vector4D<BkgFPType>& gkyl_gradeZ)
+		Vectors::Vector4D<double>& gkyl_gradeX,
+		Vectors::Vector4D<double>& gkyl_gradeY,
+		Vectors::Vector4D<double>& gkyl_gradeZ)
 	{
 		// grad Ex
-		Vectors::Vector4D<BkgFPType> tmp_dataX
-			{load_values<BkgFPType>("grad_elec_field_X")};
+		Vectors::Vector4D<double> tmp_dataX
+			{load_values<double>("grad_elec_field_X")};
 
 		// grad Ey
-		Vectors::Vector4D<BkgFPType> tmp_dataY
-			{load_values<BkgFPType>("grad_elec_field_Y")};
+		Vectors::Vector4D<double> tmp_dataY
+			{load_values<double>("grad_elec_field_Y")};
 
 		// grad Ez
-		Vectors::Vector4D<BkgFPType> tmp_dataZ
-			{load_values<BkgFPType>("grad_elec_field_Z")};
+		Vectors::Vector4D<double> tmp_dataZ
+			{load_values<double>("grad_elec_field_Z")};
 
 		// Call general function to handle calculated-gradient data.
 		read_gradient_data(grid_data, tmp_dataX, tmp_dataY, tmp_dataZ,
@@ -2017,21 +2008,21 @@ namespace Gkyl
 	* @param gkyl_dbdZ Array the Z component is moved into.
 	*/
 	void read_gradb(grid_data_t& grid_data,
-		Vectors::Vector4D<BkgFPType>& gkyl_dbdX,
-		Vectors::Vector4D<BkgFPType>& gkyl_dbdY,
-		Vectors::Vector4D<BkgFPType>& gkyl_dbdZ)
+		Vectors::Vector4D<double>& gkyl_dbdX,
+		Vectors::Vector4D<double>& gkyl_dbdY,
+		Vectors::Vector4D<double>& gkyl_dbdZ)
 	{
 		// gradB_X
-		Vectors::Vector4D<BkgFPType> tmp_dataX
-			{load_values<BkgFPType>("gradb_X")};
+		Vectors::Vector4D<double> tmp_dataX
+			{load_values<double>("gradb_X")};
 
 		// gradB_Y
-		Vectors::Vector4D<BkgFPType> tmp_dataY
-			{load_values<BkgFPType>("gradb_Y")};
+		Vectors::Vector4D<double> tmp_dataY
+			{load_values<double>("gradb_Y")};
 
 		// gradB_Z
-		Vectors::Vector4D<BkgFPType> tmp_dataZ
-			{load_values<BkgFPType>("gradb_Z")};
+		Vectors::Vector4D<double> tmp_dataZ
+			{load_values<double>("gradb_Z")};
 
 		// Call general function to handle calculated-gradient data.
 		read_gradient_data(grid_data, tmp_dataX, tmp_dataY, tmp_dataZ,
@@ -2168,20 +2159,20 @@ namespace Gkyl
 	* @param opts Simulation options, used for the ion mass.
 	*/
 	void calc_bkg_flow(grid_data_t& grid_data,
-		Vectors::Vector4D<BkgFPType>& gkyl_uz,
-		Vectors::Vector4D<BkgFPType>& gkyl_uX,
-		Vectors::Vector4D<BkgFPType>& gkyl_uY,
-		Vectors::Vector4D<BkgFPType>& gkyl_uZ,
-		const Vectors::Vector4D<BkgFPType>& gkyl_bX,
-		const Vectors::Vector4D<BkgFPType>& gkyl_bY,
-		const Vectors::Vector4D<BkgFPType>& gkyl_bZ,
-		Vectors::Vector4D<BkgFPType>& gkyl_eX,
-		Vectors::Vector4D<BkgFPType>& gkyl_eY,
-		Vectors::Vector4D<BkgFPType>& gkyl_eZ,
-		Vectors::Vector4D<BkgFPType>& gkyl_dbdX,
-		Vectors::Vector4D<BkgFPType>& gkyl_dbdY,
-		Vectors::Vector4D<BkgFPType>& gkyl_dbdZ,
-		Vectors::Vector4D<BkgFPType>& gkyl_viperp_sq,
+		Vectors::Vector4D<double>& gkyl_uz,
+		Vectors::Vector4D<double>& gkyl_uX,
+		Vectors::Vector4D<double>& gkyl_uY,
+		Vectors::Vector4D<double>& gkyl_uZ,
+		const Vectors::Vector4D<double>& gkyl_bX,
+		const Vectors::Vector4D<double>& gkyl_bY,
+		const Vectors::Vector4D<double>& gkyl_bZ,
+		Vectors::Vector4D<double>& gkyl_eX,
+		Vectors::Vector4D<double>& gkyl_eY,
+		Vectors::Vector4D<double>& gkyl_eZ,
+		Vectors::Vector4D<double>& gkyl_dbdX,
+		Vectors::Vector4D<double>& gkyl_dbdY,
+		Vectors::Vector4D<double>& gkyl_dbdZ,
+		Vectors::Vector4D<double>& gkyl_viperp_sq,
 		const Options::Options& opts)
 	{
 		// Resize the uX, uY, uZ vectors
@@ -2267,7 +2258,7 @@ namespace Gkyl
 	* @param opts Simulation options, used for gkyl_frame_start and
 	*        gkyl_frame_end.
 	*/
-	void check_tdim(Vectors::Vector4D<BkgFPType>& gkyl_arr,
+	void check_tdim(Vectors::Vector4D<double>& gkyl_arr,
 		const Options::Options& opts)
 	{
 		// Load trange from user input.

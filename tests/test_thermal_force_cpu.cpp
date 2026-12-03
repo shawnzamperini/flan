@@ -410,7 +410,7 @@ TEST(ThermalForce, Checks)
 	bkg.move_into_zones(zones);
 	auto heat_flux = [&]()
 	{
-		return Vectors::ZonedVector<BkgFPType>(1, bkg.get_zones().get_nx_all(),
+		return Vectors::ZonedVector<double>(1, bkg.get_zones().get_nx_all(),
 			bkg.get_zones().get_ny_all(), bkg.get_zones().get_nz_all(), 0);
 	};
 	auto q_i {heat_flux()};

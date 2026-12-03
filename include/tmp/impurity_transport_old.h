@@ -26,8 +26,8 @@ namespace Impurity
 	*/
 	double get_birth_val(const Background::Background& bkg, 
 		const int start_opt_int, const double start_val, const double range_min, 
-		const double range_max, const BkgFPType bkg_min, 
-		const BkgFPType bkg_max);
+		const double range_max, const double bkg_min, 
+		const double bkg_max);
 
 	/**
 	* @brief Get starting time to pass into an Impurity object.

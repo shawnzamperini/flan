@@ -49,12 +49,12 @@ namespace
 		bkg.move_into_times(times);
 		bkg.move_into_zones(zones);
 
-		Vectors::ZonedVector<BkgFPType> J(1, {3, 2}, {4, 4}, {2, 2});
+		Vectors::ZonedVector<double> J(1, {3, 2}, {4, 4}, {2, 2});
 		for (auto& val : J.get_data()) val = 2.0;
 		bkg.move_into_J(J);
 
 		// Any time-dependent array sets the number of times
-		Vectors::ZonedVector<BkgFPType> ne(2, {3, 2}, {4, 4}, {2, 2});
+		Vectors::ZonedVector<double> ne(2, {3, 2}, {4, 4}, {2, 2});
 		bkg.move_into_ne(ne);
 		return bkg;
 	}

@@ -90,7 +90,7 @@ namespace
 		zones.validate();
 
 		Background::Background bkg {};
-		std::vector<BkgFPType> times(nframes);
+		std::vector<double> times(nframes);
 		for (int t {}; t < nframes; ++t) times[t] = t;
 		bkg.move_into_times(times);
 		bkg.move_into_zones(zones);
@@ -105,7 +105,7 @@ namespace
 	* filled.
 	*/
 	template <typename F>
-	Vectors::ZonedVector<BkgFPType> field(const Background::Background& bkg,
+	Vectors::ZonedVector<double> field(const Background::Background& bkg,
 		int nframes, F f)
 	{
 		const auto& zones {bkg.get_zones()};

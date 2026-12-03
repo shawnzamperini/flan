@@ -702,8 +702,8 @@ TEST_F(FieldAlignedTest, AlignedOffMatchesUniformZ)
 	EXPECT_TRUE(on.get_zones().has_z_shift(1));
 	EXPECT_FALSE(off.get_zones().has_z_shift(1));
 
-	auto compare = [](const Vectors::ZonedVector<BkgFPType>& a,
-		const Vectors::ZonedVector<BkgFPType>& b, const std::string& name)
+	auto compare = [](const Vectors::ZonedVector<double>& a,
+		const Vectors::ZonedVector<double>& b, const std::string& name)
 	{
 		ASSERT_EQ(a.get_data().size(), b.get_data().size()) << name;
 		double scale {}, diff {};

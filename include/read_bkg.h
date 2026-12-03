@@ -16,8 +16,8 @@ namespace Background
 {
 	Background read_bkg(const Options::Options& opts);
 
-	Zones::Zones single_zone(std::vector<BkgFPType>& x,
-		std::vector<BkgFPType>& y, std::vector<BkgFPType>& z,
-		std::vector<BkgFPType>& grid_x, std::vector<BkgFPType>& grid_y,
-		std::vector<BkgFPType>& grid_z, const Options::Options& opts);
+	Zones::Zones single_zone(std::vector<double>& x,
+		std::vector<double>& y, std::vector<double>& z,
+		std::vector<double>& grid_x, std::vector<double>& grid_y,
+		std::vector<double>& grid_z, const Options::Options& opts);
 }

@@ -123,8 +123,8 @@ namespace
 
 	// Largest |a / b - 1| over two fields (0 where both are 0), and
 	// whether they have the same size
-	double max_rel_diff(const Vectors::ZonedVector<BkgFPType>& a,
-		const Vectors::ZonedVector<BkgFPType>& b)
+	double max_rel_diff(const Vectors::ZonedVector<double>& a,
+		const Vectors::ZonedVector<double>& b)
 	{
 		const auto& x {a.get_data()};
 		const auto& y {b.get_data()};

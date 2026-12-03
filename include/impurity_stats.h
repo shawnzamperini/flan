@@ -40,16 +40,16 @@ namespace Impurity
 		std::vector<float> m_track_vy {};
 		std::vector<float> m_track_vz {};
 		Vectors::ZonedVector<int> m_counts {};
-		Vectors::ZonedVector<BkgFPType> m_weights {};
-		Vectors::ZonedVector<BkgFPType> m_density {};
-		Vectors::ZonedVector<BkgFPType> m_vX {};
-		Vectors::ZonedVector<BkgFPType> m_vY {};
-		Vectors::ZonedVector<BkgFPType> m_vZ {};
-		Vectors::ZonedVector<BkgFPType> m_vx {};
-		Vectors::ZonedVector<BkgFPType> m_vy {};
-		Vectors::ZonedVector<BkgFPType> m_vz {};
-		Vectors::ZonedVector<BkgFPType> m_charge {};
-		Vectors::ZonedVector<BkgFPType> m_s {};
+		Vectors::ZonedVector<double> m_weights {};
+		Vectors::ZonedVector<double> m_density {};
+		Vectors::ZonedVector<double> m_vX {};
+		Vectors::ZonedVector<double> m_vY {};
+		Vectors::ZonedVector<double> m_vZ {};
+		Vectors::ZonedVector<double> m_vx {};
+		Vectors::ZonedVector<double> m_vy {};
+		Vectors::ZonedVector<double> m_vz {};
+		Vectors::ZonedVector<double> m_charge {};
+		Vectors::ZonedVector<double> m_s {};
 
 	public:
 		
@@ -78,16 +78,16 @@ namespace Impurity
 		std::vector<float>& get_track_vy();
 		std::vector<float>& get_track_vz();
 		Vectors::ZonedVector<int>& get_counts();
-		Vectors::ZonedVector<BkgFPType>& get_weights();
-		Vectors::ZonedVector<BkgFPType>& get_density();
-		Vectors::ZonedVector<BkgFPType>& get_vX();
-		Vectors::ZonedVector<BkgFPType>& get_vY();
-		Vectors::ZonedVector<BkgFPType>& get_vZ();
-		Vectors::ZonedVector<BkgFPType>& get_vx();
-		Vectors::ZonedVector<BkgFPType>& get_vy();
-		Vectors::ZonedVector<BkgFPType>& get_vz();
-		Vectors::ZonedVector<BkgFPType>& get_charge();
-		Vectors::ZonedVector<BkgFPType>& get_s();
+		Vectors::ZonedVector<double>& get_weights();
+		Vectors::ZonedVector<double>& get_density();
+		Vectors::ZonedVector<double>& get_vX();
+		Vectors::ZonedVector<double>& get_vY();
+		Vectors::ZonedVector<double>& get_vZ();
+		Vectors::ZonedVector<double>& get_vx();
+		Vectors::ZonedVector<double>& get_vy();
+		Vectors::ZonedVector<double>& get_vz();
+		Vectors::ZonedVector<double>& get_charge();
+		Vectors::ZonedVector<double>& get_s();
 
 		// Overload of + to add counts and weights together, returned as a 
 		// new Statistics object.
@@ -99,23 +99,23 @@ namespace Impurity
 
 		// Function to increase weights
 		void add_weights(const int zone, const int tidx, const int xidx,
-			const int yidx, const int zidx, const BkgFPType value);
+			const int yidx, const int zidx, const double value);
 
 		// Function add each velocity component to the corresponding array
 		// location
 		void add_vels(const int zone, const int tidx, const int xidx,
-			const int yidx, const int zidx, const BkgFPType vX,
-			const BkgFPType vY, const BkgFPType vZ, const BkgFPType vx,
-			const BkgFPType vy, const BkgFPType vz,
+			const int yidx, const int zidx, const double vX,
+			const double vY, const double vZ, const double vx,
+			const double vy, const double vz,
 			const Background::Background& bkg);
 
 		// Function to increase charge
 		void add_charge(const int zone, const int tidx, const int xidx,
-			const int yidx, const int zidx, const BkgFPType value);
+			const int yidx, const int zidx, const double value);
 
 		// Function to increase s
 		void add_s(const int zone, const int tidx, const int xidx,
-			const int yidx, const int zidx, const BkgFPType value);
+			const int yidx, const int zidx, const double value);
 
 		// Pack all the arrays into a single buffer that can be sent across
 		// MPI processes
@@ -151,7 +151,7 @@ namespace Impurity
 	// Helper function to reduce a Statistic object across MPI ranks
 	Statistics reduce_stats(const Statistics& local_stats);
 
-	std::vector<double> frame_factors(const std::vector<BkgFPType>& times,
+	std::vector<double> frame_factors(const std::vector<double>& times,
 		const Options::Options& opts);
 
 	// Free GPU memory

@@ -814,7 +814,7 @@ TEST_F(ReadS3XEPlasma, TwoDimensionalSave)
 	{
 		const std::string n {name};
 		auto get = [&](const Background::Background& b)
-			-> const Vectors::ZonedVector<BkgFPType>&
+			-> const Vectors::ZonedVector<double>&
 		{
 			if (n == "ne") return b.get_ne();
 			if (n == "te") return b.get_te();

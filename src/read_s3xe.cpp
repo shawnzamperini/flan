@@ -524,7 +524,7 @@ namespace S3X
 	double calc_q_par(const Hdf5::File& file, const Reference& ref,
 		const Mesh& mesh, const Zones::Zones& zones,
 		const std::string& species, const double mass_amu, const int t,
-		const int g_phi, Vectors::ZonedVector<BkgFPType>& q_par,
+		const int g_phi, Vectors::ZonedVector<double>& q_par,
 		const bool strict)
 	{
 		const std::string sp {"/" + species};
@@ -737,7 +737,7 @@ namespace S3X
 			std::string species;	// Group in the plasma files
 			std::string name;		// Name in the background
 			bool have {};
-			Vectors::ZonedVector<BkgFPType> q_par {};
+			Vectors::ZonedVector<double> q_par {};
 		};
 		std::array<HeatFlux, 2> heat_fluxes {{{"spec0", "q_par_e"},
 			{"spec1", "q_par_i"}}};
@@ -846,7 +846,7 @@ namespace S3X
 					-g)};
 				const int row_len {nz + 2 * g};
 				auto load_into = [&](const std::vector<double>& data,
-					std::vector<BkgFPType>& out, const double scale)
+					std::vector<double>& out, const double scale)
 				{
 					if (g_phi == g)
 					{
@@ -863,7 +863,7 @@ namespace S3X
 					}
 				};
 				auto load = [&](const std::string& name,
-					Vectors::ZonedVector<BkgFPType>& v, const double scale)
+					Vectors::ZonedVector<double>& v, const double scale)
 				{
 					load_into(read_checked(file, zg + name, shape),
 						v.get_data(), scale);

@@ -138,17 +138,17 @@ namespace Hermes
 		double m_t_unit {};	///< m_p / (e Bnorm) (s)
 		double m_sign {};	///< parallel_sign of the grid
 		std::vector<Cell> m_cells {};	///< By x * ny + y
-		Vectors::ZonedVector<BkgFPType> m_ne {};
-		Vectors::ZonedVector<BkgFPType> m_te {};
-		Vectors::ZonedVector<BkgFPType> m_ti {};
-		Vectors::ZonedVector<BkgFPType> m_vp {};
-		Vectors::ZonedVector<BkgFPType> m_upar {};
+		Vectors::ZonedVector<double> m_ne {};
+		Vectors::ZonedVector<double> m_te {};
+		Vectors::ZonedVector<double> m_ti {};
+		Vectors::ZonedVector<double> m_vp {};
+		Vectors::ZonedVector<double> m_upar {};
 
 		/// Inductive E_par = -dApar/dt along B (V/m), only allocated if
 		/// enable_inductive was called
-		Vectors::ZonedVector<BkgFPType> m_epar {};
+		Vectors::ZonedVector<double> m_epar {};
 		const Zones::Zones* m_zones {};
-		std::vector<BkgFPType> m_times {};
+		std::vector<double> m_times {};
 		std::vector<std::string> m_labels {};
 		long m_empty_cells {};
 	};

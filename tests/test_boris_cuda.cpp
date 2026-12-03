@@ -231,7 +231,7 @@ namespace
 			{
 				cpu.set_t(i, t);
 				cpu.set_tidx(i, Indices::get_nearest_index_cpu(
-					bkg.get_times(), static_cast<BkgFPType>(t)));
+					bkg.get_times(), static_cast<double>(t)));
 			}
 		}
 		Slots::Slots gpu {cpu};

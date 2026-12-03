@@ -7,8 +7,8 @@ branch `gpu-precision`, from `main`.
 Status: written 2026-12-02. Decisions 1 to 3 made. P0 done on a consumer
 GPU and an A100 (go on both). P1 to P7 done (audit, plumbing,
 small-angle rewrite, collisions in float, background and tables in
-float, the rest in float, measured and chose float) and P8 (docs); P9
-is next.
+float, the rest in float, measured and chose float), P8 (docs) and P9
+(`BkgFPType` removed): the plan is finished.
 
 Earlier plans (the GPU port, the live-slot list, collision-kernel
 divergence, the sheath, reflection, anomalous diffusion, the HERMES and
@@ -596,6 +596,13 @@ readers, `save_results.cpp`, the tests) and delete the alias from
 types. A change of names only, so it comes last, after the precision
 work, to keep it out of the diffs that change results. Check: both
 builds and every test, and a fixed-seed run unchanged against P8.
+
+Done 2026-12-03. Every `BkgFPType` is `double` and the alias is gone from
+`flan_types.h`. The Gkeyll reader returns the doubles it reads instead of
+copying them into a `BkgFPType` vector. Both builds pass every test. With
+`seed = 1`, `z10_gpu` and the Gkeyll case give the same output with the
+P8 and P9 libraries: 126 of 132 and 145 of 152 variables identical, the
+rest within 1.3e-15 relative (the order of the GPU's `atomicAdd`s).
 
 ## Checks
 

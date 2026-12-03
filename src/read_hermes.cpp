@@ -631,7 +631,7 @@ namespace Hermes
 	{
 		const Cell& c {m_cells[static_cast<std::size_t>(x) * m_ny + y]};
 		if (c.zone < 0) return;
-		m_epar(c.zone, t, c.i, c.j, k) = static_cast<BkgFPType>(-m_sign
+		m_epar(c.zone, t, c.i, c.j, k) = static_cast<double>(-m_sign
 			* dapar_dt * m_norm.bnorm * m_cs0);
 	}
 
@@ -890,7 +890,7 @@ namespace Hermes
 		{
 			const double t_unit {mp / (qe * norm.bnorm)};
 			const double gb {5.0 * nframes * grid.nx * grid.ny * nz
-				* sizeof(BkgFPType) / 1e9};
+				* sizeof(double) / 1e9};
 			std::cout << "  BOUT++ dumps in " << layout.dir << ": "
 				<< layout.paths.size() << " files (" << layout.nxpe << " x "
 				<< layout.nype << " processes), " << layout.times.size()

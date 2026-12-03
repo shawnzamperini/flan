@@ -76,7 +76,7 @@ namespace
 		return rngs;
 	}
 
-	using Field = Vectors::ZonedVector<BkgFPType>;
+	using Field = Vectors::ZonedVector<double>;
 }
 
 // Every zone of a SOLEDGE3X background is toroidal; a quarter of the

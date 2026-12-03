@@ -97,7 +97,7 @@ namespace S3X
 	double calc_q_par(const Hdf5::File& file, const Reference& ref,
 		const Mesh& mesh, const Zones::Zones& zones,
 		const std::string& species, const double mass_amu, const int t,
-		Vectors::ZonedVector<BkgFPType>& q_par, const bool strict = false);
+		Vectors::ZonedVector<double>& q_par, const bool strict = false);
 
 	void read_frames(const std::vector<std::string>& frame_paths,
 		const Reference& ref, const Mesh& mesh,

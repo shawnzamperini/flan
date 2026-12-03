@@ -198,19 +198,19 @@ namespace Slab
 		// Geometry: the reciprocal basis vectors (gradients of x, y, z in
 		// Cartesian space), the Jacobian and the Cartesian coordinates of
 		// the cell centers.
-		Vectors::Vector3D<BkgFPType> dxdX {xdim, ydim, zdim};
-		Vectors::Vector3D<BkgFPType> dxdY {xdim, ydim, zdim};
-		Vectors::Vector3D<BkgFPType> dxdZ {xdim, ydim, zdim};
-		Vectors::Vector3D<BkgFPType> dydX {xdim, ydim, zdim};
-		Vectors::Vector3D<BkgFPType> dydY {xdim, ydim, zdim};
-		Vectors::Vector3D<BkgFPType> dydZ {xdim, ydim, zdim};
-		Vectors::Vector3D<BkgFPType> dzdX {xdim, ydim, zdim};
-		Vectors::Vector3D<BkgFPType> dzdY {xdim, ydim, zdim};
-		Vectors::Vector3D<BkgFPType> dzdZ {xdim, ydim, zdim};
-		Vectors::Vector3D<BkgFPType> J {xdim, ydim, zdim};
-		Vectors::Vector3D<BkgFPType> X {xdim, ydim, zdim};
-		Vectors::Vector3D<BkgFPType> Y {xdim, ydim, zdim};
-		Vectors::Vector3D<BkgFPType> Z {xdim, ydim, zdim};
+		Vectors::Vector3D<double> dxdX {xdim, ydim, zdim};
+		Vectors::Vector3D<double> dxdY {xdim, ydim, zdim};
+		Vectors::Vector3D<double> dxdZ {xdim, ydim, zdim};
+		Vectors::Vector3D<double> dydX {xdim, ydim, zdim};
+		Vectors::Vector3D<double> dydY {xdim, ydim, zdim};
+		Vectors::Vector3D<double> dydZ {xdim, ydim, zdim};
+		Vectors::Vector3D<double> dzdX {xdim, ydim, zdim};
+		Vectors::Vector3D<double> dzdY {xdim, ydim, zdim};
+		Vectors::Vector3D<double> dzdZ {xdim, ydim, zdim};
+		Vectors::Vector3D<double> J {xdim, ydim, zdim};
+		Vectors::Vector3D<double> X {xdim, ydim, zdim};
+		Vectors::Vector3D<double> Y {xdim, ydim, zdim};
+		Vectors::Vector3D<double> Z {xdim, ydim, zdim};
 		for (int i {}; i < xdim; ++i)
 		{
 		for (int j {}; j < ydim; ++j)
@@ -254,7 +254,7 @@ namespace Slab
 		// indices
 		auto make_field = [&](auto&& func)
 		{
-			Vectors::Vector4D<BkgFPType> v {tdim, xdim, ydim, zdim};
+			Vectors::Vector4D<double> v {tdim, xdim, ydim, zdim};
 			for (int it {}; it < tdim; ++it)
 			{
 			for (int i {}; i < xdim; ++i)
@@ -264,7 +264,7 @@ namespace Slab
 			for (int k {}; k < zdim; ++k)
 			{
 				v.get_data()[v.calc_index(it, i, j, k)]
-					= static_cast<BkgFPType>(func(it, i, j, k));
+					= static_cast<double>(func(it, i, j, k));
 			}
 			}
 			}

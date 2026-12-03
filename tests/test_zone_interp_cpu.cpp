@@ -87,10 +87,10 @@ namespace
 	// t, x, y) at the interior cell centers, with the ghost cells then
 	// filled
 	template <typename F>
-	Vectors::ZonedVector<BkgFPType> make_field_t(const Zones::Zones& zones,
+	Vectors::ZonedVector<double> make_field_t(const Zones::Zones& zones,
 		int dim1, F f)
 	{
-		Vectors::ZonedVector<BkgFPType> v(dim1, zones.get_nx_all(),
+		Vectors::ZonedVector<double> v(dim1, zones.get_nx_all(),
 			zones.get_ny_all(), zones.get_nz_all(), zones.get_ghost());
 		for (int z {}; z < zones.get_nzones(); ++z)
 		for (int t {}; t < dim1; ++t)
@@ -107,7 +107,7 @@ namespace
 
 	// The same, for an f(zone, x, y) that doesn't depend on time
 	template <typename F>
-	Vectors::ZonedVector<BkgFPType> make_field(const Zones::Zones& zones,
+	Vectors::ZonedVector<double> make_field(const Zones::Zones& zones,
 		int dim1, F f)
 	{
 		return make_field_t(zones, dim1, [&](int z, int, double x, double y)
@@ -380,28 +380,28 @@ TEST(ZoneInterpCPU, ZonedSettersCheckShape)
 	const auto& zones {bkg.get_zones()};
 
 	// Wrong ghost width
-	Vectors::ZonedVector<BkgFPType> no_ghosts(2, zones.get_nx_all(),
+	Vectors::ZonedVector<double> no_ghosts(2, zones.get_nx_all(),
 		zones.get_ny_all(), zones.get_nz_all(), 0);
 	EXPECT_EXIT(bkg.move_into_ne(no_ghosts),
 		testing::ExitedWithCode(EXIT_FAILURE), "ghost width");
 
 	// Wrong number of cells
-	Vectors::ZonedVector<BkgFPType> wrong_cells(2, {4, 4},
+	Vectors::ZonedVector<double> wrong_cells(2, {4, 4},
 		zones.get_ny_all(), zones.get_nz_all(), 2);
 	EXPECT_EXIT(bkg.move_into_te(wrong_cells),
 		testing::ExitedWithCode(EXIT_FAILURE), "wrong number of cells");
 
 	// Geometry must have one entry in the leading dimension
-	Vectors::ZonedVector<BkgFPType> two_frames(2, zones.get_nx_all(),
+	Vectors::ZonedVector<double> two_frames(2, zones.get_nx_all(),
 		zones.get_ny_all(), zones.get_nz_all(), 2);
 	EXPECT_EXIT(bkg.move_into_J(two_frames),
 		testing::ExitedWithCode(EXIT_FAILURE), "should be 1");
 
 	// Different number of times than data already loaded
-	Vectors::ZonedVector<BkgFPType> ne(2, zones.get_nx_all(),
+	Vectors::ZonedVector<double> ne(2, zones.get_nx_all(),
 		zones.get_ny_all(), zones.get_nz_all(), 2);
 	bkg.move_into_ne(ne);
-	Vectors::ZonedVector<BkgFPType> three_frames(3, zones.get_nx_all(),
+	Vectors::ZonedVector<double> three_frames(3, zones.get_nx_all(),
 		zones.get_ny_all(), zones.get_nz_all(), 2);
 	EXPECT_EXIT(bkg.move_into_ti(three_frames),
 		testing::ExitedWithCode(EXIT_FAILURE), "dim1");

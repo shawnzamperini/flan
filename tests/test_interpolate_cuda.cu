@@ -138,10 +138,10 @@ namespace
 	/// ZonedVector over the zones with dim1 frames, set to f(zone, t, x,
 	/// y) at the cell centers and with the ghost cells filled
 	template <typename F>
-	Vectors::ZonedVector<BkgFPType> field(const Zones::Zones& zones,
+	Vectors::ZonedVector<double> field(const Zones::Zones& zones,
 		int dim1, F f)
 	{
-		Vectors::ZonedVector<BkgFPType> v(dim1, zones.get_nx_all(),
+		Vectors::ZonedVector<double> v(dim1, zones.get_nx_all(),
 			zones.get_ny_all(), zones.get_nz_all(), zones.get_ghost());
 		for (int z {}; z < zones.get_nzones(); ++z)
 		for (int t {}; t < dim1; ++t)

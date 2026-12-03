@@ -686,16 +686,16 @@ namespace
 			zones.set_toroidal(0);
 		}
 		Background::Background bkg {};
-		std::vector<BkgFPType> times {0.0, 1.0};
+		std::vector<double> times {0.0, 1.0};
 		bkg.move_into_times(times);
 		bkg.move_into_zones(zones);
 
 		// Cell centers and corners, in Cartesian coordinates, with
 		// (R, z, Z) right handed (the background's default phi_sign = +1)
-		Vectors::ZonedVector<BkgFPType> X(1, {n}, {n}, {nz}, 2);
-		Vectors::ZonedVector<BkgFPType> Y(1, {n}, {n}, {nz}, 2);
-		Vectors::ZonedVector<BkgFPType> Z(1, {n}, {n}, {nz}, 2);
-		Vectors::ZonedVector<BkgFPType> chi(1, {n}, {n}, {nz}, 2);
+		Vectors::ZonedVector<double> X(1, {n}, {n}, {nz}, 2);
+		Vectors::ZonedVector<double> Y(1, {n}, {n}, {nz}, 2);
+		Vectors::ZonedVector<double> Z(1, {n}, {n}, {nz}, 2);
+		Vectors::ZonedVector<double> chi(1, {n}, {n}, {nz}, 2);
 		for (int i {}; i < n; ++i)
 		for (int j {}; j < n; ++j)
 		for (int k {}; k < nz; ++k)
@@ -708,9 +708,9 @@ namespace
 		}
 		bkg.get_zones().fill_ghosts(chi);
 
-		Vectors::ZonedVector<BkgFPType> gX(1, {n + 1}, {n + 1}, {nz + 1}, 0);
-		Vectors::ZonedVector<BkgFPType> gY(1, {n + 1}, {n + 1}, {nz + 1}, 0);
-		Vectors::ZonedVector<BkgFPType> gZ(1, {n + 1}, {n + 1}, {nz + 1}, 0);
+		Vectors::ZonedVector<double> gX(1, {n + 1}, {n + 1}, {nz + 1}, 0);
+		Vectors::ZonedVector<double> gY(1, {n + 1}, {n + 1}, {nz + 1}, 0);
+		Vectors::ZonedVector<double> gZ(1, {n + 1}, {n + 1}, {nz + 1}, 0);
 		for (int i {}; i <= n; ++i)
 		for (int j {}; j <= n; ++j)
 		for (int k {}; k <= nz; ++k)
@@ -747,7 +747,7 @@ namespace
 		S3XTest::write_mesh(path, m);
 		const auto mesh {S3X::read_mesh(path, m.nphi)};
 		Background::Background bkg {};
-		std::vector<BkgFPType> times {0.0, 1.0};
+		std::vector<double> times {0.0, 1.0};
 		bkg.move_into_times(times);
 		auto zones {mesh.zones};
 		bkg.move_into_zones(zones);
@@ -1040,7 +1040,7 @@ namespace
 		bkg.set_ion_mass_amu(mi_amu);
 		auto field = [&](double value)
 		{
-			Vectors::ZonedVector<BkgFPType> v(2, {diag_n}, {diag_n},
+			Vectors::ZonedVector<double> v(2, {diag_n}, {diag_n},
 				{diag_nz}, 2);
 			for (auto& x : v.get_data()) x = value;
 			return v;

@@ -90,7 +90,7 @@ namespace Axisym
 		double phi_sign {1.0};
 	};
 
-	Vectors::ZonedVector<BkgFPType> zoned(const Zones::Zones& zones,
+	Vectors::ZonedVector<double> zoned(const Zones::Zones& zones,
 		const int dim1);
 
 	std::pair<std::vector<double>, std::vector<double>> uniform_grid(
@@ -100,24 +100,24 @@ namespace Axisym
 		const int j);
 
 	std::array<double, 3> derivatives(const Zones::Zones& zones,
-		const Vectors::ZonedVector<BkgFPType>& f, const int zone,
+		const Vectors::ZonedVector<double>& f, const int zone,
 		const int t, const int i, const int j, const int k,
-		const Vectors::ZonedVector<BkgFPType>* dfdy = nullptr);
+		const Vectors::ZonedVector<double>* dfdy = nullptr);
 
 	std::array<double, 3> gradient(const Background::Background& bkg,
-		const Vectors::ZonedVector<BkgFPType>& f, const int zone,
+		const Vectors::ZonedVector<double>& f, const int zone,
 		const int t, const int i, const int j, const int k,
-		const Vectors::ZonedVector<BkgFPType>* dfdy = nullptr);
+		const Vectors::ZonedVector<double>* dfdy = nullptr);
 
 	double grad_par(const Background::Background& bkg,
-		const Vectors::ZonedVector<BkgFPType>& dfdy, const int zone,
+		const Vectors::ZonedVector<double>& dfdy, const int zone,
 		const int t, const int i, const int j, const int k);
 
 	std::vector<double> shift_periodic(const std::vector<double>& row,
 		const double shift);
 
-	Vectors::ZonedVector<BkgFPType> aligned_dfdy(const Zones::Zones& zones,
-		const Vectors::ZonedVector<BkgFPType>& f);
+	Vectors::ZonedVector<double> aligned_dfdy(const Zones::Zones& zones,
+		const Vectors::ZonedVector<double>& f);
 
 	void calc_geometry(const Mesh& mesh, Background::Background& bkg);
 
@@ -125,12 +125,12 @@ namespace Axisym
 		Background::Background& bkg);
 
 	void report_ghosts(const Zones::Zones& zones,
-		const Vectors::ZonedVector<BkgFPType>& v, const std::string& name);
+		const Vectors::ZonedVector<double>& v, const std::string& name);
 
 	void calc_efield_and_flows(Background::Background& bkg,
-		const Vectors::ZonedVector<BkgFPType>& vp,
-		const Vectors::ZonedVector<BkgFPType>& upar,
-		const Vectors::ZonedVector<BkgFPType>* epar = nullptr);
+		const Vectors::ZonedVector<double>& vp,
+		const Vectors::ZonedVector<double>& upar,
+		const Vectors::ZonedVector<double>* epar = nullptr);
 
 	/// Settings of the conductive heat flux (see calc_conductive_heat_fluxes)
 	struct Conduction
@@ -152,7 +152,7 @@ namespace Axisym
 		/// Optional wall mask (chi, 1 inside the wall, time independent,
 		/// ghost cells filled). Cells with chi >= 0.5 get q_par = 0, and
 		/// their neighbors in y treat the face between them as a wall.
-		const Vectors::ZonedVector<BkgFPType>* wall_mask {nullptr};
+		const Vectors::ZonedVector<double>* wall_mask {nullptr};
 
 		/// If true, x labels the flux surfaces (B . grad x = 0 in the
 		/// equilibrium), so the parallel gradient leaves out the x term

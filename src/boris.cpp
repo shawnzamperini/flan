@@ -82,7 +82,7 @@ namespace Boris
 
 		// Array of references to each reciprocal basis vector
 		const std::array<std::reference_wrapper<
-			const Vectors::ZonedVector<BkgFPType>>, 9> recp_basis {
+			const Vectors::ZonedVector<double>>, 9> recp_basis {
 			bkg.get_dxdX(), bkg.get_dxdY(), bkg.get_dxdZ(),
 			bkg.get_dydX(), bkg.get_dydY(), bkg.get_dydZ(),
 			bkg.get_dzdX(), bkg.get_dzdY(), bkg.get_dzdZ()};
@@ -168,7 +168,7 @@ namespace Boris
 
 		// Array of references to each tangent basis vector
 		const std::array<std::reference_wrapper<
-			const Vectors::ZonedVector<BkgFPType>>, 9> tang_basis {
+			const Vectors::ZonedVector<double>>, 9> tang_basis {
 			bkg.get_dXdx(), bkg.get_dYdx(), bkg.get_dZdx(),
 			bkg.get_dXdy(), bkg.get_dYdy(), bkg.get_dZdy(),
 			bkg.get_dXdz(), bkg.get_dYdz(), bkg.get_dZdz()};
@@ -305,10 +305,10 @@ namespace Boris
 		// Wrap in convienent array. Need a const reference in reference_wrapper
 		// because bkg.get_bX() returns a const ref. Need to match the getter. 
 		const std::array<std::reference_wrapper<
-			const Vectors::ZonedVector<BkgFPType>>, 4> B 
+			const Vectors::ZonedVector<double>>, 4> B 
 			{bkg.get_bX(), bkg.get_bY(), bkg.get_bZ(), bkg.get_bmag()};
 		const std::array<std::reference_wrapper<
-			const Vectors::ZonedVector<BkgFPType>>, 4> E 
+			const Vectors::ZonedVector<double>>, 4> E 
 			{bkg.get_eX(), bkg.get_eY(), bkg.get_eZ(), bkg.get_emag()};
 
 		// And put again into single array so we can make an outer loop out
@@ -706,7 +706,7 @@ namespace Boris
 					const std::array<double, 3> after {slots.x()[i],
 						slots.y()[i], slots.z()[i]};
 					double f {1.0};
-					const std::array<const std::vector<BkgFPType>*, 3> grids
+					const std::array<const std::vector<double>*, 3> grids
 						{&gx, &gy, &gz};
 					for (int a {}; a < 3; ++a)
 					{

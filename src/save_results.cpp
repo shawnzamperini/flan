@@ -1138,7 +1138,7 @@ namespace SaveResults
 	/// and units in the file
 	struct ZoneVar
 	{
-		const Vectors::ZonedVector<BkgFPType>* vec;
+		const Vectors::ZonedVector<double>* vec;
 		std::string name;
 		std::string description;
 		std::string units;
