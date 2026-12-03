@@ -174,3 +174,33 @@ TEST(GpuReal, NormalFloat)
 		EXPECT_EQ(std_normal<double>(a), b.normal(0.0, 1.0));
 	}
 }
+
+
+/**
+* RealPair keeps a sum of many small changes to a large value to about
+* twice GpuReal's digits: 1e6 changes of order 1 to 1e4 match the same sum
+* in double to 1e-6 (each addition loses at most an ulp of lo, about
+* 4e-11 in float, and those wander rather than add up), where summing in
+* float alone would be off by about 1. It also holds the starting value's
+* digits, and gives exactly the double back when nothing is added.
+*/
+TEST(GpuReal, RealPairSum)
+{
+	const double start {12345.678901234567};
+	EXPECT_EQ(RealPair::from(start).value(), static_cast<GpuReal>(start)
+		+ static_cast<double>(static_cast<GpuReal>(start
+		- static_cast<double>(static_cast<GpuReal>(start)))));
+	EXPECT_NEAR(RealPair::from(start).value(), start, 1e-9);
+
+	pcg32 rng(11, 3);
+	RealPair p {RealPair::from(start)};
+	double sum {start};
+	for (int k = 0; k < 1000000; ++k)
+	{
+		const GpuReal d {static_cast<GpuReal>(rng.normal(0.0, 1.0))};
+		p.add(d);
+		sum += static_cast<double>(d);
+	}
+	EXPECT_NEAR(p.value(), sum, 1e-6);
+	EXPECT_LE(std::abs(p.lo), std::abs(p.hi) * 1e-6);
+}

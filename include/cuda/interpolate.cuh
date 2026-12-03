@@ -322,8 +322,9 @@ namespace Interpolate
 		// With one time frame (a steady background) frame_dt is 0 and
 		// both frames are the same one.
 		if (s.frame_dt == 0.0) return comp0;
-		return comp0 + (comp1 - comp0)
-			* static_cast<GpuReal>((t - s.t0) / s.frame_dt);
+		// The time from the frame in double (t is), the ratio in GpuReal
+		return comp0 + (comp1 - comp0) * (static_cast<GpuReal>(t - s.t0)
+			/ static_cast<GpuReal>(s.frame_dt));
 
 	} // interpolate_field_4d
 

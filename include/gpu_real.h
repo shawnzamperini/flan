@@ -134,3 +134,61 @@ namespace FlanMath
 	FLAN_HD inline double copysign(const double x, const double y)
 		{return ::copysign(x, y);}
 }
+
+
+/**
+* A double-precision value held as two GpuReals, hi + lo, for sums of
+* many small changes to a large value done without FP64 instructions.
+*
+* On a consumer GPU every FP64 instruction, conversions to and from
+* double included, costs tens of FP32 ones. A velocity that gets many
+* small changes in one kernel (the collision sub-steps) is kept as a
+* pair: add() is Knuth's two-sum, which finds the rounding error of hi +
+* d exactly and carries it in lo, so the pair keeps about twice
+* GpuReal's digits (48 bits in float) whatever the number of additions.
+* It is made from a double and turned back into one once per kernel.
+* Exactness needs the additions done as written (no reassociation, as
+* without --use_fast_math); there are no products to contract.
+*
+* With GpuReal = double, lo stays at the rounding of a double sum.
+*/
+struct RealPair
+{
+	GpuReal hi;	///< The value, rounded to GpuReal
+	GpuReal lo;	///< What hi leaves out, |lo| <= half an ulp of hi
+
+	/**
+	* Splits a double into a pair.
+	*
+	* @param v The value.
+	* @return hi = v rounded to GpuReal, lo = the rest, rounded.
+	*/
+	FLAN_HD static RealPair from(const double v)
+	{
+		const GpuReal hi {static_cast<GpuReal>(v)};
+		return {hi, static_cast<GpuReal>(v - static_cast<double>(hi))};
+	}
+
+	/**
+	* Adds d, carrying the rounding error of hi + d in lo.
+	*
+	* @param d The change.
+	*/
+	FLAN_HD void add(const GpuReal d)
+	{
+		// Two-sum: s + err = hi + d exactly
+		const GpuReal s {hi + d};
+		const GpuReal d_part {s - hi};
+		const GpuReal err {(hi - (s - d_part)) + (d - d_part)};
+
+		// Fast two-sum (|s| >= |lo + err|): put lo back under hi
+		const GpuReal l {lo + err};
+		const GpuReal t {s + l};
+		lo = l - (t - s);
+		hi = t;
+	}
+
+	/// The value, in double
+	FLAN_HD double value() const
+		{return static_cast<double>(hi) + static_cast<double>(lo);}
+};

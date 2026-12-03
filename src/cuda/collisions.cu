@@ -129,8 +129,9 @@ namespace Collisions
 	* sub-step is what lets the impurity meet several of them in one time
 	* step.
 	*
-	* Done in GpuReal, apart from the impurity's velocity, which is double
-	* and is subtracted from in double before g is rounded to GpuReal.
+	* Done in GpuReal. The impurity's velocity is a RealPair (gpu_real.h),
+	* so the sub-steps' changes to it keep double's precision without
+	* FP64 instructions; g is its hi part minus the sample, plus lo.
 	* s_coeff * dt is formed by the caller in double: s_coeff alone is up
 	* to about 1e29 m^3/s^4 for electrons, and divided by a small g^3 it
 	* could pass float's largest value (3e38), where s_coeff * dt / g^3
@@ -146,9 +147,7 @@ namespace Collisions
 	*        location (m/s).
 	* @param uY Cartesian Y flow velocity (m/s).
 	* @param uZ Cartesian Z flow velocity (m/s).
-	* @param vX Cartesian X velocity of the impurity (m/s).
-	* @param vY Cartesian Y velocity of the impurity (m/s).
-	* @param vZ Cartesian Z velocity of the impurity (m/s).
+	* @param v Cartesian velocity of the impurity (m/s), 3 values.
 	* @param eps Heat-flux skew of the background species (see skew_at),
 	*        0 for none.
 	* @param shape Shape of the skew (only used if eps isn't 0).
@@ -161,8 +160,8 @@ namespace Collisions
 	__device__ __forceinline__
 	NanbuSResult nanbu_calc_s_cuda(const GpuReal s_coeff_dt,
 		const GpuReal T, const GpuReal mass_kg, const GpuReal uX,
-		const GpuReal uY, const GpuReal uZ, const double vX, const double vY,
-		const double vZ, const GpuReal eps, const SkewShape& shape,
+		const GpuReal uY, const GpuReal uZ, const RealPair* v,
+		const GpuReal eps, const SkewShape& shape,
 		const GpuReal* b, pcg32& rng, SkewCounts& skew_counts)
 	{
 		// Sample background particle velocity
@@ -170,9 +169,9 @@ namespace Collisions
 			eps, shape, b, rng, skew_counts)};
 
 		// Instantaneous relative velocity
-		const GpuReal gX {static_cast<GpuReal>(vX - bkg_v.vX)};
-		const GpuReal gY {static_cast<GpuReal>(vY - bkg_v.vY)};
-		const GpuReal gZ {static_cast<GpuReal>(vZ - bkg_v.vZ)};
+		const GpuReal gX {(v[0].hi - bkg_v.vX) + v[0].lo};
+		const GpuReal gY {(v[1].hi - bkg_v.vY) + v[1].lo};
+		const GpuReal gZ {(v[2].hi - bkg_v.vZ) + v[2].lo};
 
 		// Magnitude, at least 1e-3 m/s
 		const GpuReal g {FlanMath::fmax(FlanMath::sqrt(gX * gX + gY * gY
@@ -459,9 +458,11 @@ namespace Collisions
 		// The plasma at the particle, from collision_prep_kernel. The
 		// species colliding with the impurity: electrons (Te) if elec,
 		// ions (Ti) if not.
-		double vX {slots_d.vX[i]};
-		double vY {slots_d.vY[i]};
-		double vZ {slots_d.vZ[i]};
+		// The velocity as GpuReal pairs (gpu_real.h) through the
+		// sub-steps: each change keeps double's precision (rule 3 of the
+		// precision plan) without an FP64 instruction per sub-step
+		RealPair v[3] {RealPair::from(slots_d.vX[i]),
+			RealPair::from(slots_d.vY[i]), RealPair::from(slots_d.vZ[i])};
 		const double ne {slots_d.coll_ne[i]};
 		const double Te {slots_d.coll_te[i]};
 		const double T {elec ? Te : slots_d.coll_ti[i]};
@@ -538,7 +539,7 @@ namespace Collisions
 		// Sample a background particle and calculate s (Eq. 19) for it,
 		// with the impurity velocity as it is after the previous sub-steps.
 		const NanbuSResult s_res {nanbu_calc_s_cuda(s_coeff_dt, T_r, mass_r,
-			uX, uY, uZ, vX, vY, vZ, eps, shape, b, rngs_d[i], skew_counts)};
+			uX, uY, uZ, v, eps, shape, b, rngs_d[i], skew_counts)};
 		const GpuReal s {s_res.s};
 		const GpuReal gX {s_res.gX};
 		const GpuReal gY {s_res.gY};
@@ -582,17 +583,17 @@ namespace Collisions
 		GpuReal dv[3] {};
 		nanbu_velocity_change(gX, gY, gZ, u, mu,
 			uniform<GpuReal>(rngs_d[i]), dv);
-		vX += dv[0];
-		vY += dv[1];
-		vZ += dv[2];
+		v[0].add(dv[0]);
+		v[1].add(dv[1]);
+		v[2].add(dv[2]);
 
 		}  // sub-steps
 
 		// Update impurity velocity, which is v_n+1/2 since this is happening
 		// after the Boris update.
-		slots_d.vX[i] = vX;
-		slots_d.vY[i] = vY;
-		slots_d.vZ[i] = vZ;
+		slots_d.vX[i] = v[0].value();
+		slots_d.vY[i] = v[1].value();
+		slots_d.vZ[i] = v[2].value();
 
 		// The skewed sampler's counts, in the order of SkewCounts
 		if (skew_d != nullptr && skew_counts.samples != 0)

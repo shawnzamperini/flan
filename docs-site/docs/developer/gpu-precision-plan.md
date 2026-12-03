@@ -488,6 +488,56 @@ build passes every regression case, float is kept: the consumer-GPU gain
 alone is worth it, even if the A100's is small. Otherwise double is.
 Then the CMake option and the other path are removed.
 
+In progress (2026-12-03).
+
+**FP64 left after P6.** Nsight Compute on the float build (laptop) found
+the time-taking kernels still limited by FP64 instructions, which on a
+consumer GPU include conversions between float and double (F2F) and
+double compares:
+
+- In `nanbu_coll_kernel`'s sub-steps, g = v - v_bkg was taken in double
+  and dv added to the double velocity: a DADD and F2F per component per
+  sub-step. The velocity is now a `RealPair` (`gpu_real.h`) through the
+  sub-steps: float hi + lo, added to by Knuth's two-sum, which keeps
+  about 48 bits with FP32 instructions only, and turned back into double
+  once per step. This cut the electron launch's F2F from 1.0M to 0.22M
+  and its DADD from 453k to 9k. `GpuReal.RealPairSum` checks 1e6
+  additions against a double sum to 1e-6.
+- `normal_float` kept its spare in pcg32's double `spare`; it has its own
+  float `spare_f` now.
+- In the Boris push, q/m, the direction of B for the v∥ restore, and
+  the 4D time weight were double divisions (long DFMA sequences); they
+  are in float. `substep_kernel`'s DFMA fell from 3.2M to 0.8M per
+  launch.
+
+What's left in `substep_kernel` is positions' arithmetic in double: the
+offsets from the cell corners, the bounds checks, the cell searches and
+the sheath distance (about 0.8M DFMA, 0.9M DSETP, 1.5M F2F per launch).
+
+**Laptop timings.** P0's three cases, 2e4 particles, 1000 steps, three
+runs each, the two precisions interleaved. The laptop GPU throttles when
+hot (to 570 MHz from 2100 at 88 C, where a double run took three times as
+long), so each run waits for the GPU to cool below 65 C, and its start
+and end temperature and clock are logged; these ran at about 1950 MHz.
+
+| Case | Double | Float | Speedup |
+|---|---|---|---|
+| `z10_gpu` (collisions) | 33.6 s | 4.2 s | 8.0× |
+| `brooks_a5_gpu` (sheath sub-steps) | 15.5 s | 5.2 s | 3.0× |
+| Gkeyll (collisions, ionization) | 16.4 s | 5.5 s | 3.0× |
+
+Main-loop times, mean of three. The float runs vary more (4.0 to 6.0 s
+for the last two), the double ones by a few percent.
+
+**A100, first job.** The job ran the double build for both: it picked the
+float build with `LD_LIBRARY_PATH`, but the cases on Perlmutter are
+linked with an RPATH to the installed library, which is searched first.
+Every "float" run matched its double one to 2%, its background used as
+much memory as double's, and its kernel profiles matched P0's double
+ones. Flan's banner now prints `GPU Precision`, and the job loads the
+float build with `LD_PRELOAD` and checks the banner of both builds before
+timing anything.
+
 **P8. Docs.** What is float and why, in
 [Code Structure](code-structure.md); Doxygen comments on each field kept
 double saying why.

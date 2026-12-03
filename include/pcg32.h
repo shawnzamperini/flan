@@ -39,6 +39,9 @@ struct pcg32
 	bool has_spare {false};	///< True if spare holds an unused normal value
 	double spare {};		///< Second value from the last Box-Muller
 							///< transform, returned by the next normal call
+	bool has_spare_f {false};	///< True if spare_f holds an unused value
+	float spare_f {};		///< The same for normal_float, kept apart so
+							///< it isn't converted to and from double
 
 	/**
 	* Creates a generator from a seed and a stream number.
@@ -153,8 +156,10 @@ struct pcg32
 	* uniforms and the float math functions, for the GPU's float path. u1
 	* is 1 - next_float, in (0, 1], so log(u1) is finite: the largest
 	* radius is sqrt(2 * 24 log 2) = 5.8, a tail cut that 6e-8 of draws
-	* would pass. The spare shares normal's cache, so the two can be
-	* mixed on one generator.
+	* would pass. Its spare is cached apart from normal's, in float: a
+	* conversion to or from double is an FP64 instruction, which costs
+	* tens of float ones on a consumer GPU. The two can still be mixed on
+	* one generator; each then hands out its own pairs.
 	*
 	* @param mean Mean of the distribution.
 	* @param stddev Standard deviation of the distribution.
@@ -163,17 +168,17 @@ struct pcg32
 	HD
 	float normal_float(const float mean, const float stddev)
 	{
-		if (has_spare)
+		if (has_spare_f)
 		{
-			has_spare = false;
-			return mean + stddev * static_cast<float>(spare);
+			has_spare_f = false;
+			return mean + stddev * spare_f;
 		}
 		const float u1 {1.0f - next_float()};
 		const float u2 {next_float()};
 		const float r {FlanMath::sqrt(-2.0f * FlanMath::log(u1))};
 		const float theta {static_cast<float>(2.0 * Constants::pi) * u2};
-		spare = r * FlanMath::sin(theta);
-		has_spare = true;
+		spare_f = r * FlanMath::sin(theta);
+		has_spare_f = true;
 		return mean + stddev * (r * FlanMath::cos(theta));
 	}
 };

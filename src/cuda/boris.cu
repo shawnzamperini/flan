@@ -212,11 +212,13 @@ namespace Boris
 		// of the precision plan): each kick and the rotation's change are
 		// computed in GpuReal and added to the double velocity.
 		//
-		// q/m * dt/2, formed in double (q_m is ~1e7 C/kg and dt can be
-		// small, but the product is well inside float's range)
-		const double q_m {slots_d.q[i] * -Constants::charge_e
-			/ slots_d.mass};
-		const GpuReal qm_hdt {static_cast<GpuReal>(q_m * 0.5 * dt)};
+		// q/m * dt/2 in GpuReal: e (1.6e-19), the mass (~1e-25 kg), q/m
+		// (~1e6 C/kg) and the product are all well inside float's range,
+		// and a division in double is a long sequence on the FP64 pipe
+		const GpuReal qm_hdt {static_cast<GpuReal>(slots_d.q[i])
+			* static_cast<GpuReal>(-Constants::charge_e)
+			/ static_cast<GpuReal>(slots_d.mass)
+			* static_cast<GpuReal>(0.5 * dt)};
 
 		// The half E kicks, the same before and after the rotation
 		GpuReal kick[3];
@@ -260,11 +262,14 @@ namespace Boris
 		// ~1e-14, is far below double's rounding). Rescaling all of v
 		// instead would keep |v| but move speed from across B to along
 		// it. In double the misses are rounding and this changes nothing.
-		const double t2 {static_cast<double>(tmag2)};
-		if (t2 > 0.0)
+		//
+		// B's direction only has to be the same in both projections, not
+		// exact, so it's found in GpuReal (in double, a sqrt and divisions
+		// there are long sequences on the FP64 pipe).
+		if (tmag2 > GpuReal(0))
 		{
-			const double t_len {sqrt(t2)};
-			const double bh[3] {tb[0] / t_len, tb[1] / t_len, tb[2] / t_len};
+			const GpuReal inv_t {GpuReal(1) / FlanMath::sqrt(tmag2)};
+			const double bh[3] {tb[0] * inv_t, tb[1] * inv_t, tb[2] * inv_t};
 			const double p_minus {vminus[0]*bh[0] + vminus[1]*bh[1]
 				+ vminus[2]*bh[2]};
 			const double p_plus {vplus[0]*bh[0] + vplus[1]*bh[1]
