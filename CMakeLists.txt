@@ -172,6 +172,20 @@ if(ENABLE_CUDA)
 endif()
 
 # ------------------------------------------------------------
+# GPU working precision (GpuReal in include/gpu_real.h): double or float.
+# Only while the two are compared (docs-site/docs/developer/
+# gpu-precision-plan.md); one is kept after that and the option removed.
+# ------------------------------------------------------------
+set(FLAN_GPU_REAL "double" CACHE STRING "GPU working precision: double or float")
+set_property(CACHE FLAN_GPU_REAL PROPERTY STRINGS "double" "float")
+if(FLAN_GPU_REAL STREQUAL "float")
+    target_compile_definitions(flan PUBLIC FLAN_GPU_REAL_FLOAT)
+elseif(NOT FLAN_GPU_REAL STREQUAL "double")
+    message(FATAL_ERROR "FLAN_GPU_REAL must be double or float, not ${FLAN_GPU_REAL}")
+endif()
+message(STATUS "GPU working precision (FLAN_GPU_REAL): ${FLAN_GPU_REAL}")
+
+# ------------------------------------------------------------
 # Link libraries
 # ------------------------------------------------------------
 target_link_libraries(flan

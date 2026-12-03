@@ -5,7 +5,8 @@ in single precision (`float`) instead of double. The work goes on the
 branch `gpu-precision`, from `main`.
 
 Status: written 2026-12-02. Decisions 1 to 3 made. P0 done on a consumer
-GPU and an A100 (go on both). P1 (audit) done; P2 is next.
+GPU and an A100 (go on both). P1 (audit) and P2 (plumbing) done; P3 is
+next.
 
 Earlier plans (the GPU port, the live-slot list, collision-kernel
 divergence, the sheath, reflection, anomalous diffusion, the HERMES and
@@ -76,13 +77,15 @@ in float.
 
 ### One type for the GPU's working precision
 
-`include/gpu_real.h` defines `using GpuReal = float;`. While the work is
-under way a CMake option `FLAN_GPU_REAL` (`float` or `double`, default
-`double`) chooses it, so the two can be compared on the same build tree.
-After P7 one precision is kept and the option is removed (decision 2).
-`GpuReal` stays as the one place that names the precision. This also
-replaces `BkgFPType` in `flan_types.h`, whose comment says the CUDA path
-assumes double.
+`include/gpu_real.h` defines `GpuReal`. While the work is under way a
+CMake option `FLAN_GPU_REAL` (`float` or `double`, default `double`)
+chooses it, so the two can be compared on the same build tree. After P7
+one precision is kept and the option is removed (decision 2). `GpuReal`
+stays as the one place that names the precision.
+
+`BkgFPType` in `flan_types.h`, the CPU background's type (always double),
+is an old option that is removed at the end (P9), so the code has one
+type name for a precision choice, `GpuReal`, and not two.
 
 ### Double or GpuReal
 
@@ -112,10 +115,13 @@ GpuReal:
 The `*_hd.h` headers (collisions, sheath, sputtering, interpolation,
 boundaries, ...) are used by the CPU too. Their functions become
 templates on the real type rather than being changed to float, so the CPU
-keeps double and both still run the same code. Math goes through small
-overloads (`flan_sqrt` etc.) that call `sqrtf` for float on the device
-and `std::` functions otherwise. `pcg32` gets `next_float()` (24 random
-bits) beside `next_double()`.
+keeps double and both still run the same code. Math goes through the
+overloads in `FlanMath` (`FlanMath::sqrt` etc.), which call `sqrtf` and
+the other C float functions for float and the double ones for double, on
+the host and the device. `pcg32` gets `next_float()` (24 random bits, one
+draw) beside `next_double()`. A function is templated in the phase that
+first calls it in float (P3 to P6), not ahead of time, so each change
+comes with the code and the check that need it.
 
 `--use_fast_math` is not used: it changes denormals and division for the
 whole build and makes CPU-GPU comparisons harder. Intrinsics such as
@@ -306,10 +312,21 @@ Four things the audit found that change the approach:
    double. So the regression cases have passed with float there; P5
    only moves the tables to float.
 
-**P2. Plumbing.** `gpu_real.h`, the CMake option, templated `_hd`
-functions, the math overloads, `pcg32::next_float`. Check: with
-`GpuReal = double` every test and regression case gives bit-identical
-results to `main`.
+**P2. Plumbing.** `gpu_real.h`, the CMake option, the math overloads,
+`pcg32::next_float`, and dropping the `BackgroundDevice` fields that are
+never allocated. Check: with `GpuReal = double` every test passes and a
+run gives the same results as `main`.
+
+Done 2026-12-02. `test_gpu_real_cpu` and `test_gpu_real_cuda` check
+each `FlanMath` function in float and double on the host and the device,
+and `next_float`'s distribution and that it takes one draw. Both builds
+pass every test, and a float build configures and passes the new tests.
+"The same results" needs a fixed `seed` (the default seeds from the
+clock): with one, the short `z10_gpu` case gives identical counts, charge
+states and densities on `main` and on this branch, and velocity sums that
+differ by about 1e-15 relative, the same as two runs of `main`, since the
+order of the GPU's `atomicAdd`s changes from run to run. That is the
+standard for "unchanged" in the later phases too.
 
 **P3. Small-angle rewrite.** Nanbu's sampler and the velocity rotation in
 terms of 1 - cos χ (-s log U for small s, the A form through `expm1` and
@@ -339,6 +356,14 @@ Then the CMake option and the other path are removed.
 **P8. Docs.** What is float and why, in
 [Code Structure](code-structure.md); Doxygen comments on each field kept
 double saying why.
+
+**P9. Remove `BkgFPType`.** Replace every `BkgFPType` with `double` (about
+950 uses in some 30 files: the background and statistics classes, the
+readers, `save_results.cpp`, the tests) and delete the alias from
+`flan_types.h`. `mpi_type<T>` stays, since `Utilities` uses it for other
+types. A change of names only, so it comes last, after the precision
+work, to keep it out of the diffs that change results. Check: both
+builds and every test, and a fixed-seed run unchanged against P8.
 
 ## Checks
 

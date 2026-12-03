@@ -181,23 +181,6 @@ namespace Background
 		cudaFree(bkg_d.q_par_i); bkg_d.q_par_i = nullptr;
 		cudaFree(bkg_d.q_par_e); bkg_d.q_par_e = nullptr;
 
-		cudaFree(bkg_d.X);       bkg_d.X = nullptr;
-		cudaFree(bkg_d.Y);       bkg_d.Y = nullptr;
-		cudaFree(bkg_d.Z);       bkg_d.Z = nullptr;
-
-		cudaFree(bkg_d.grid_X);  bkg_d.grid_X = nullptr;
-		cudaFree(bkg_d.grid_Y);  bkg_d.grid_Y = nullptr;
-		cudaFree(bkg_d.grid_Z);  bkg_d.grid_Z = nullptr;
-
-		cudaFree(bkg_d.J);       bkg_d.J = nullptr;
-
-		cudaFree(bkg_d.gij_00);  bkg_d.gij_00 = nullptr;
-		cudaFree(bkg_d.gij_01);  bkg_d.gij_01 = nullptr;
-		cudaFree(bkg_d.gij_02);  bkg_d.gij_02 = nullptr;
-		cudaFree(bkg_d.gij_11);  bkg_d.gij_11 = nullptr;
-		cudaFree(bkg_d.gij_12);  bkg_d.gij_12 = nullptr;
-		cudaFree(bkg_d.gij_22);  bkg_d.gij_22 = nullptr;
-
 		cudaFree(bkg_d.dxdX);    bkg_d.dxdX = nullptr;
 		cudaFree(bkg_d.dxdY);    bkg_d.dxdY = nullptr;
 		cudaFree(bkg_d.dxdZ);    bkg_d.dxdZ = nullptr;

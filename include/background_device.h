@@ -67,24 +67,6 @@ namespace Background
 		/// the background has none
 		double* chi;
 
-		// Not allocated by to_device, so these are always nullptr
-		double* X;
-		double* Y;
-		double* Z;
-
-		double* grid_X;
-		double* grid_Y;
-		double* grid_Z;
-
-		double* J;
-
-		double* gij_00;
-		double* gij_01;
-		double* gij_02;
-		double* gij_11;
-		double* gij_12;
-		double* gij_22;
-
 		// Reciprocal (contravariant) basis vectors, 3D
 		double* dxdX;	///< Reciprocal basis vector grad x, X component
 		double* dxdY;	///< Reciprocal basis vector grad x, Y component

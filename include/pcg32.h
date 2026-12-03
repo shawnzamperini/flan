@@ -89,6 +89,23 @@ struct pcg32
     }
 
 	/**
+	* Returns the next random float in [0, 1).
+	*
+	* The top 24 bits of one next_uint, a float's whole mantissa, scaled by
+	* 2^-24, so the result is a multiple of 2^-24 (about 6e-8). It takes
+	* one draw where next_double takes two. Use it only where that spacing
+	* doesn't matter: not for r < p with p that can be small (a
+	* probability of 1e-6 would be off by up to 6%), where next_double is
+	* needed. -log(r) is at most 16.6 (r > 0) or infinite (r = 0).
+	*
+	* @return Uniformly distributed value in [0, 1).
+	*/
+	HD
+	float next_float() {
+		return static_cast<float>(next_uint() >> 8) * (1.0f / 16777216.0f);
+	}
+
+	/**
 	* Returns a normally distributed random number.
 	*
 	* Uses the Box-Muller transform, which makes two independent normal

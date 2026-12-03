@@ -1,0 +1,134 @@
+/**
+* @file test_gpu_real_cpu.cpp
+*
+* @brief Tests of gpu_real.h and pcg32::next_float on the host: each
+*        FlanMath overload returns its argument's type, the double ones
+*        give what the code calls now, and the float ones agree with them
+*        to float precision; next_float is uniform on [0, 1) in steps of
+*        2^-24 and takes one draw.
+*/
+#include <cmath>
+#include <type_traits>
+
+#include <gtest/gtest.h>
+
+#include "gpu_real.h"
+#include "gpu_real_test_cases.h"
+#include "pcg32.h"
+
+// Each overload returns the type it's called with
+static_assert(std::is_same_v<decltype(FlanMath::sqrt(1.0f)), float>);
+static_assert(std::is_same_v<decltype(FlanMath::sqrt(1.0)), double>);
+static_assert(std::is_same_v<decltype(FlanMath::pow(1.0f, 2.0f)), float>);
+static_assert(std::is_same_v<decltype(FlanMath::pow(1.0, 2.0)), double>);
+static_assert(std::is_same_v<decltype(FlanMath::copysign(1.0f, 2.0f)),
+	float>);
+// GpuReal follows the build's FLAN_GPU_REAL
+#ifdef FLAN_GPU_REAL_FLOAT
+static_assert(std::is_same_v<GpuReal, float>);
+#else
+static_assert(std::is_same_v<GpuReal, double>);
+#endif
+
+/**
+* Double versions give exactly the std:: functions' results, so code that
+* moves to them doesn't change in a double build.
+*/
+TEST(GpuReal, DoubleMatchesStd)
+{
+	using namespace GpuRealTest;
+	for (const GpuRealTest::Case& c : GpuRealTest::cases())
+	{
+		const double got {GpuRealTest::eval<double>(c.f, c.x, c.y)};
+		double want {};
+		switch (c.f)
+		{
+			case f_sqrt: want = std::sqrt(c.x); break;
+			case f_log: want = std::log(c.x); break;
+			case f_log1p: want = std::log1p(c.x); break;
+			case f_exp: want = std::exp(c.x); break;
+			case f_expm1: want = std::expm1(c.x); break;
+			case f_pow: want = std::pow(c.x, c.y); break;
+			case f_sin: want = std::sin(c.x); break;
+			case f_cos: want = std::cos(c.x); break;
+			case f_acos: want = std::acos(c.x); break;
+			case f_sinh: want = std::sinh(c.x); break;
+			case f_fabs: want = std::fabs(c.x); break;
+			case f_fmin: want = std::fmin(c.x, c.y); break;
+			case f_fmax: want = std::fmax(c.x, c.y); break;
+			case f_floor: want = std::floor(c.x); break;
+			case f_ceil: want = std::ceil(c.x); break;
+			case f_copysign: want = std::copysign(c.x, c.y); break;
+		}
+		EXPECT_EQ(got, want) << GpuRealTest::func_names[c.f] << "("
+			<< c.x << ", " << c.y << ")";
+	}
+}
+
+/**
+* Float versions agree with the double ones to a few float ulps (relative
+* 1e-6, or 1e-6 absolute near 0, e.g. cos near pi/2).
+*/
+TEST(GpuReal, FloatMatchesDouble)
+{
+	for (const GpuRealTest::Case& c : GpuRealTest::cases())
+	{
+		const double d {GpuRealTest::eval<double>(c.f, c.x, c.y)};
+		const float f {GpuRealTest::eval<float>(c.f,
+			static_cast<float>(c.x), static_cast<float>(c.y))};
+		EXPECT_NEAR(f, d, 1.0e-6 * std::fmax(1.0, std::fabs(d)))
+			<< GpuRealTest::func_names[c.f] << "(" << c.x << ", " << c.y
+			<< ")";
+	}
+}
+
+/**
+* next_float takes exactly one next_uint, and is the top 24 bits of it
+* times 2^-24.
+*/
+TEST(GpuReal, NextFloatOneDraw)
+{
+	pcg32 a {12345, 7};
+	pcg32 b {12345, 7};
+	for (int i = 0; i < 1000; ++i)
+	{
+		const float u {a.next_float()};
+		const std::uint32_t r {b.next_uint()};
+		EXPECT_EQ(u, static_cast<float>(r >> 8) / 16777216.0f);
+		EXPECT_EQ(a.state, b.state);
+	}
+}
+
+/**
+* next_float is in [0, 1), on the 2^-24 grid, with the mean and variance
+* of a uniform distribution.
+*/
+TEST(GpuReal, NextFloatUniform)
+{
+	pcg32 rng {2026, 12};
+	const int n {1000000};
+	double sum {};
+	double sum_sq {};
+	float lo {1.0f};
+	float hi {0.0f};
+	for (int i = 0; i < n; ++i)
+	{
+		const float u {rng.next_float()};
+		ASSERT_GE(u, 0.0f);
+		ASSERT_LT(u, 1.0f);
+		const double scaled {static_cast<double>(u) * 16777216.0};
+		ASSERT_EQ(scaled, std::floor(scaled));
+		sum += u;
+		sum_sq += static_cast<double>(u) * u;
+		lo = std::fmin(lo, u);
+		hi = std::fmax(hi, u);
+	}
+	const double mean {sum / n};
+	const double var {sum_sq / n - mean * mean};
+	// Standard errors: 0.29 / sqrt(n) for the mean, 0.075 / sqrt(n) for the
+	// variance; 5 of them
+	EXPECT_NEAR(mean, 0.5, 5.0 * 0.29 / std::sqrt(n));
+	EXPECT_NEAR(var, 1.0 / 12.0, 5.0 * 0.075 / std::sqrt(n));
+	EXPECT_LT(lo, 1.0e-5f);
+	EXPECT_GT(hi, 1.0f - 1.0e-5f);
+}

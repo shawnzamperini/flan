@@ -9,8 +9,9 @@
 */
 //using BkgFPType = float;
 
-// With CUDA I've assumed everything is double. I don't know/think it will
-// work if this is float, so this variable should be removed.
+// Double. The GPU copies its fields from these vectors and sets its own
+// working precision, GpuReal (gpu_real.h); a float BkgFPType hasn't been
+// tried with CUDA.
 using BkgFPType = double;
 
 // CUDA cannot handle STL types, so we make sure it doesn't try to compile

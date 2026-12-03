@@ -128,6 +128,10 @@ target_link_libraries(test_stats_cpu PRIVATE flan gtest_main
 	OpenMP::OpenMP_CXX)
 add_test(NAME StatsCPUTest COMMAND test_stats_cpu)
 
+add_executable(test_gpu_real_cpu test_gpu_real_cpu.cpp)
+target_link_libraries(test_gpu_real_cpu PRIVATE flan gtest_main)
+add_test(NAME GpuRealCPUTest COMMAND test_gpu_real_cpu)
+
 add_executable(test_save_results_cpu test_save_results_cpu.cpp)
 target_link_libraries(test_save_results_cpu PRIVATE flan gtest_main hdf5
 	netcdf-cxx4 netcdf OpenMP::OpenMP_CXX)
@@ -258,6 +262,12 @@ if(ENABLE_CUDA)
 		CUDA::cudart hdf5 OpenMP::OpenMP_CXX)
 	add_test(NAME AnomDiffusionCUDATest COMMAND test_anom_diffusion_cuda)
 	add_test(NAME BoundaryCUDATest COMMAND test_boundary_cuda)
+
+	# FlanMath and next_float in float and double on the device
+	add_executable(test_gpu_real_cuda test_gpu_real_cuda.cu)
+	target_link_libraries(test_gpu_real_cuda PRIVATE flan gtest_main
+		CUDA::cudart)
+	add_test(NAME GpuRealCUDATest COMMAND test_gpu_real_cuda)
 	add_test(NAME InterpolateCUDATest COMMAND test_interpolate_cuda)
 	add_test(NAME ZonesCUDATest COMMAND test_zones_cuda)
 	add_test(NAME PlasmaInterpCUDATest COMMAND test_plasma_interp_cuda)
