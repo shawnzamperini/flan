@@ -526,6 +526,12 @@ namespace Collisions
 		// double (see nanbu_calc_s_cuda)
 		const GpuReal s_coeff_dt {static_cast<GpuReal>(s_coeff * dt_sub)};
 
+		// The slot's generator, copied in for the sub-steps and written
+		// back after them, so its state can stay in registers: drawn from
+		// through rngs_d[i], every draw read and wrote it through the
+		// cache, which limited the kernel once its arithmetic was float
+		pcg32 rng {rngs_d[i]};
+
 		for (int i_sub {}; i_sub < n_sub; ++i_sub)
 		{
 
@@ -539,7 +545,7 @@ namespace Collisions
 		// Sample a background particle and calculate s (Eq. 19) for it,
 		// with the impurity velocity as it is after the previous sub-steps.
 		const NanbuSResult s_res {nanbu_calc_s_cuda(s_coeff_dt, T_r, mass_r,
-			uX, uY, uZ, v, eps, shape, b, rngs_d[i], skew_counts)};
+			uX, uY, uZ, v, eps, shape, b, rng, skew_counts)};
 		const GpuReal s {s_res.s};
 		const GpuReal gX {s_res.gX};
 		const GpuReal gY {s_res.gY};
@@ -567,7 +573,7 @@ namespace Collisions
 
 		// Sample u = 1 - cos chi for the deflection angle chi (Eq. 17)
 		const GpuReal u {nanbu_one_minus_cos(s, A,
-			uniform<GpuReal>(rngs_d[i]))};
+			uniform<GpuReal>(rng))};
 		if (isnan(u))
 		{
 			printf("Error! 1 - cos chi = nan\n");
@@ -582,12 +588,13 @@ namespace Collisions
 		// next sub-step collides from the changed velocity.
 		GpuReal dv[3] {};
 		nanbu_velocity_change(gX, gY, gZ, u, mu,
-			uniform<GpuReal>(rngs_d[i]), dv);
+			uniform<GpuReal>(rng), dv);
 		v[0].add(dv[0]);
 		v[1].add(dv[1]);
 		v[2].add(dv[2]);
 
 		}  // sub-steps
+		rngs_d[i] = rng;
 
 		// Update impurity velocity, which is v_n+1/2 since this is happening
 		// after the Boris update.

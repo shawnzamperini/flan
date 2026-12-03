@@ -538,6 +538,31 @@ ones. Flan's banner now prints `GPU Precision`, and the job loads the
 float build with `LD_PRELOAD` and checks the banner of both builds before
 timing anything.
 
+**A100, second job** (3046a44; one A100-SXM4-40GB, 1000 steps, mean of
+three runs, every banner checked):
+
+| Case | Particles | Double | Float | Speedup |
+|---|---|---|---|---|
+| `z10_gpu` | 2e4 | 1.15 s | 0.98 s | 1.18× |
+| `brooks_a5_gpu` | 2e4 | 3.45 s | 2.92 s | 1.18× |
+| Gkeyll | 2e4 | 1.18 s | 0.93 s | 1.27× |
+| `z10_gpu` | 2e5 | 5.62 s | 5.79 s | 0.97× |
+| `brooks_a5_gpu` | 2e5 | 7.71 s | 6.14 s | 1.26× |
+| Gkeyll | 2e5 | 3.33 s | 2.87 s | 1.16× |
+
+On the A100, where FP64 runs at half the FP32 rate, the gain is small, as
+P0 expected. The one loss, `z10_gpu` at 2e5, was in `nanbu_coll_kernel`:
+its FP64 pipe was down to 0.2%, but its SM to 21% and its memory system
+at 65% with no DRAM traffic. The slot's generator was used through
+`rngs_d[i]`, so every draw read and wrote its state through the cache;
+in double the FP64 work hid that. The kernel now copies the generator in
+before the sub-steps and writes it back after. On the laptop that took
+the kernel's memory load from 65% to 5% (SM now 70%, FP32-bound) and
+`z10_gpu` in float from 4.2 s to 1.6 s, against 33.6 s in double. The
+full regression cases on the laptop: `reg_friction z10_gpu` 3.3 s in
+float and 34 s in double, `reg_thermal_force z10_gpu` 4.2 s and 104 s,
+both passing their checks in both.
+
 **P8. Docs.** What is float and why, in
 [Code Structure](code-structure.md); Doxygen comments on each field kept
 double saying why.
