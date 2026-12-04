@@ -120,7 +120,7 @@ int main(int argc, char* argv[])
 	const auto bkg {Background::read_bkg(opts)};
 	const Sputtering::Surface surface(bkg);
 	const Sheath::Sheath sheath(surface, bkg, Sheath::Model::borodkina);
-	sheath.print_summary(std::cout);
+	sheath.print_summary();
 	const auto& p {sheath.params(0, 0)};
 	const std::string out {"reg_sheath_angles_" + variant + ".txt"};
 

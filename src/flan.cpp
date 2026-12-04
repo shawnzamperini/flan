@@ -376,21 +376,51 @@ void flan(const Inputs& inpts)
 	// The thermal force needs the heat fluxes and the CPU
 	Collisions::check_thermal_force(bkg, opts);
 
-	// The sputtered source. Every rank calculates its own from the
-	// broadcast background, since every rank starts particles from it.
-	// Each particle then stands for source_rate / imp_num atoms/s (its
-	// weight), in place of imp_source_scale_fact / imp_num.
+	// The wall: one set of surface elements for the sputtered source and
+	// the sheath field, and the sheath field on them. The sheath is on by
+	// default, so a background without walls just goes without. Every
+	// rank builds its own from the broadcast background. On the GPU each
+	// device gets a copy of the sheath (Sheath::to_device).
+	const bool sputter {opts.imp_source_opt_int() == 1};
+	if (sputter && opts.sput_table_file() == "undefined")
+	{
+		Errors::fatal_error("imp_source_opt = \"sputter\" needs a "
+			"sputtering yield table, set with sput_table_file.");
+	}
+	if (!sputter && !opts.sput_projectiles().empty())
+	{
+		Errors::fatal_error("sput_proj_atom_nums lists impurity ions that "
+			"sputter the wall, but there's no sputtered source "
+			"(imp_source_opt = \"sputter\").");
+	}
+	const auto sheath_model {static_cast<Sheath::Model>(
+		opts.sheath_model_int())};
+	const bool sheath_on {opts.sheath_model_int() > 0 && (sputter
+		|| Sputtering::has_surfaces(bkg))};
+	std::optional<Sputtering::Surface> surface {};
+	std::optional<Sheath::Sheath> sheath {};
+	if (sputter || sheath_on)
+	{
+		Output::section("Wall");
+		surface.emplace(bkg, opts.sput_max_wall_dist());
+		surface->print_summary();
+	}
+	if (sheath_on)
+	{
+		sheath.emplace(*surface, bkg, sheath_model, opts.sheath_fd(),
+			opts.sheath_drop());
+		sheath->print_summary();
+	}
+
+	// The sputtered source. Every rank calculates its own, since every
+	// rank starts particles from it. Each particle then stands for
+	// source_rate / imp_num atoms/s (its weight), in place of
+	// imp_source_scale_fact / imp_num.
 	std::optional<Sputtering::Source> source {};
 	std::optional<Sputtering::Deposition> deposition {};
-	if (opts.imp_source_opt_int() == 1)
+	if (sputter)
 	{
-		if (opts.sput_table_file() == "undefined")
-		{
-			Errors::fatal_error("imp_source_opt = \"sputter\" needs a "
-				"sputtering yield table, set with sput_table_file.");
-		}
-		if (rank == 0) std::cout << "Calculating the sputtered source...\n";
-		const Sputtering::Surface surface(bkg, opts.sput_max_wall_dist());
+		Output::section("Sputtered source");
 		const Sputtering::YieldTable table(opts.sput_table_file());
 
 		// The ions' impact energies and angles from D+ test ions pushed
@@ -406,23 +436,13 @@ void flan(const Inputs& inpts)
 					"sheath_model is \"off\". Turn the sheath on, or set "
 					"sput_impact_opt = \"formula\".");
 			}
-			impact_model = static_cast<Sheath::Model>(
-				opts.sheath_model_int());
-			if (rank == 0)
-			{
-				std::cout << "Pushing D+ test ions through the sheath for "
-					"their impact energies and angles...\n";
-			}
+			impact_model = sheath_model;
 		}
 		// Impurity ions sputtering the wall besides the background ions
 		const std::vector<Sputtering::Projectile> impurities {
 			Sputtering::load_projectiles(opts)};
-		source.emplace(surface, bkg, table, opts, impact_model, impurities);
-		if (rank == 0)
-		{
-			surface.print_summary(std::cout);
-			source->print_summary(std::cout);
-		}
+		source.emplace(*surface, bkg, table, opts, impact_model, impurities);
+		source->print_summary();
 		if (!(source->source_rate() > 0.0))
 		{
 			Errors::fatal_error("Nothing is sputtered off the wall (the "
@@ -432,42 +452,15 @@ void flan(const Inputs& inpts)
 		// Where the sputtered atoms land back on the wall
 		deposition.emplace(source->surface(), opts.imp_atom_num(),
 			bkg.get_phi_sign());
-		if (rank == 0 && opts.imp_source_scale_fact() != 1.0)
+		if (opts.imp_source_scale_fact() != 1.0)
 		{
-			std::cout << "Warning! imp_source_scale_fact isn't used with "
-				"imp_source_opt = \"sputter\".\nThe sputtered source ("
-				<< source->source_rate() << " atoms/s) is used instead.\n";
+			Output::warn("imp_source_scale_fact isn't used with a "
+				"sputtered source: the particles stand for the sputtered "
+				"rate instead.");
 		}
 	}
-
-	if (!source && !opts.sput_projectiles().empty())
-	{
-		Errors::fatal_error("sput_proj_atom_nums lists impurity ions that "
-			"sputter the wall, but there's no sputtered source "
-			"(imp_source_opt = \"sputter\").");
-	}
-
-	// The sheath field in front of the walls, from the same wall surface
-	// as the sputtered source (or its own if there's no source). It's on
-	// by default, so a background without walls just goes without. On the
-	// GPU each device gets a copy (Sheath::to_device).
-	std::optional<Sheath::Sheath> sheath {};
-	if (opts.sheath_model_int() > 0 && (source
-		|| Sputtering::has_surfaces(bkg)))
-	{
-		const auto model {static_cast<Sheath::Model>(
-			opts.sheath_model_int())};
-		if (source) sheath.emplace(source->surface(), bkg, model,
-			opts.sheath_fd(), opts.sheath_drop());
-		else
-		{
-			const Sputtering::Surface surface(bkg,
-				opts.sput_max_wall_dist());
-			sheath.emplace(surface, bkg, model, opts.sheath_fd(),
-				opts.sheath_drop());
-		}
-		if (rank == 0) sheath->print_summary(std::cout);
-	}
+	// The source and sheath keep copies of what they need
+	surface.reset();
 
 	// Self-sputtering and reflection: impurities landing on the wall
 	// sputter more atoms and are reflected, and carry on as one of those.
@@ -494,28 +487,33 @@ void flan(const Inputs& inpts)
 		const Sputtering::YieldTable self_table(opts.sput_self_table_file());
 		self.emplace(*source, self_table, opts, sheath.has_value());
 		deposition->set_self(&*self);
-		if (rank == 0)
+
+		// Under the Sputtered source heading, since it adds to the source
+		const std::string table_name {Output::file_name(
+			opts.sput_self_table_file())};
+		if (self_on)
 		{
-			if (self_on)
-			{
-				std::cout << "Self-sputtering on, yields from "
-					<< opts.sput_self_table_file() << " (" << self_table
-					.energy_min() << " to " << self_table.energy_max()
-					<< " eV).";
-			}
-			if (reflect_on)
-			{
-				std::cout << (self_on ? " " : "") << "Reflection on, from "
-					<< opts.sput_self_table_file() << " (" << self_table
-					.n_reflected() << " reflected atoms per point at most).";
-			}
-			std::cout << " Roulette below " << self->min_weight()
-				<< " atoms/s; the run stops at generation "
-				<< opts.sput_self_max_gen();
-			if (reflect_on)
-				std::cout << " or " << opts.sput_reflect_max() << " reflections";
-			std::cout << ".\n";
+			Output::field("Self-sputter", "yields from " + table_name + ", "
+				+ Output::exact(self_table.energy_min()) + " to "
+				+ Output::exact(self_table.energy_max(), "eV"));
 		}
+		if (reflect_on)
+		{
+			Output::field("Reflection", "from " + table_name + ", up to "
+				+ Output::count(self_table.n_reflected()) + " atoms per "
+				"point");
+		}
+		Output::field("Table", Output::together(opts.sput_self_table_file()),
+			Output::Level::verbose);
+		std::string stop {"generation " + Output::count(
+			opts.sput_self_max_gen())};
+		if (reflect_on)
+		{
+			stop += " or " + Output::count(opts.sput_reflect_max())
+				+ " reflections";
+		}
+		Output::field("Roulette", "below " + Output::num(self->min_weight(),
+			"atoms/s") + "; the run stops at " + stop);
 	}
 
 	// Begin main particle following loop.

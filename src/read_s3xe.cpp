@@ -161,18 +161,6 @@ namespace S3X
 	}
 
 	/**
-	* The name of a file without its directory, for messages.
-	*
-	* @param path The file's path.
-	* @return e.g., "plasma_00001.h5".
-	*/
-	std::string file_name(const std::string& path)
-	{
-		const std::size_t slash {path.find_last_of('/')};
-		return slash == std::string::npos ? path : path.substr(slash + 1);
-	}
-
-	/**
 	* Prints the reference values used to unnormalize SOLEDGE3X output
 	* (at verbose).
 	*
@@ -671,7 +659,7 @@ namespace S3X
 		if (std::abs(std::abs(C) / C_expect - 1.0) > 0.05)
 		{
 			Output::warn("The face flux constant fitted to " + species
-				+ " in " + file_name(file.path()) + ", " + Output::together(
+				+ " in " + Output::file_name(file.path()) + ", " + Output::together(
 				"C = " + Output::num(C)) + ", is more than 5% from "
 				+ Output::together("-2 pi c0 / a0 = " + Output::num(
 				-C_expect)) + ". The heat fluxes use the fitted C, but "
@@ -769,7 +757,7 @@ namespace S3X
 		for (int t {}; t < nframes; ++t)
 		{
 			const std::string& path {frame_paths[t]};
-			progress.step(file_name(path));
+			progress.step(Output::file_name(path));
 			const Hdf5::File file(path);
 
 			const int nzones {Hdf5::read_scalar<int>(file, "/NZones")};

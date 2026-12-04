@@ -230,7 +230,7 @@ namespace Sheath
 			const std::array<double, 3>& pos, double speed, double q_over_m,
 			double dt) const;
 
-		void print_summary(std::ostream& os) const;
+		void print_summary() const;
 
 		SheathView view() const;
 

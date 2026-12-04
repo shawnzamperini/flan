@@ -33,6 +33,7 @@
 #include "indices.h"
 #include "openadas.h"
 #include "options.h"
+#include "output.h"
 #include "options_device.h"
 #include "particle_progress.h"
 #include "pcg32.h"
@@ -1443,6 +1444,30 @@ namespace ImpurityTransport
 
 			// Everyone waits before next rank runs
 			MPI_Barrier(MPI_COMM_WORLD);
+		}
+
+		// What the rates are and the range of their tables, since outside
+		// it they're held at the table's edge
+		if (opts.imp_iz_recomb_int() == 1)
+		{
+			const auto& te {oa_ioniz.te()};
+			const auto& ne {oa_ioniz.ne()};
+			Output::section("Atomic data");
+			Output::field("Rates", "OpenADAS year " + std::to_string(
+				opts.openadas_year()) + " for " + Output::element(
+				opts.imp_atom_num()) + ": ionization (" + Output::file_name(
+				oa_ioniz.path()) + "), recombination (" + Output::file_name(
+				oa_recomb.path()) + ")");
+			if (!te.empty() && !ne.empty())
+			{
+				using Output::exact;
+				Output::field("Table range", Output::together("Te = "
+					+ exact(te.front()) + " to " + exact(te.back(), "eV"))
+					+ ", " + Output::together("ne = " + exact(ne.front())
+					+ " to " + exact(ne.back(), "m^-3")));
+			}
+			Output::field("Directory", Output::together(
+				opts.openadas_root()), Output::Level::verbose);
 		}
 
 		// Used to keep track of when the ionization/recombination probability

@@ -8,7 +8,9 @@ Status: written 2026-12-03. Decisions 1 to 5 made. O0 done
 directory `~/flandir/output`. O1 done (the `Output` module and the
 `verbosity` option). O2 done (banner, Input section, option
 warnings). O3 done (the Background section: reader progress, the
-ghost-cell check, a summary of the grid and frames). Next: O4.
+ghost-cell check, a summary of the grid and frames). O4 done (the
+Wall, Sputtered source, Anomalous diffusion and Atomic data sections).
+Next: O5.
 
 ## Why
 
@@ -123,16 +125,21 @@ them inside 80 with room to spare.
 -- Background -------------------------------------------------- 0:00:00
   Slab, 1 zone, 64 x 1 x 64 cells
 
--- Sputtered source -------------------------------------------- 0:00:00
+-- Wall -------------------------------------------------------- 0:00:00
   Surface       64 elements, 0.00250 m^2 (target faces)
-  D+ onto wall  1.31e19 ions/s
-  Impacts       107 eV mean, 60 deg from the normal
-  Mean yield    1.95e-7 (flux-weighted)
+  Sheath drop   56.8 V, 14% of it in the Debye sheath
+  B angle       85.0 degrees from the normal
+
+-- Sputtered source -------------------------------------------- 0:00:00
+  Ions          1.31e19 ions/s onto the wall
+  Impacts       107 eV and 60.0 degrees from the normal on average
+  Yield         1.95e-7 per ion (weighted by the flux)
   Source        2.55e12 atoms/s
-  Sheath        drop 56.8 V, field 85 deg from the normal
 
 -- Atomic data ------------------------------------------------- 0:00:00
-  OpenADAS 50, W: ionization (scd), recombination (acd)
+  Rates         OpenADAS year 50 for W: ionization (scd50_w.dat),
+                recombination (acd50_w.dat)
+  Table range   Te = 1 to 50000 eV, ne = 1e14 to 1e21 m^-3
 
 -- Following impurities ---------------------------------------- 0:00:01
    10%     2,000 / 20,000   0:00:01 elapsed   ~5 s left

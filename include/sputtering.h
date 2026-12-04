@@ -232,7 +232,7 @@ namespace Sputtering
 
 		ElementsView view() const;
 
-		void print_summary(std::ostream& os) const;
+		void print_summary() const;
 	};
 
 	bool has_surfaces(const Background::Background& bkg);
@@ -479,7 +479,7 @@ namespace Sputtering
 
 		SourceDevice to_device(int device_id, int imp_num) const;
 
-		void print_summary(std::ostream& os) const;
+		void print_summary() const;
 	};
 
 	/**

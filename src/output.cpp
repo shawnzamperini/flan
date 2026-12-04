@@ -813,6 +813,41 @@ namespace Output
 	}
 
 	/**
+	* A range of numbers, for a summary of something that varies over the
+	* elements of a surface or the frames of a background. When both ends
+	* print the same (e.g., a steady slab), it's one number, so a range
+	* isn't implied where there's none.
+	*
+	* @param lo Smallest value.
+	* @param hi Largest value.
+	* @param unit Unit after the numbers, or "" for none.
+	* @param sig Significant figures, as in num.
+	* @return e.g., "0.304 to 223 V", or "56.8 V".
+	*/
+	std::string range(double lo, double hi, const std::string& unit,
+		int sig)
+	{
+		const std::string a {num(lo, sig)};
+		const std::string b {unit.empty() ? num(hi, sig)
+			: num(hi, unit, sig)};
+		if (a == num(hi, sig)) return b;
+		return a + " to " + b;
+	}
+
+	/**
+	* A file's name without its directory, which is enough to say which
+	* file a message is about without a long path wrapping over lines.
+	*
+	* @param path The file's path.
+	* @return The part after the last '/', or the whole path without one.
+	*/
+	std::string file_name(const std::string& path)
+	{
+		const std::size_t slash {path.find_last_of('/')};
+		return slash == std::string::npos ? path : path.substr(slash + 1);
+	}
+
+	/**
 	* The chemical symbol of an element, for messages such as "W, 20,000
 	* particles".
 	*

@@ -89,6 +89,7 @@
 #include "boris.h"
 #include "constants.h"
 #include "errors.h"
+#include "output.h"
 #include "pcg32.h"
 #include "sheath.h"
 
@@ -809,8 +810,13 @@ namespace Sheath
 	void ImpactTable::build()
 	{
 		m_samples.resize(m_keys.size());
+
+		// Each point pushes its test ions one at a time, which with many
+		// points (a big wall, many frames) can take a while
+		Output::Progress progress(static_cast<int>(m_keys.size()), false);
 		for (std::size_t point {}; point < m_keys.size(); ++point)
 		{
+			progress.step("test ions through the sheath");
 			if (!m_samples[point].empty()) continue;
 			const Params p {point_params(static_cast<int>(point))};
 			const std::uint64_t ion {ion_key(m_ions[point])};
@@ -874,18 +880,16 @@ namespace Sheath
 	double ImpactTable::max_energy_error() const {return m_max_energy_error;}
 
 	/**
-	* Prints the sheath model, the range of the drop, of f_D and of the
-	* field angle over the elements and frames, and how many elements have
-	* a cell thinner than the field's reach.
+	* Prints the range of the drop, of f_D and of the field angle over the
+	* elements and frames, as fields of the run's Wall section, and warns
+	* if any element's cell is thinner than the field's reach.
 	*
-	* @param os Stream to print to.
+	* The model itself is in the Input section, so it isn't repeated.
+	* Elements with no plasma (Te = 0) are left out of the ranges.
 	*/
-	void Sheath::print_summary(std::ostream& os) const
+	void Sheath::print_summary() const
 	{
-		if (m_model == Model::off) return;
-		os << "Sheath field (" << (m_model == Model::brooks ? "brooks"
-			: "borodkina") << ") on " << m_elements.size() << " elements\n";
-		if (m_params.empty()) return;
+		if (m_model == Model::off || m_params.empty()) return;
 		double drop_lo {1e300}, drop_hi {}, fd_lo {1.0}, fd_hi {};
 		double th_lo {1e300}, th_hi {};
 		for (const Params& p : m_params)
@@ -898,16 +902,23 @@ namespace Sheath
 			th_lo = std::min(th_lo, p.theta);
 			th_hi = std::max(th_hi, p.theta);
 		}
+		if (drop_lo > drop_hi) return;
+
+		// f_D as a share of the drop, one number if it doesn't vary
+		const std::string f_lo {Output::percent(fd_lo)};
+		const std::string f_hi {Output::percent(fd_hi)};
 		const double deg {180.0 / Constants::pi};
-		os << "  Drop " << drop_lo << " to " << drop_hi << " V, f_D "
-			<< fd_lo << " to " << fd_hi << ", field " << th_lo * deg
-			<< " to " << th_hi * deg << " degrees from the normal\n";
+		Output::field("Sheath drop", Output::range(drop_lo, drop_hi, "V")
+			+ ", " + (f_lo == f_hi ? f_lo : f_lo + " to " + f_hi)
+			+ " of it in the Debye sheath");
+		Output::field("B angle", Output::range(th_lo * deg, th_hi * deg,
+			"degrees") + " from the normal");
 		if (m_num_thin > 0)
 		{
-			os << "  Warning: " << m_num_thin << " elements have a plasma "
-				"cell thinner than the sheath's reach, so the field is cut "
-				"off at the cell's far side, leaving out up to "
-				<< 100.0 * m_max_lost << "% of the drop\n";
+			Output::warn(Output::count(m_num_thin) + " sheath elements have "
+				"a plasma cell thinner than the sheath's reach, so the field "
+				"is cut off at the cell's far side, leaving out up to "
+				+ Output::percent(m_max_lost) + " of the drop.");
 		}
 	}
 

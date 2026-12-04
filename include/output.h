@@ -220,6 +220,16 @@ namespace Output
 	/// The chemical symbol of an element: 74 -> "W".
 	std::string element(int atom_num);
 
+	/// A range of numbers, "0.304 to 223 V", or one number if both ends
+	/// print the same: "56.8 V".
+	std::string range(double lo, double hi, const std::string& unit = "",
+		int sig = 3);
+
+	/// A file's name without its directory: "/a/b/scd50_w.dat" ->
+	/// "scd50_w.dat". Messages name files this way, and give the full
+	/// path at verbose.
+	std::string file_name(const std::string& path);
+
 }  // namespace Output
 
 #endif

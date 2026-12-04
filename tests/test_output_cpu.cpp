@@ -318,6 +318,22 @@ TEST_F(OutputCPU, OtherFormats)
 	EXPECT_EQ(Output::bytes(1.234e9), "1.23 GB");
 }
 
+/// Ranges collapse to one number when both ends print the same, and file
+/// names drop their directory
+TEST_F(OutputCPU, RangeAndFileName)
+{
+	const std::string nb(1, Output::no_break);
+	EXPECT_EQ(Output::range(0.304065, 223.052, "V"), "0.304 to 223" + nb
+		+ "V");
+	EXPECT_EQ(Output::range(56.7833, 56.7834, "V"), "56.8" + nb + "V");
+	EXPECT_EQ(Output::range(1e12, 3e12), "1.00e12 to 3.00e12");
+	EXPECT_EQ(Output::range(2.0, 2.0), "2.00");
+
+	EXPECT_EQ(Output::file_name("/a/b/scd50_w.dat"), "scd50_w.dat");
+	EXPECT_EQ(Output::file_name("plasma_00000.h5"), "plasma_00000.h5");
+	EXPECT_EQ(Output::file_name("dir/"), "");
+}
+
 /// The verbosity option and its control integer, the values of
 /// Output::Level
 TEST(OutputOptionCPU, Verbosity)
