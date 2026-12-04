@@ -409,6 +409,8 @@ namespace SaveResults
 			"maximum number of particle slots", "");
 		save_scalar(input_group, opts.print_interval(), "print_interval", 
 			dim_scalar, "number of progress updates printed", "");
+		save_string(input_group, opts.verbosity(), "verbosity", dim_str,
+			"how much is printed while running");
 
 		// Background plasma
 		save_string(input_group, opts.bkg_source(), "bkg_source", dim_str, 

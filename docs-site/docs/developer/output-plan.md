@@ -5,7 +5,8 @@ it runs. The work goes on the branch `output`, from `main`.
 
 Status: written 2026-12-03. Decisions 1 to 5 made. O0 done
 (2026-12-04): the inventory and the "before" logs are in the scratch
-directory `~/flandir/output`. Next: O1.
+directory `~/flandir/output`. O1 done (the `Output` module and the
+`verbosity` option). Next: O2.
 
 ## Why
 
@@ -97,15 +98,19 @@ What good scientific-code output does, which this plan follows:
 ## The target
 
 A sputtered-source run on one GPU, at the default verbosity, should look
-about like this (numbers illustrative):
+about like this (numbers illustrative). Each heading carries the time
+since the run started, so the time a stage took is the difference
+between its heading and the next one's, readable while the run is still
+going. Lines are at most 72 characters (`Output::width`), which keeps
+them inside 80 with room to spare.
 
 ```
-================================================================
- Flan 2026.12.0-21-gd6c4b15              the code, not the dog
+========================================================================
+ Flan 2026.12.0-21-gd6c4b15                        the code, not the dog
  1 MPI rank, 8 OpenMP threads, 1 GPU
-================================================================
+========================================================================
 
-Input
+-- Input ------------------------------------------------------- 0:00:00
   Case          reg_prompt_redep_brooks_a5_gpu
   Background    slab, 128 frames, t = 0 to 2.00e-5 s
   Impurity      W, 20,000 particles, sputtered source
@@ -113,27 +118,27 @@ Input
   Physics       collisions off, anomalous diffusion off,
                 sheath "brooks", self-sputtering off
 
-Background                                               0.02 s
+-- Background -------------------------------------------------- 0:00:00
   Slab, 1 zone, 64 x 1 x 64 cells
 
-Sputtered source                                         0.31 s
-  Surface       64 elements, 2.50e-3 m^2 (target faces)
+-- Sputtered source -------------------------------------------- 0:00:00
+  Surface       64 elements, 0.00250 m^2 (target faces)
   D+ onto wall  1.31e19 ions/s
   Impacts       107 eV mean, 60 deg from the normal
   Mean yield    1.95e-7 (flux-weighted)
   Source        2.55e12 atoms/s
   Sheath        drop 56.8 V, field 85 deg from the normal
 
-Atomic data                                              0.05 s
+-- Atomic data ------------------------------------------------- 0:00:00
   OpenADAS 50, W: ionization (scd), recombination (acd)
 
-Following impurities                                     6.00 s
+-- Following impurities ---------------------------------------- 0:00:01
    10%     2,000 / 20,000   0:00:01 elapsed   ~5 s left
    20%     4,000 / 20,000   0:00:01 elapsed   ~5 s left
    ...
   100%    20,000 / 20,000   0:00:06 elapsed
 
-Results
+-- Results ----------------------------------------------------- 0:00:07
   Fates         17,263 on the wall, 2,737 reached imp_max_time
   Redeposition  2.20e12 atoms/s, 86% of the source
                 41% within 1 us, 99% within 10 us
@@ -141,12 +146,12 @@ Results
                 49 eV, 17 deg from the normal on impact
   Prompt        2.10e12 atoms/s, 84% of the source
 
-Saving                                                   0.05 s
-  reg_prompt_redep_brooks_a5_gpu.nc (3.4 MB)
+-- Saving ------------------------------------------------------ 0:00:07
+  reg_prompt_redep_brooks_a5_gpu.nc (3.40 MB)
 
-1 warning:
-  - 2,737 particles reached imp_max_time (2.00e-5 s) before
-    landing anywhere. Their histories are cut short.
+-- 1 warning --------------------------------------------------- 0:00:07
+  - 2,737 particles reached imp_max_time (2.00e-5 s) before landing
+    anywhere. Their histories are cut short.
 
 Finished in 6.23 s.
 ```
@@ -248,8 +253,10 @@ Made 2026-12-03.
 2. **Warnings on stdout** with the rest, so a warning stays next to the
    section it belongs to (Slurm puts both streams in one file by
    default anyway). Fatal errors stay on stderr.
-3. **Timing.** At `normal`, section times in the section headings and
-   the total at the end. The full table, with a percentage column and
+3. **Timing.** At `normal`, the time since the start in each section
+   heading (a stage's time is the difference to the next heading; a
+   heading can't show its own section's time, since it is printed
+   before the section runs) and the total at the end. The full table, with a percentage column and
    without routines that never ran, at `verbose`.
 4. **Progress** is one line per update everywhere, terminal or log
    file; no rewriting a line in place. The default `print_interval`
@@ -260,23 +267,33 @@ Made 2026-12-03.
 ## Approach
 
 A small module, `Output` (`include/output.h`, `src/output.cpp`), that
-every print goes through:
+every print goes through (written in O1):
 
-- `Output::init(rank, verbosity)` once, after the options are read
-  (with `normal` until then).
-- `section(name)` and `end_section()`: the heading, and the time spent,
-  aligned to the right of the heading line.
-- `info(text)`, `detail(text)` (verbose), `debug(text)`: wrapped to 80
-  columns with a hanging indent; nothing printed off rank 0 or below the
-  level.
-- `field(label, value)`: an aligned label/value line, the value wrapped
-  under itself.
-- `warn(text)`: printed at once and kept for the closing list;
-  `warn_count(key, n, text)` for warnings that repeat, summed over
-  ranks before the closing list.
-- Number helpers: `num(x, sig = 3)`, `count(n)` (thousands separators),
-  `percent(f)`, `duration(s)`, `bytes(n)`.
+- `set_rank(rank)` at the start of `flan()` and `set_level(level)` once
+  the options are read (`normal` until then). Only rank 0 prints.
+- `section(name)`: a blank line and a heading rule the full width, with
+  the time since the start at the right.
+- `info(text)`, `detail(text)` (verbose), `debug(text)`, or
+  `message(level, text)`: wrapped to `Output::width` (72) with a
+  hanging indent. A word longer than a line (a file path) gets a line
+  of its own rather than being split.
+- `field(label, value)`: an aligned label/value line, values starting
+  at column 16, wrapped under themselves.
+- `raw(level, text)`: lines already laid out (tables).
+- `warn(text)`: printed at once at every level and kept for
+  `print_warning_list()` at the end; `count_warning(key, n, text)` for
+  warnings that repeat, which `report_counts()` sums over the ranks and
+  prints once.
+- `error_text(msg, rank)`: the wrapped text of a fatal error, used by
+  `Errors::fatal_error` (left on one line in the unit tests, which run
+  without MPI, so death tests can match phrases of it).
+- Number helpers: `num(x, sig = 3)` (`107`, `0.00250`, `1.31e19`),
+  `count(n)` (`20,000`), `percent(f)` (`86%`, `<1%`), `duration(s)`
+  (`15.9 us`, `4 min 10 s`), `clock(s)` (`0:04:10`), `bytes(n)`
+  (`3.40 MB`).
 - A mutex, so OpenMP and per-GPU threads don't interleave lines.
+- The labels `Warning:` and `Error` are colored when the stream is a
+  terminal and `NO_COLOR` isn't set.
 
 The summaries that print to a given `std::ostream` (`Surface`, `Source`,
 `Sheath`, `Deposition`, `SelfSource`) keep that interface, since the
@@ -284,7 +301,7 @@ tests read them from a string stream, but use the same helpers for
 their lines.
 
 GCC 11 (the build here) has no `std::format`, so the helpers are built
-on `<iomanip>` and `snprintf`; they can move to `std::format` once every
+on `snprintf`; they can move to `std::format` once every
 supported compiler has it.
 
 ## Phases

@@ -1118,6 +1118,13 @@ namespace Options
 				assign_option<int>(set_func, var, key);
 			}
 
+			else if (key == "verbosity")
+			{
+				auto set_func = std::bind(&Options::set_verbosity, &opts,
+					std::placeholders::_1);
+				assign_option<std::string>(set_func, var, key);
+			}
+
 			else if (key == "openadas_root")
 			{
 				auto set_func = std::bind(&Options::set_openadas_root, &opts,

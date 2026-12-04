@@ -519,13 +519,14 @@ is between them.
 | `Interpolate`, `Indices`, `Utilities` | Interpolation, cell lookup and other helpers. |
 | `Vectors` | `Vector3D` and `Vector4D`. |
 | `Errors` | `fatal_error` and `check_cuda` (see below). |
+| `Output` | Everything printed to the user: sections, wrapped messages, aligned fields, warnings, number formats and the verbosity levels (`include/output.h`). |
 | `Timer`, `Constants`, `Nanbu` | Timing, physical constants and the tabulated Nanbu A(s). |
 
 ## Errors
 
 An error that would give wrong results if the run carried on stops it with
 `Errors::fatal_error(msg)` (`src/errors.cpp`). It prints the message with the
-MPI rank and calls `MPI_Abort`, so every rank stops, not just the one that hit
+MPI rank, wrapped by `Output::error_text`, and calls `MPI_Abort`, so every rank stops, not just the one that hit
 the error. `Errors::check_cuda` does the same for a failed CUDA call. Device
 code can't stop the run itself. A kernel that finds a problem the run can
 continue past counts it instead, and the host reports the count at the end.

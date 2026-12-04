@@ -57,6 +57,7 @@ namespace Options
 		// get_control_int, which will tell you if a control integer hasn't
 		// been correctly initalized (by not including it here).
 		set_use_gpu(m_use_gpu);
+		set_verbosity(m_verbosity);
 		set_bkg_source(m_bkg_source);
 		set_save_track(m_save_track);
 		set_imp_tstart_opt(m_imp_tstart_opt);
@@ -2451,6 +2452,35 @@ namespace Options
 	*/
 	void Options::set_print_interval(int print_interval) 
 		{m_print_interval = print_interval;}
+
+	/**
+	* Sets the verbosity option.
+	*
+	* How much Flan prints while it runs (see output.h): "quiet" (the
+	* banner, warnings, errors and the end of the run), "normal" (what a
+	* user needs), "verbose" (details that help check a run) or "debug"
+	* (details that only help when debugging Flan).
+	*
+	* An invalid value stops the run, listing the valid ones. Also sets
+	* the control integer returned by verbosity_int() to 0 to 3 in that
+	* order, the values of Output::Level.
+	*
+	* @param verbosity New value of the verbosity option.
+	*/
+	void Options::set_verbosity(std::string verbosity)
+	{
+		if (check_input<std::string>("verbosity", verbosity,
+			{"quiet", "normal", "verbose", "debug"}))
+		{
+			m_verbosity = verbosity;
+		}
+
+		// Assign control integers
+		if (verbosity == "quiet") m_verbosity_int = 0;
+		else if (verbosity == "normal") m_verbosity_int = 1;
+		else if (verbosity == "verbose") m_verbosity_int = 2;
+		else if (verbosity == "debug") m_verbosity_int = 3;
+	}
 	
 	/**
 	* Sets the openadas_root option.
@@ -4148,6 +4178,17 @@ namespace Options
 		{return m_print_interval;}
 
 	/**
+	* Returns the verbosity option.
+	*
+	* How much Flan prints while it runs: "quiet", "normal", "verbose" or
+	* "debug".
+	*
+	* @return Value of the verbosity option.
+	*/
+	const std::string& Options::verbosity() const
+		{return m_verbosity;}
+
+	/**
 	* Returns the openadas_root option.
 	*
 	* Directory containing the OpenADAS rate coefficient files.
@@ -4207,6 +4248,18 @@ namespace Options
 	*/
 	int Options::use_gpu_int() const
 		{return get_control_int("use_gpu", m_use_gpu_int);}
+
+	/**
+	* Returns the control integer for the verbosity option.
+	*
+	* 0 = "quiet", 1 = "normal", 2 = "verbose", 3 = "debug", the values of
+	* Output::Level. It is fetched through get_control_int, which prints an
+	* error if it was never set.
+	*
+	* @return Control integer for verbosity, or -1 if it was never set.
+	*/
+	int Options::verbosity_int() const
+		{return get_control_int("verbosity", m_verbosity_int);}
 
 	/**
 	* Returns the control integer for the bkg_source option.

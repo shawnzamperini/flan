@@ -28,6 +28,7 @@
 #include "load_options.h"
 #include "mpi.h"
 #include "options.h"
+#include "output.h"
 #include "read_bkg.h"
 #include "read_gkyl.h"
 #include "save_results.h"
@@ -71,6 +72,7 @@ void flan(const Inputs& inpts)
 	int nprocs {};
 	MPI_Comm_rank(MPI_COMM_WORLD, &rank);
 	MPI_Comm_size(MPI_COMM_WORLD, &nprocs);
+	Output::set_rank(rank);
 
 	// Create Timer object and begin total simulation timer
 	Timer::Timer timer {};
@@ -108,6 +110,7 @@ R"(
 	// Load options
 	if (rank == 0) std::cout << "Loading input...\n";
 	Options::Options opts {Options::load_options(inpts)};
+	Output::set_level(static_cast<Output::Level>(opts.verbosity_int()));
 
 	// Without the thermal force, Nanbu collides impurities with
 	// Maxwellians, which have no heat flux and so give no thermal force.
