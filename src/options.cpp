@@ -12,6 +12,7 @@
 #include "errors.h"
 #include "options.h"
 #include "options_device.h"
+#include "output.h"
 
 
 namespace Options
@@ -203,10 +204,9 @@ namespace Options
 	*
 	* Whether to run the simulation on GPUs.
 	*
-	* Valid values are "off" and "cuda". An invalid value prints an error
-	* and leaves the option unchanged. Also sets the control integer
-	* returned by use_gpu_int() to 0 for "off", 1 for "cuda". An invalid
-	* value leaves the control integer unchanged.
+	* Valid values are "off" and "cuda". An invalid value stops the run. Also
+	* sets the control integer returned by use_gpu_int() to 0 for "off", 1 for
+	* "cuda".
 	*
 	* @param use_gpu New value of the use_gpu option.
 	*/
@@ -255,10 +255,9 @@ namespace Options
 	* JAX-Hermes3) simulation.
 	*
 	* Valid values are "slab", "gkeyll", "soledge3x" and "hermes". An
-	* invalid value prints an error and leaves the option unchanged. Also
-	* sets the control integer returned by bkg_source_int() to 0 for
-	* "slab", 1 for "gkeyll", 2 for "soledge3x", 3 for "hermes". An invalid
-	* value leaves the control integer unchanged.
+	* invalid value stops the run. Also sets the control integer returned by
+	* bkg_source_int() to 0 for "slab", 1 for "gkeyll", 2 for "soledge3x", 3
+	* for "hermes".
 	*
 	* @param bkg_source New value of the bkg_source option.
 	*/
@@ -282,10 +281,9 @@ namespace Options
 	*
 	* Whether to save particle tracks to the output file.
 	*
-	* Valid values are "off" and "on". An invalid value prints an error and
-	* leaves the option unchanged. Also sets the control integer returned by
-	* save_track_int() to 0 for "off", 1 for "on". An invalid value leaves
-	* the control integer unchanged.
+	* Valid values are "off" and "on". An invalid value stops the run. Also
+	* sets the control integer returned by save_track_int() to 0 for "off", 1
+	* for "on".
 	*
 	* @param save_track New value of the save_track option.
 	*/
@@ -388,8 +386,7 @@ namespace Options
 	*
 	* File format of the Gkeyll output.
 	*
-	* Valid values are "binary". An invalid value prints an error and leaves
-	* the option unchanged.
+	* Valid values are "binary". An invalid value stops the run.
 	*
 	* @param gkyl_file_type New value of the gkyl_file_type option.
 	*/
@@ -410,7 +407,7 @@ namespace Options
 	* velocity used to calculate the background flow.
 	*
 	* Valid values are "bimaxwellian", "maxwellian" and "m0m1m2". An invalid
-	* value prints an error and leaves the option unchanged.
+	* value stops the run.
 	*
 	* @param gkyl_moment_type New value of the gkyl_moment_type option.
 	*/
@@ -429,10 +426,9 @@ namespace Options
 	* Whether to calculate the electric field gradient. This is not
 	* implemented yet, so turning it on only prints a warning.
 	*
-	* Valid values are "off" and "on". An invalid value prints an error and
-	* leaves the option unchanged. Also sets the control integer returned by
-	* calc_grad_elec_int() to 0 for "off", 1 for "on". An invalid value
-	* leaves the control integer unchanged.
+	* Valid values are "off" and "on". An invalid value stops the run. Also
+	* sets the control integer returned by calc_grad_elec_int() to 0 for "off",
+	* 1 for "on".
 	*
 	* @param calc_grad_elec New value of the calc_grad_elec option.
 	*/
@@ -643,7 +639,7 @@ namespace Options
 	* for a straight slab (slab_major_radius = 0).
 	*
 	* Valid values are "none", "xmin", "xmax", "ymin" and "ymax". An
-	* invalid value prints an error and leaves the option unchanged.
+	* invalid value stops the run.
 	*
 	* @param slab_wall New value of the slab_wall option.
 	*/
@@ -677,10 +673,9 @@ namespace Options
 	*
 	* Boundary condition at the start and end of the background time range.
 	*
-	* Valid values are "absorbing" and "periodic". An invalid value prints
-	* an error and leaves the option unchanged. Also sets the control
-	* integer returned by tbound_type_int() to 0 for "absorbing", 1 for
-	* "periodic". An invalid value leaves the control integer unchanged.
+	* Valid values are "absorbing" and "periodic". An invalid value stops the
+	* run. Also sets the control integer returned by tbound_type_int() to 0 for
+	* "absorbing", 1 for "periodic".
 	*
 	* @param tbound_type New value of the tbound_type option.
 	*/
@@ -770,10 +765,9 @@ namespace Options
 	* Whether particles are absorbed when they enter a cell inside the
 	* SOLEDGE3X wall (chi = 1).
 	*
-	* Valid values are "off" and "on". An invalid value prints an error and
-	* leaves the option unchanged. Also sets the control integer returned by
-	* s3x_chi_absorb_int() to 0 for "off", 1 for "on". An invalid value
-	* leaves the control integer unchanged.
+	* Valid values are "off" and "on". An invalid value stops the run. Also
+	* sets the control integer returned by s3x_chi_absorb_int() to 0 for "off",
+	* 1 for "on".
 	*
 	* @param s3x_chi_absorb New value of the s3x_chi_absorb option.
 	*/
@@ -1137,10 +1131,10 @@ namespace Options
 	* background plasma sputters off the walls of a SOLEDGE3X background or
 	* the targets of a HERMES background (see Sputtering::Source).
 	*
-	* Valid values are "manual" and "sputter". An invalid value prints an
-	* error and leaves the option unchanged. Also sets the control integer
-	* returned by imp_source_opt_int() to 0 for "manual", 1 for "sputter".
-	* An invalid value leaves the control integer unchanged.
+	* Valid values are "manual" and "sputter". An invalid value stops the run.
+	* Also sets the control integer returned by imp_source_opt_int() to 0 for
+	* "manual", 1 for "sputter".
+	*
 	*
 	* @param imp_source_opt New value of the imp_source_opt option.
 	*/
@@ -1176,10 +1170,8 @@ namespace Options
 	* is the parallel flow only.
 	*
 	* Valid values are "parallel_exb" and "parallel". An invalid value
-	* prints an error and leaves the option unchanged. Also sets the
-	* control integer returned by sput_flux_opt_int() to 0 for
-	* "parallel_exb", 1 for "parallel". An invalid value leaves the control
-	* integer unchanged.
+	* stops the run. Also sets the control integer returned by
+	* sput_flux_opt_int() to 0 for "parallel_exb", 1 for "parallel".
 	*
 	* @param sput_flux_opt New value of the sput_flux_opt option.
 	*/
@@ -1202,10 +1194,9 @@ namespace Options
 	* speed (the Bohm criterion), for backgrounds whose flow next to the
 	* wall is too slow.
 	*
-	* Valid values are "off" and "on". An invalid value prints an error and
-	* leaves the option unchanged. Also sets the control integer returned
-	* by sput_bohm_floor_int() to 0 for "off", 1 for "on". An invalid value
-	* leaves the control integer unchanged.
+	* Valid values are "off" and "on". An invalid value stops the run. Also
+	* sets the control integer returned by sput_bohm_floor_int() to 0 for
+	* "off", 1 for "on".
 	*
 	* @param sput_bohm_floor New value of the sput_bohm_floor option.
 	*/
@@ -1235,10 +1226,9 @@ namespace Options
 	* other backgrounds.
 	*
 	* Valid values are "off", "brooks" and "borodkina". An invalid value
-	* prints an error and leaves the option unchanged. Also sets the
-	* control integer returned by sheath_model_int() to 0 for "off", 1 for
-	* "brooks", 2 for "borodkina" (the values of Sheath::Model). An invalid
-	* value leaves the control integer unchanged.
+	* stops the run. Also sets the control integer returned by
+	* sheath_model_int() to 0 for "off", 1 for "brooks", 2 for "borodkina" (the
+	* values of Sheath::Model).
 	*
 	* @param sheath_model New value of the sheath_model option.
 	*/
@@ -1428,10 +1418,9 @@ namespace Options
 	* Boundary condition at the minimum x boundary.
 	*
 	* Valid values are "absorbing", "periodic" and "core". An invalid value
-	* prints an error and leaves the option unchanged. Also sets the control
-	* integer returned by min_xbound_type_int() to 0 for "absorbing", 1 for
-	* "periodic", 2 for "core". An invalid value leaves the control integer
-	* unchanged.
+	* stops the run. Also sets the control integer returned by
+	* min_xbound_type_int() to 0 for "absorbing", 1 for "periodic", 2 for
+	* "core".
 	*
 	* @param min_xbound_type New value of the min_xbound_type option.
 	*/
@@ -1456,10 +1445,9 @@ namespace Options
 	* Boundary condition at the maximum x boundary.
 	*
 	* Valid values are "absorbing", "periodic" and "core". An invalid value
-	* prints an error and leaves the option unchanged. Also sets the control
-	* integer returned by max_xbound_type_int() to 0 for "absorbing", 1 for
-	* "periodic", 2 for "core". An invalid value leaves the control integer
-	* unchanged.
+	* stops the run. Also sets the control integer returned by
+	* max_xbound_type_int() to 0 for "absorbing", 1 for "periodic", 2 for
+	* "core".
 	*
 	* @param max_xbound_type New value of the max_xbound_type option.
 	*/
@@ -1484,10 +1472,9 @@ namespace Options
 	* Boundary condition at the minimum y boundary.
 	*
 	* Valid values are "absorbing", "periodic" and "core". An invalid value
-	* prints an error and leaves the option unchanged. Also sets the control
-	* integer returned by min_ybound_type_int() to 0 for "absorbing", 1 for
-	* "periodic", 2 for "core". An invalid value leaves the control integer
-	* unchanged.
+	* stops the run. Also sets the control integer returned by
+	* min_ybound_type_int() to 0 for "absorbing", 1 for "periodic", 2 for
+	* "core".
 	*
 	* @param min_ybound_type New value of the min_ybound_type option.
 	*/
@@ -1512,10 +1499,9 @@ namespace Options
 	* Boundary condition at the maximum y boundary.
 	*
 	* Valid values are "absorbing", "periodic" and "core". An invalid value
-	* prints an error and leaves the option unchanged. Also sets the control
-	* integer returned by max_ybound_type_int() to 0 for "absorbing", 1 for
-	* "periodic", 2 for "core". An invalid value leaves the control integer
-	* unchanged.
+	* stops the run. Also sets the control integer returned by
+	* max_ybound_type_int() to 0 for "absorbing", 1 for "periodic", 2 for
+	* "core".
 	*
 	* @param max_ybound_type New value of the max_ybound_type option.
 	*/
@@ -1541,11 +1527,9 @@ namespace Options
 	*
 	* Valid values are "absorbing", "periodic", "core" and "lcfs". "lcfs"
 	* is periodic for particles inside the last closed flux surface
-	* (x < lcfs_x) and absorbing outside it. An invalid value prints an
-	* error and leaves the option unchanged. Also sets the control integer
-	* returned by min_zbound_type_int() to 0 for "absorbing", 1 for
-	* "periodic", 2 for "core", 3 for "lcfs". An invalid value leaves the
-	* control integer unchanged.
+	* (x < lcfs_x) and absorbing outside it. An invalid value stops the run.
+	* Also sets the control integer returned by min_zbound_type_int() to 0 for
+	* "absorbing", 1 for "periodic", 2 for "core", 3 for "lcfs".
 	*
 	* @param min_zbound_type New value of the min_zbound_type option.
 	*/
@@ -1572,11 +1556,9 @@ namespace Options
 	*
 	* Valid values are "absorbing", "periodic", "core" and "lcfs". "lcfs"
 	* is periodic for particles inside the last closed flux surface
-	* (x < lcfs_x) and absorbing outside it. An invalid value prints an
-	* error and leaves the option unchanged. Also sets the control integer
-	* returned by max_zbound_type_int() to 0 for "absorbing", 1 for
-	* "periodic", 2 for "core", 3 for "lcfs". An invalid value leaves the
-	* control integer unchanged.
+	* (x < lcfs_x) and absorbing outside it. An invalid value stops the run.
+	* Also sets the control integer returned by max_zbound_type_int() to 0 for
+	* "absorbing", 1 for "periodic", 2 for "core", 3 for "lcfs".
 	*
 	* @param max_zbound_type New value of the max_zbound_type option.
 	*/
@@ -1709,10 +1691,9 @@ namespace Options
 	* or uniformly over the full background time range.
 	*
 	* Valid values are "single_value", "range" and "full_range". An invalid
-	* value prints an error and leaves the option unchanged. Also sets the
-	* control integer returned by imp_tstart_opt_int() to 0 for
-	* "single_value", 1 for "range", 2 for "full_range". An invalid value
-	* leaves the control integer unchanged.
+	* value stops the run. Also sets the control integer returned by
+	* imp_tstart_opt_int() to 0 for "single_value", 1 for "range", 2 for
+	* "full_range".
 	*
 	* @param imp_tstart_opt New value of the imp_tstart_opt option.
 	*/
@@ -1772,10 +1753,9 @@ namespace Options
 	* or uniformly over the full x range of the background.
 	*
 	* Valid values are "single_value", "range" and "full_range". An invalid
-	* value prints an error and leaves the option unchanged. Also sets the
-	* control integer returned by imp_xstart_opt_int() to 0 for
-	* "single_value", 1 for "range", 2 for "full_range". An invalid value
-	* leaves the control integer unchanged.
+	* value stops the run. Also sets the control integer returned by
+	* imp_xstart_opt_int() to 0 for "single_value", 1 for "range", 2 for
+	* "full_range".
 	*
 	* @param imp_xstart_opt New value of the imp_xstart_opt option.
 	*/
@@ -1833,10 +1813,9 @@ namespace Options
 	* or uniformly over the full y range of the background.
 	*
 	* Valid values are "single_value", "range" and "full_range". An invalid
-	* value prints an error and leaves the option unchanged. Also sets the
-	* control integer returned by imp_ystart_opt_int() to 0 for
-	* "single_value", 1 for "range", 2 for "full_range". An invalid value
-	* leaves the control integer unchanged.
+	* value stops the run. Also sets the control integer returned by
+	* imp_ystart_opt_int() to 0 for "single_value", 1 for "range", 2 for
+	* "full_range".
 	*
 	* @param imp_ystart_opt New value of the imp_ystart_opt option.
 	*/
@@ -1894,10 +1873,9 @@ namespace Options
 	* or uniformly over the full z range of the background.
 	*
 	* Valid values are "single_value", "range" and "full_range". An invalid
-	* value prints an error and leaves the option unchanged. Also sets the
-	* control integer returned by imp_zstart_opt_int() to 0 for
-	* "single_value", 1 for "range", 2 for "full_range". An invalid value
-	* leaves the control integer unchanged.
+	* value stops the run. Also sets the control integer returned by
+	* imp_zstart_opt_int() to 0 for "single_value", 1 for "range", 2 for
+	* "full_range".
 	*
 	* @param imp_zstart_opt New value of the imp_zstart_opt option.
 	*/
@@ -1968,10 +1946,8 @@ namespace Options
 	* temperature.
 	*
 	* Valid values are "single_value" and "main_ion". An invalid value
-	* prints an error and leaves the option unchanged. Also sets the control
-	* integer returned by imp_temp_start_opt_int() to 0 for "single_value",
-	* 1 for "main_ion". An invalid value leaves the control integer
-	* unchanged.
+	* stops the run. Also sets the control integer returned by
+	* imp_temp_start_opt_int() to 0 for "single_value", 1 for "main_ion".
 	*
 	* @param imp_temp_start_opt New value of the imp_temp_start_opt option.
 	*/
@@ -2044,17 +2020,16 @@ namespace Options
 	*
 	* Collision model for the impurities, either off or the Nanbu model.
 	*
-	* Valid values are "off" and "nanbu". An invalid value prints an error
-	* and leaves the option unchanged. Also sets the control integer
-	* returned by imp_collisions_int() to 0 for "off", 1 for "nanbu". An
-	* invalid value leaves the control integer unchanged.
+	* Valid values are "off" and "nanbu". An invalid value stops the run. Also
+	* sets the control integer returned by imp_collisions_int() to 0 for "off",
+	* 1 for "nanbu".
 	*
 	* @param imp_collisions New value of the imp_collisions option.
 	*/
 	void Options::set_imp_collisions(std::string imp_collisions) 
 		{
 			// Only assign if valid option, leaving as default if not
-			if (check_input<std::string>("imp_collision", imp_collisions, 
+			if (check_input<std::string>("imp_collisions", imp_collisions, 
 				{"off", "nanbu"}))
 			{
 				m_imp_collisions = imp_collisions;
@@ -2075,10 +2050,9 @@ namespace Options
 	* background that has heat fluxes (SOLEDGE3X files with face fluxes),
 	* and then needs the CPU (see Collisions::check_thermal_force).
 	*
-	* Valid values are "off" and "on". An invalid value prints an error and
-	* leaves the option unchanged. Also sets the control integer returned
-	* by imp_thermal_force_int() to 0 for "off", 1 for "on". An invalid
-	* value leaves the control integer unchanged.
+	* Valid values are "off" and "on". An invalid value stops the run. Also
+	* sets the control integer returned by imp_thermal_force_int() to 0 for
+	* "off", 1 for "on".
 	*
 	* @param imp_thermal_force New value of the imp_thermal_force option.
 	*/
@@ -2194,11 +2168,9 @@ namespace Options
 	* When particles are split for variance reduction: never, at
 	* ionization/recombination events, or at collisions.
 	*
-	* Valid values are "off", "iz_rec" and "coll". An invalid value prints
-	* an error and leaves the option unchanged. Also sets the control
-	* integer returned by var_red_split_int() to 0 for "off", 1 for
-	* "iz_rec", 2 for "coll". An invalid value leaves the control integer
-	* unchanged.
+	* Valid values are "off", "iz_rec" and "coll". An invalid value stops the
+	* run. Also sets the control integer returned by var_red_split_int() to 0
+	* for "off", 1 for "iz_rec", 2 for "coll".
 	*
 	* @param var_red_split New value of the var_red_split option.
 	*/
@@ -2223,10 +2195,9 @@ namespace Options
 	* Method used to calculate particle importance for variance reduction.
 	*
 	* Valid values are "median", "exp_dist" and "exp_time". An invalid value
-	* prints an error and leaves the option unchanged. Also sets the control
-	* integer returned by var_red_import_int() to 0 for "median", 1 for
-	* "exp_dist", 2 for "exp_time". An invalid value leaves the control
-	* integer unchanged.
+	* stops the run. Also sets the control integer returned by
+	* var_red_import_int() to 0 for "median", 1 for "exp_dist", 2 for
+	* "exp_time".
 	*
 	* @param var_red_import New value of the var_red_import option.
 	*/
@@ -2280,10 +2251,9 @@ namespace Options
 	*
 	* Whether to use Russian roulette for variance reduction.
 	*
-	* Valid values are "off" and "on". An invalid value prints an error and
-	* leaves the option unchanged. Also sets the control integer returned by
-	* var_red_rusrol_int() to 0 for "off", 1 for "on". An invalid value
-	* leaves the control integer unchanged.
+	* Valid values are "off" and "on". An invalid value stops the run. Also
+	* sets the control integer returned by var_red_rusrol_int() to 0 for "off",
+	* 1 for "on".
 	*
 	* @param var_red_rusrol New value of the var_red_rusrol option.
 	*/
@@ -2317,10 +2287,9 @@ namespace Options
 	*
 	* Whether the impurity time step is constant or variable.
 	*
-	* Valid values are "constant" and "variable". An invalid value prints an
-	* error and leaves the option unchanged. Also sets the control integer
-	* returned by imp_time_step_opt_int() to 0 for "constant", 1 for
-	* "variable". An invalid value leaves the control integer unchanged.
+	* Valid values are "constant" and "variable". An invalid value stops the
+	* run. Also sets the control integer returned by imp_time_step_opt_int() to
+	* 0 for "constant", 1 for "variable".
 	*
 	* @param imp_time_step_opt New value of the imp_time_step_opt option.
 	*/
@@ -2410,10 +2379,9 @@ namespace Options
 	*
 	* Whether impurity ionization and recombination are on.
 	*
-	* Valid values are "off" and "on". An invalid value prints an error and
-	* leaves the option unchanged. Also sets the control integer returned by
-	* imp_iz_recomb_int() to 0 for "off", 1 for "on". An invalid value
-	* leaves the control integer unchanged.
+	* Valid values are "off" and "on". An invalid value stops the run. Also
+	* sets the control integer returned by imp_iz_recomb_int() to 0 for "off",
+	* 1 for "on".
 	*
 	* @param imp_iz_recomb New value of the imp_iz_recomb option.
 	*/
@@ -2461,9 +2429,9 @@ namespace Options
 	* user needs), "verbose" (details that help check a run) or "debug"
 	* (details that only help when debugging Flan).
 	*
-	* An invalid value stops the run, listing the valid ones. Also sets
-	* the control integer returned by verbosity_int() to 0 to 3 in that
-	* order, the values of Output::Level.
+	* An invalid value stops the run, listing the valid ones. Also sets the
+	* control integer returned by verbosity_int() to 0 to 3 in that order, the
+	* values of Output::Level.
 	*
 	* @param verbosity New value of the verbosity option.
 	*/
@@ -3002,8 +2970,7 @@ namespace Options
 	* reference case (0.25), and for sensitivity studies. -1 (the
 	* default) works it out from the angle.
 	*
-	* Valid values are -1 and 0 to 1. An invalid value prints an error and
-	* leaves the option unchanged.
+	* Valid values are -1 and 0 to 1. An invalid value stops the run.
 	*
 	* @param sheath_fd New value of the sheath_fd option.
 	*/
@@ -3013,8 +2980,8 @@ namespace Options
 			m_sheath_fd = sheath_fd;
 		else
 		{
-			std::cerr << "Error! sheath_fd must be -1 or from 0 to 1, not "
-				<< sheath_fd << ". Leaving it at " << m_sheath_fd << ".\n";
+			Errors::fatal_error("sheath_fd must be -1 or from 0 to 1, not "
+				+ Output::exact(sheath_fd) + ".");
 		}
 	}
 
@@ -3027,8 +2994,7 @@ namespace Options
 	* such as Brooks' reference case (3), and for checks with a vanishing
 	* drop. -1 (the default) uses the floating drop.
 	*
-	* Valid values are -1 and above 0. An invalid value prints an error and
-	* leaves the option unchanged.
+	* Valid values are -1 and above 0. An invalid value stops the run.
 	*
 	* @param sheath_drop New value of the sheath_drop option.
 	*/
@@ -3038,9 +3004,8 @@ namespace Options
 			m_sheath_drop = sheath_drop;
 		else
 		{
-			std::cerr << "Error! sheath_drop must be -1 or above 0, not "
-				<< sheath_drop << ". Leaving it at " << m_sheath_drop
-				<< ".\n";
+			Errors::fatal_error("sheath_drop must be -1 or above 0, not "
+				+ Output::exact(sheath_drop) + ".");
 		}
 	}
 
@@ -3068,8 +3033,8 @@ namespace Options
 	* imp_source_opt = "sputter".
 	*
 	* Valid values are "off" and "on"; anything else stops the run
-	* (check_input). Also sets the control integer returned by
-	* sput_self_int() to 0 for "off", 1 for "on".
+	* (check_input). Also sets the control integer returned by sput_self_int()
+	* to 0 for "off", 1 for "on".
 	*
 	* @param sput_self New value of the sput_self option.
 	*/
@@ -3136,7 +3101,7 @@ namespace Options
 	* others.
 	*
 	* Valid values are 0 to 1. 0 turns roulette off. An invalid value
-	* prints an error and leaves the option unchanged.
+	* stops the run.
 	*
 	* @param sput_self_min_weight New value of the sput_self_min_weight
 	*        option.
@@ -3147,9 +3112,8 @@ namespace Options
 			m_sput_self_min_weight = sput_self_min_weight;
 		else
 		{
-			std::cerr << "Error! sput_self_min_weight must be from 0 to 1, "
-				"not " << sput_self_min_weight << ". Leaving it at "
-				<< m_sput_self_min_weight << ".\n";
+			Errors::fatal_error("sput_self_min_weight must be from 0 to 1, "
+				"not " + Output::exact(sput_self_min_weight) + ".");
 		}
 	}
 
@@ -3157,14 +3121,12 @@ namespace Options
 	* Sets the sput_self_max_gen option.
 	*
 	* The most self-sputtering generations a particle can go through. A
-	* particle reaching it stops the run: with roulette, chains only get
-	* that long when the self-sputtering multiplication (the share coming
-	* back times the mean yield) is close to or above 1, the
-	* self-sputtering avalanche, where the self-sputtered rate has no
-	* steady value.
+	* particle reaching it stops the run: with roulette, chains only get that
+	* long when the self-sputtering multiplication (the share coming back times
+	* the mean yield) is close to or above 1, the self-sputtering avalanche,
+	* where the self-sputtered rate has no steady value.
 	*
-	* Valid values are 1 and above. An invalid value prints an error and
-	* leaves the option unchanged.
+	* Valid values are 1 and above. An invalid value stops the run.
 	*
 	* @param sput_self_max_gen New value of the sput_self_max_gen option.
 	*/
@@ -3173,9 +3135,8 @@ namespace Options
 		if (sput_self_max_gen >= 1) m_sput_self_max_gen = sput_self_max_gen;
 		else
 		{
-			std::cerr << "Error! sput_self_max_gen must be 1 or above, not "
-				<< sput_self_max_gen << ". Leaving it at "
-				<< m_sput_self_max_gen << ".\n";
+			Errors::fatal_error("sput_self_max_gen must be 1 or above, not "
+				+ std::to_string(sput_self_max_gen) + ".");
 		}
 	}
 
@@ -3215,12 +3176,10 @@ namespace Options
 	*
 	* The most times a particle can be reflected. A particle reaching it
 	* stops the run: each reflection keeps only part of the energy, and
-	* roulette ends particles of little weight, so long chains of
-	* reflections mean something is wrong (e.g. R_N + Y near 1 or above
-	* for every landing).
+	* roulette ends particles of little weight, so long chains of reflections
+	* mean something is wrong (e.g. R_N + Y near 1 or above for every landing).
 	*
-	* Valid values are 1 and above. An invalid value prints an error and
-	* leaves the option unchanged.
+	* Valid values are 1 and above. An invalid value stops the run.
 	*
 	* @param sput_reflect_max New value of the sput_reflect_max option.
 	*/
@@ -3229,9 +3188,8 @@ namespace Options
 		if (sput_reflect_max >= 1) m_sput_reflect_max = sput_reflect_max;
 		else
 		{
-			std::cerr << "Error! sput_reflect_max must be 1 or above, not "
-				<< sput_reflect_max << ". Leaving it at "
-				<< m_sput_reflect_max << ".\n";
+			Errors::fatal_error("sput_reflect_max must be 1 or above, not "
+				+ std::to_string(sput_reflect_max) + ".");
 		}
 	}
 

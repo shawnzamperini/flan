@@ -29,6 +29,7 @@
 #include "impurity_stats.h"
 #include "nanbu_s_a.h"
 #include "options.h"
+#include "output.h"
 #include "pcg32.h"
 #include "slots.h"
 #include "utilities.h"
@@ -178,23 +179,19 @@ namespace Collisions
 	{
 		if (opts.imp_thermal_force_int() != 1) return;
 
-		// Warnings come from rank 0 only (or always, without MPI)
-		int mpi_initialized {};
-		MPI_Initialized(&mpi_initialized);
-		int rank {};
-		if (mpi_initialized) MPI_Comm_rank(MPI_COMM_WORLD, &rank);
-		auto warn = [&](const std::string& msg)
-			{if (rank == 0) std::cout << "Warning! " << msg << '\n';};
+		// Output::warn prints on rank 0 only
+		const auto warn = [](const std::string& msg) {Output::warn(msg);};
 
 		const bool have_i {!bkg.get_q_par_i().get_data().empty()};
 		const bool have_e {!bkg.get_q_par_e().get_data().empty()};
 		if (!have_i && !have_e)
 		{
-			warn("The background has no parallel heat fluxes, so the "
-				"thermal force isn't\nincluded (imp_thermal_force = \"on\" "
-				"needs a SOLEDGE3X background with\ns3x_heat_flux not \"off\", "
-				"or a HERMES background with hermes_heat_flux =\n"
-				"\"conduction\"). The collisions use Maxwellians.");
+			warn("The background has no parallel heat fluxes, so there "
+				"is no thermal force: the collisions use Maxwellians. Heat "
+				"fluxes come from SOLEDGE3X (s3x_heat_flux), HERMES "
+				"(" + Output::together("hermes_heat_flux = \"conduction\"")
+				+ ") or the slab "
+				"(slab_heat_flux_i and _e).");
 			return;
 		}
 		if (have_i != have_e)
@@ -205,7 +202,7 @@ namespace Collisions
 		}
 		if (opts.imp_collisions_int() != 1)
 		{
-			warn("imp_thermal_force = \"on\" does nothing with "
+			warn("imp_thermal_force is \"on\", but it does nothing with "
 				"imp_collisions = \"off\".");
 		}
 	}

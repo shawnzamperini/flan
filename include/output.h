@@ -56,6 +56,10 @@ namespace Output
 	/// Column where a field's value starts (see field)
 	inline constexpr int value_column {16};
 
+	/// Joins words that wrapping must not split (see together). The
+	/// ASCII unit separator, which no message uses otherwise.
+	inline constexpr char no_break {'\x1f'};
+
 	// ------------------------------------------------------------------
 	// Set-up
 	// ------------------------------------------------------------------
@@ -82,6 +86,12 @@ namespace Output
 
 	/// Seconds since the program started.
 	double elapsed();
+
+	/// Holds back what is printed from now on, until take_held.
+	void hold();
+
+	/// Stops holding and returns what was held back (unprinted).
+	std::string take_held();
 
 	// ------------------------------------------------------------------
 	// Writing
@@ -141,8 +151,20 @@ namespace Output
 	/// A number to `sig` significant figures, fixed or as 1.23e19.
 	std::string num(double x, int sig = 3);
 
-	/// A number followed by a unit.
+	/// A number followed by a unit, kept together when wrapped. The
+	/// result holds no_break, so print it through this module's writers
+	/// (not straight to a stream).
 	std::string num(double x, const std::string& unit, int sig = 3);
+
+	/// A number as short as it can be written exactly (an input value):
+	/// 0.03, 5e-9, 183.84.
+	std::string exact(double x);
+
+	/// An input value and its unit, kept together when wrapped.
+	std::string exact(double x, const std::string& unit);
+
+	/// Text whose words wrapping keeps on one line: "B = 2.00 T".
+	std::string together(const std::string& text);
 
 	/// A whole number with thousands separators: 20,000.
 	std::string count(std::int64_t n);
@@ -158,6 +180,9 @@ namespace Output
 
 	/// A size in bytes: 3.40 MB.
 	std::string bytes(double n);
+
+	/// The chemical symbol of an element: 74 -> "W".
+	std::string element(int atom_num);
 
 }  // namespace Output
 

@@ -36,6 +36,8 @@ namespace Output
 			std::ostream* stream {nullptr};
 			std::vector<std::string> warnings {};
 			std::map<std::string, Counted> counted {};
+			bool holding {false};
+			std::string held {};
 			std::mutex mutex {};
 		};
 
@@ -94,10 +96,13 @@ namespace Output
 		}
 
 		/// Writes text in one piece, so threads don't interleave lines
+		/// (or keeps it, while held)
 		void write(const std::string& text)
 		{
-			std::lock_guard<std::mutex> lock {state().mutex};
-			out() << text << std::flush;
+			State& s {state()};
+			std::lock_guard<std::mutex> lock {s.mutex};
+			if (s.holding) s.held += text;
+			else out() << text << std::flush;
 		}
 
 		/**
@@ -107,7 +112,9 @@ namespace Output
 		* others with `hang` spaces. A newline in text starts a new line
 		* (at the hang). A word wider than a line is put on a line of its
 		* own rather than split, since splitting a file path or a number
-		* would make it unreadable. Runs of spaces become one.
+		* would make it unreadable. Runs of spaces become one. Words joined
+		* by no_break (see together) count as one word, and are printed
+		* with spaces.
 		*
 		* @param prefix Start of the first line, e.g., indentation and a
 		*        label.
@@ -130,6 +137,7 @@ namespace Output
 				// Trailing spaces would make the line look wider than it
 				// is in an editor
 				while (!line.empty() && line.back() == ' ') line.pop_back();
+				std::replace(line.begin(), line.end(), no_break, ' ');
 				result += line + '\n';
 				line = indent;
 				line_has_word = false;
@@ -231,6 +239,8 @@ namespace Output
 		s.level = Level::normal;
 		s.warnings.clear();
 		s.counted.clear();
+		s.holding = false;
+		s.held.clear();
 	}
 
 	/// @return Seconds since the program started.
@@ -238,6 +248,35 @@ namespace Output
 	{
 		return std::chrono::duration<double>(
 			std::chrono::steady_clock::now() - program_start).count();
+	}
+
+	/**
+	* Holds back everything printed from now on, until take_held, so it
+	* can be printed after something that has to come first. For example,
+	* the warnings from checking the options are printed after the options
+	* themselves, though the checks have to run first. Warnings are still
+	* kept for the list at the end as they happen.
+	*/
+	void hold()
+	{
+		std::lock_guard<std::mutex> lock {state().mutex};
+		state().holding = true;
+	}
+
+	/**
+	* Stops holding, and returns what hold held back, to be printed with
+	* raw (at Level::quiet, since it was already filtered by level).
+	*
+	* @return The held lines, empty if none.
+	*/
+	std::string take_held()
+	{
+		State& s {state()};
+		std::lock_guard<std::mutex> lock {s.mutex};
+		s.holding = false;
+		std::string text {};
+		text.swap(s.held);
+		return text;
 	}
 
 	// ------------------------------------------------------------------
@@ -346,8 +385,10 @@ namespace Output
 	void raw(Level at, const std::string& text)
 	{
 		if (!shown(at)) return;
-		if (!text.empty() && text.back() == '\n') write(text);
-		else write(text + "\n");
+		std::string lines {text};
+		std::replace(lines.begin(), lines.end(), no_break, ' ');
+		if (lines.empty() || lines.back() != '\n') lines += '\n';
+		write(lines);
 	}
 
 	/**
@@ -569,7 +610,52 @@ namespace Output
 	* @return e.g., "107 eV".
 	*/
 	std::string num(double x, const std::string& unit, int sig)
-		{return num(x, sig) + " " + unit;}
+		{return num(x, sig) + no_break + unit;}
+
+	/**
+	* A number written as briefly as it can be without losing digits (up
+	* to 6 significant figures), for echoing input values as the user
+	* likely typed them. The exponent is short, as in num.
+	*
+	* @param x The number.
+	* @return e.g., "0.03", "5e-9", "183.84", "1e19", "20000".
+	*/
+	std::string exact(double x)
+	{
+		if (!std::isfinite(x)) return num(x);
+		char buf[64];
+		std::snprintf(buf, sizeof(buf), "%.6g", x);
+		std::string s {buf};
+		const std::size_t e {s.find('e')};
+		if (e == std::string::npos) return s;
+		return s.substr(0, e) + "e" + std::to_string(std::atoi(
+			s.c_str() + e + 1));
+	}
+
+	/**
+	* An input value and its unit, kept together when wrapped.
+	*
+	* @param x The number.
+	* @param unit The unit, e.g., "eV".
+	* @return e.g., "5e-9 s".
+	*/
+	std::string exact(double x, const std::string& unit)
+		{return exact(x) + no_break + unit;}
+
+	/**
+	* Joins the words of text so wrapping keeps them on one line, e.g.,
+	* "B = 2.00 T" (they are printed with spaces). For short phrases only:
+	* a phrase longer than a line is printed past the line's end.
+	*
+	* @param text The phrase.
+	* @return The phrase with its spaces replaced by no_break.
+	*/
+	std::string together(const std::string& text)
+	{
+		std::string joined {text};
+		std::replace(joined.begin(), joined.end(), ' ', no_break);
+		return joined;
+	}
 
 	/**
 	* A whole number with commas between groups of three digits.
@@ -634,9 +720,9 @@ namespace Output
 		const double s {std::abs(seconds)};
 		const std::string sign {seconds < 0.0 ? "-" : ""};
 		if (s == 0.0) return "0 s";
-		if (s < 1e-3) return sign + num(s * 1e6, "us");
-		if (s < 1.0) return sign + num(s * 1e3, "ms");
-		if (s < 59.95) return sign + num(s, "s");
+		if (s < 1e-3) return sign + num(s * 1e6) + " us";
+		if (s < 1.0) return sign + num(s * 1e3) + " ms";
+		if (s < 59.95) return sign + num(s) + " s";
 		char buf[64];
 		const long long whole {std::llround(s)};
 		if (whole < 3600)
@@ -686,7 +772,33 @@ namespace Output
 			n /= 1000.0;
 			++u;
 		}
-		return num(n, units[u]);
+		return num(n) + " " + units[u];
+	}
+
+	/**
+	* The chemical symbol of an element, for messages such as "W, 20,000
+	* particles".
+	*
+	* @param atom_num Atomic number.
+	* @return The symbol, or "Z = <atom_num>" past the table.
+	*/
+	std::string element(int atom_num)
+	{
+		static const char* const symbols[] {"H", "He", "Li", "Be", "B",
+			"C", "N", "O", "F", "Ne", "Na", "Mg", "Al", "Si", "P", "S",
+			"Cl", "Ar", "K", "Ca", "Sc", "Ti", "V", "Cr", "Mn", "Fe", "Co",
+			"Ni", "Cu", "Zn", "Ga", "Ge", "As", "Se", "Br", "Kr", "Rb",
+			"Sr", "Y", "Zr", "Nb", "Mo", "Tc", "Ru", "Rh", "Pd", "Ag", "Cd",
+			"In", "Sn", "Sb", "Te", "I", "Xe", "Cs", "Ba", "La", "Ce",
+			"Pr", "Nd", "Pm", "Sm", "Eu", "Gd", "Tb", "Dy", "Ho", "Er",
+			"Tm", "Yb", "Lu", "Hf", "Ta", "W", "Re", "Os", "Ir", "Pt",
+			"Au", "Hg", "Tl", "Pb", "Bi", "Po", "At", "Rn", "Fr", "Ra",
+			"Ac", "Th", "Pa", "U"};
+		constexpr int known {static_cast<int>(sizeof(symbols)
+			/ sizeof(symbols[0]))};
+		if (atom_num >= 1 && atom_num <= known)
+			return symbols[atom_num - 1];
+		return "Z = " + std::to_string(atom_num);
 	}
 
 }  // namespace Output

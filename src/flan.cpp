@@ -6,8 +6,10 @@
 * An input file builds an Inputs map and calls flan with it, between
 * MPI_Init and MPI_Finalize (see regression/blank_input_file.cpp).
 */
+#include <algorithm>
 #include <array>
 #include <cmath>
+#include <ctime>
 #include <fstream>
 #include <iostream>
 #include <omp.h>
@@ -37,13 +39,258 @@
 #include "timer.h"
 #include "vectors.h"
 
+#ifdef USE_CUDA
+#include <cuda_runtime.h>
+#endif
+
+namespace
+{
+	/**
+	* Prints the banner: the version, the MPI ranks and OpenMP threads,
+	* and the date and time the run started. Printed at every verbosity,
+	* since it says what made the output.
+	*
+	* @param nprocs Number of MPI ranks.
+	*/
+	void print_banner(int nprocs)
+	{
+		if (!Output::shown(Output::Level::quiet)) return;
+
+		int omp_threads {};
+		#pragma omp parallel
+		{
+			#pragma omp master
+			omp_threads = omp_get_num_threads();
+		}
+
+		char date[32] {};
+		const std::time_t now {std::time(nullptr)};
+		std::strftime(date, sizeof(date), "%Y-%m-%d %H:%M:%S",
+			std::localtime(&now));
+
+		// Two columns: what ran on the left, the tagline and date on the
+		// right, padded to the full width
+		const auto row = [](const std::string& left,
+			const std::string& right)
+		{
+			const int gap {std::max(2, Output::width - 2
+				- static_cast<int>(left.size() + right.size()))};
+			return "  " + left + std::string(static_cast<std::size_t>(gap),
+				' ') + right + "\n";
+		};
+		const std::string rule(static_cast<std::size_t>(Output::width),
+			'=');
+		Output::raw(Output::Level::quiet, rule + "\n"
+			+ row("Flan " + std::string(Version::version),
+				"the code, not the dog")
+			+ row(Output::count(nprocs) + " MPI rank" + (nprocs == 1 ? ""
+				: "s") + ", " + Output::count(omp_threads) + " OpenMP thread"
+				+ (omp_threads == 1 ? "" : "s") + " per rank", date)
+			+ rule);
+	}
+
+	/**
+	* Describes the background the options ask for, for the Input
+	* section: where it comes from and which frames.
+	*
+	* @param opts Simulation options.
+	* @return e.g., "SOLEDGE3X, plasma files 49 to 50".
+	*/
+	std::string describe_background(const Options::Options& opts)
+	{
+		const std::string& src {opts.bkg_source()};
+		if (src == "slab")
+		{
+			using Output::exact;
+			using Output::together;
+			return "slab, " + together("ne = " + exact(opts.slab_ne(),
+				"m^-3")) + ", " + together("Te = " + exact(opts.slab_te(),
+				"eV")) + ", " + together("Ti = " + exact(opts.slab_ti(),
+				"eV")) + ", " + together("B = " + exact(opts.slab_bmag(),
+				"T"));
+		}
+		if (src == "gkeyll")
+		{
+			return "Gkeyll, " + opts.gkyl_casename() + " frames "
+				+ std::to_string(opts.gkyl_frame_start()) + " to "
+				+ std::to_string(opts.gkyl_frame_end());
+		}
+		if (src == "soledge3x")
+		{
+			return "SOLEDGE3X, plasma files "
+				+ std::to_string(opts.s3x_frame_start()) + " to "
+				+ std::to_string(opts.s3x_frame_end());
+		}
+		if (src == "hermes")
+		{
+			std::string d {opts.hermes_format() == "bout"
+				? "BOUT++ Hermes-3, outputs " : "JAX-Hermes3, snapshots "};
+			d += std::to_string(opts.hermes_snap_start()) + " to "
+				+ std::to_string(opts.hermes_snap_end());
+			if (opts.hermes_snap_stride() > 1)
+				d += " every " + std::to_string(opts.hermes_snap_stride());
+			return d;
+		}
+		return src;
+	}
+
+	/**
+	* Prints the Input section: the options that decide what the run
+	* does, as Flan understood them, so a mistake shows before the run is
+	* spent. Options left at values that turn something off are only
+	* listed where the "off" matters (e.g., collisions).
+	*
+	* @param opts Simulation options, after crosscheck_options.
+	* @param nprocs Number of MPI ranks, which share the particles.
+	*/
+	void print_input(const Options::Options& opts, int nprocs)
+	{
+		using Output::exact;
+		using Output::field;
+		using Output::together;
+		using Level = Output::Level;
+		if (!Output::shown(Level::normal)) return;
+
+		field("Case", opts.case_name());
+		field("Background", describe_background(opts));
+		const std::string& src {opts.bkg_source()};
+		if (src == "gkeyll") field("Directory", opts.gkyl_dir(), Level::verbose);
+		if (src == "soledge3x")
+			field("Directory", opts.s3x_dir(), Level::verbose);
+		if (src == "hermes")
+		{
+			field("Grid", opts.hermes_grid_file(), Level::verbose);
+			field("Directory", opts.hermes_snap_dir(), Level::verbose);
+		}
+
+		// The impurity and where it starts
+		const bool sputter {opts.imp_source_opt() == "sputter"};
+		const std::string sym {Output::element(opts.imp_atom_num())};
+		std::string imp {sym + ", Z = " + std::to_string(
+			opts.imp_atom_num()) + ", " + exact(opts.imp_mass_amu(), "u")};
+		if (!sputter)
+		{
+			imp += opts.imp_init_charge() == 0 ? ", starting neutral"
+				: ", starting as " + sym + std::to_string(
+				opts.imp_init_charge()) + "+";
+		}
+		field("Impurity", imp);
+		std::string parts {Output::count(opts.imp_num())};
+		if (nprocs > 1)
+		{
+			parts += ", " + Output::count(opts.imp_num() / nprocs)
+				+ " per rank";
+		}
+		field("Particles", parts);
+		if (sputter) field("Source", "sputtered off the wall");
+		else
+		{
+			// imp_source_scale_fact is a number of atoms for a pulse and
+			// a rate otherwise; at its default of 1 the results are per
+			// atom (or atom/s) of source
+			const bool pulse {opts.imp_tstart_opt() == "single_value"};
+			const double scale {opts.imp_source_scale_fact()};
+			std::string source {"imp_*start options, "};
+			if (scale == 1.0)
+				source += pulse ? "results per atom" : "results per atom/s";
+			else if (pulse) source += "a pulse of " + exact(scale, "atoms");
+			else source += exact(scale, "atoms/s");
+			field("Source", source);
+		}
+
+		// Time step
+		std::string step {opts.imp_time_step_opt() == "variable"
+			? "variable, " + exact(opts.imp_time_step(), "s") + " down to "
+			+ exact(opts.imp_time_step_min(), "s")
+			: exact(opts.imp_time_step(), "s")};
+		if (opts.imp_max_time() < 1e9)
+		{
+			step += ", at most " + exact(opts.imp_max_time(), "s")
+				+ " per particle";
+		}
+		field("Time step", step);
+
+		// Physics
+		if (opts.imp_collisions() == "nanbu")
+		{
+			std::string coll {"Nanbu, "};
+			coll += opts.imp_thermal_force() == "on"
+				? "with the thermal force" : "no thermal force";
+			if (opts.imp_coll_subcycle_cap() > 1)
+			{
+				coll += ", sub-steps to " + together("s <= "
+					+ exact(opts.imp_coll_subcycle_target())) + " (at most "
+					+ std::to_string(opts.imp_coll_subcycle_cap()) + ")";
+			}
+			field("Collisions", coll);
+		}
+		else field("Collisions", "off");
+
+		if (opts.imp_iz_recomb() == "on")
+		{
+			std::string iz {"on, OpenADAS year " + std::to_string(
+				opts.openadas_year())};
+			if (opts.imp_iz_max_charge() >= 0)
+			{
+				iz += ", up to " + sym + std::to_string(
+					opts.imp_iz_max_charge()) + "+";
+			}
+			field("Ionization", iz);
+		}
+		else field("Ionization", "off (fixed charge)");
+
+		if (opts.imp_anom_diff_rad() > 0.0 || opts.imp_anom_diff_binorm() > 0.0)
+		{
+			std::string diff {};
+			if (opts.imp_anom_diff_rad() > 0.0)
+				diff = "radial " + exact(opts.imp_anom_diff_rad(), "m^2/s");
+			if (opts.imp_anom_diff_binorm() > 0.0)
+			{
+				diff += std::string(diff.empty() ? "" : ", ") + "binormal "
+					+ exact(opts.imp_anom_diff_binorm(), "m^2/s");
+			}
+			field("Diffusion", diff);
+		}
+
+		// The wall: only backgrounds with walls use these
+		const bool walls {src == "soledge3x" || src == "hermes"
+			|| (src == "slab" && opts.slab_wall() != "none")};
+		if (walls)
+		{
+			field("Sheath", opts.sheath_model());
+			std::string wall {};
+			if (opts.sput_self() == "on") wall = "self-sputtering";
+			if (opts.sput_reflect() == "on")
+				wall += std::string(wall.empty() ? "" : ", ") + "reflection";
+			if (!wall.empty()) field("At the wall", wall);
+		}
+
+		// Where it runs
+		std::string device {"CPU"};
+		if (opts.use_gpu() == "cuda")
+		{
+			int ngpus {};
+#ifdef USE_CUDA
+			if (cudaGetDeviceCount(&ngpus) != cudaSuccess) ngpus = 0;
+#endif
+			device = "GPU, " + Output::count(ngpus) + " per rank";
+		}
+		field("Device", device);
+		field("Seed", opts.seed() < 0 ? "from the clock"
+			: std::to_string(opts.seed()));
+		field("Verbosity", opts.verbosity(), Level::verbose);
+	}
+}
+
 /**
 * Runs a Flan simulation with the given input options.
 *
 * The steps are:
 *
-* 1. Load the options from inpts, filling in defaults for any not given
-*    (Options::load_options).
+* 1. Print the banner, load the options from inpts, filling in defaults
+*    for any not given (Options::load_input), check them against each
+*    other (Options::crosscheck_options) and print them (the Input
+*    section of the output).
 * 2. Read the background plasma on rank 0 (Background::read_bkg) and
 *    broadcast it to every rank.
 * 3. With imp_source_opt = "sputter", find the wall surfaces and the
@@ -81,48 +328,31 @@ void flan(const Inputs& inpts)
 	// For printing output, flush buffer after every output operation
 	std::cout << std::unitbuf;
 
-	// Print version info (git_commit.h) and MPI/OMP usage
-	if (rank == 0)
-	{
-		int omp_threads = 0;
-		#pragma omp parallel
-		{
-			if (omp_get_thread_num() == 0)
-				omp_threads = omp_get_num_threads();
-		}
+	print_banner(nprocs);
 
-		std::cout <<
-R"(
-============================================================
-               Flan (the code, not the dog)
-============================================================
-)" ;
-
-		std::cout << " Version:           " << Version::version << "\n";
-		std::cout << " Git Commit:        " << Version::git_commit << "\n";
-		std::cout << " MPI Processes:     " << nprocs << "\n";
-		std::cout << " OMP Threads/Rank:  " << omp_threads << "\n";
-
-		std::cout <<
-	"============================================================\n\n";
-	}
-
-	// Load options
-	if (rank == 0) std::cout << "Loading input...\n";
-	Options::Options opts {Options::load_options(inpts)};
+	// Load the options and set the verbosity from them. The checks of the
+	// options against each other may change some, so they run before the
+	// options are printed, but their warnings are held back to come after
+	// them.
+	Options::Options opts {};
+	Options::load_input(opts, inpts);
 	Output::set_level(static_cast<Output::Level>(opts.verbosity_int()));
+	Output::section("Input");
+	Output::hold();
+	Options::crosscheck_options(opts);
+	const std::string checks {Output::take_held()};
+	print_input(opts, nprocs);
+	if (!checks.empty()) Output::raw(Output::Level::quiet, checks);
 
 	// Without the thermal force, Nanbu collides impurities with
 	// Maxwellians, which have no heat flux and so give no thermal force.
 	// (With it on but no heat fluxes, check_thermal_force says so.)
-	if (rank == 0 && opts.imp_collisions_int() == 1
-		&& opts.imp_thermal_force_int() != 1)
+	if (opts.imp_collisions_int() == 1 && opts.imp_thermal_force_int() != 1)
 	{
-		std::cout << "\nWarning! imp_thermal_force = \"off\", so the Nanbu "
-			"collision model\ncollides impurities with Maxwellians of the "
-			"background plasma,\nwhich leaves out the thermal forces (from "
-			"the temperature\ngradients). Set imp_thermal_force = \"on\" "
-			"to include them (SOLEDGE3X\nand HERMES backgrounds).\n\n";
+		Output::warn("imp_thermal_force is \"off\", so the Nanbu "
+			"collisions use Maxwellian backgrounds and leave out the "
+			"thermal force. Set it to \"on\" to include the thermal "
+			"force.");
 	}
 
 	// Load plasma background on rank 0. The other ranks get it from the

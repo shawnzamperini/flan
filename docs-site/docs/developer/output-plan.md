@@ -6,7 +6,8 @@ it runs. The work goes on the branch `output`, from `main`.
 Status: written 2026-12-03. Decisions 1 to 5 made. O0 done
 (2026-12-04): the inventory and the "before" logs are in the scratch
 directory `~/flandir/output`. O1 done (the `Output` module and the
-`verbosity` option). Next: O2.
+`verbosity` option). O2 done (banner, Input section, option
+warnings). Next: O3.
 
 ## Why
 

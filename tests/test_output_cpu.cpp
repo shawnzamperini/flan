@@ -221,6 +221,51 @@ TEST_F(OutputCPU, ErrorText)
 		"Error: " + long_text + "\n");
 }
 
+/// Phrases joined with together (and numbers with their units) aren't
+/// split by wrapping, and are printed with spaces
+TEST_F(OutputCPU, Together)
+{
+	const std::string text {"aaaa bbbb " + Output::together("B = 2 T")
+		+ " " + Output::num(3.0, "eV")};
+	EXPECT_EQ(Output::wrap(text, 0, 2, 12), "aaaa bbbb\n  B = 2 T\n"
+		"  3.00 eV\n");
+	Output::field("Values", text);
+	Output::raw(Output::Level::normal, Output::num(1.0, "s"));
+	EXPECT_EQ(m_out.str().find(Output::no_break), std::string::npos);
+	EXPECT_NE(m_out.str().find("1.00 s"), std::string::npos);
+}
+
+/// Held-back output comes out where it's printed, in order, and is
+/// still counted as a warning when it happens
+TEST_F(OutputCPU, Hold)
+{
+	Output::hold();
+	Output::warn("held warning");
+	EXPECT_TRUE(m_out.str().empty());
+	EXPECT_EQ(Output::warnings().size(), 1u);
+	const std::string held {Output::take_held()};
+	Output::info("first");
+	Output::raw(Output::Level::quiet, held);
+	EXPECT_EQ(m_out.str(), "  first\n  Warning: held warning\n");
+	EXPECT_TRUE(Output::take_held().empty());
+}
+
+/// Input values as typed
+TEST_F(OutputCPU, Exact)
+{
+	EXPECT_EQ(Output::exact(0.03), "0.03");
+	EXPECT_EQ(Output::exact(5e-9), "5e-9");
+	EXPECT_EQ(Output::exact(1e19), "1e19");
+	EXPECT_EQ(Output::exact(183.84), "183.84");
+	EXPECT_EQ(Output::exact(20000.0), "20000");
+	EXPECT_EQ(Output::exact(1.95033e-5), "1.95033e-5");
+	EXPECT_EQ(Output::together(Output::exact(2.0, "T")), "2"
+		+ std::string(1, Output::no_break) + "T");
+	EXPECT_EQ(Output::element(74), "W");
+	EXPECT_EQ(Output::element(1), "H");
+	EXPECT_EQ(Output::element(200), "Z = 200");
+}
+
 /// Numbers to three significant figures, fixed or with a short exponent
 TEST_F(OutputCPU, Num)
 {
@@ -234,7 +279,8 @@ TEST_F(OutputCPU, Num)
 	EXPECT_EQ(Output::num(1.95084e-07), "1.95e-7");
 	EXPECT_EQ(Output::num(-2.5e-5), "-2.50e-5");
 	EXPECT_EQ(Output::num(3.14159, 5), "3.1416");
-	EXPECT_EQ(Output::num(1e-9, "s"), "1.00e-9 s");
+	EXPECT_EQ(Output::num(1e-9, "s"), std::string("1.00e-9")
+		+ Output::no_break + "s");
 	EXPECT_EQ(Output::num(1.0 / 0.0), "inf");
 	EXPECT_DOUBLE_EQ(std::stod(Output::num(1.30734e19)), 1.31e19);
 }
