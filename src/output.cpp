@@ -564,6 +564,43 @@ namespace Output
 		return lines;
 	}
 
+	/**
+	* Sets up the progress of a stage.
+	*
+	* @param total Number of steps.
+	* @param each Print every step at normal, not only slow ones.
+	*/
+	Progress::Progress(int total, bool each)
+		: m_total {total}, m_each {each}, m_last {elapsed()}
+	{}
+
+	/**
+	* Starts the next step: prints its line if the verbosity and the time
+	* since the last line say so (see the class).
+	*
+	* @param name What the step does or reads, e.g., "plasma_00001.h5".
+	*/
+	void Progress::step(const std::string& name)
+	{
+		++m_done;
+		const double now {elapsed()};
+		const bool print {shown(Level::verbose) || (shown(Level::normal)
+			&& (m_each || now - m_last >= quiet_time))};
+		if (!print) return;
+		m_last = now;
+
+		const std::string total {std::to_string(m_total)};
+		std::string done {std::to_string(m_done)};
+		done.insert(0, total.size() > done.size()
+			? total.size() - done.size() : 0, ' ');
+		const std::string left {"  [" + done + "/" + total + "] " + name};
+		const std::string right {clock(now)};
+		const int gap {std::max(2, width - static_cast<int>(left.size()
+			+ right.size()))};
+		write(left + std::string(static_cast<std::size_t>(gap), ' ')
+			+ right + "\n");
+	}
+
 	// ------------------------------------------------------------------
 	// Numbers
 	// ------------------------------------------------------------------

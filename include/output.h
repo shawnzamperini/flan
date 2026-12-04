@@ -144,6 +144,42 @@ namespace Output
 	std::string error_text(const std::string& msg, int rank = -1,
 		bool color = false, bool wrapped = true);
 
+	/**
+	* Progress through the steps of a stage that may take a while, such as
+	* reading a background's files. Call step at the start of each step;
+	* it prints a line naming the step, its number and the time since
+	* the start,
+	*
+	*   [ 3/14] ion temperature                                  0:00:12
+	*
+	* At verbose every step is printed. At normal, every step is printed
+	* if `each` is set (for a few big steps, e.g., one per file), and
+	* otherwise only a step that starts at least `quiet_time` seconds
+	* after the last line printed, so a stage that's quick prints nothing
+	* and a slow one shows it is still going.
+	*/
+	class Progress
+	{
+	public:
+		/// Seconds without a line before a step is printed at normal
+		static constexpr double quiet_time {5.0};
+
+		/**
+		* @param total Number of steps.
+		* @param each Print every step at normal.
+		*/
+		Progress(int total, bool each);
+
+		/// Starts the next step, called `name`.
+		void step(const std::string& name);
+
+	private:
+		int m_total {};
+		int m_done {};
+		bool m_each {};
+		double m_last {};
+	};
+
 	// ------------------------------------------------------------------
 	// Numbers
 	// ------------------------------------------------------------------

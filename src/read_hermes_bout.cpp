@@ -35,7 +35,6 @@
 */
 
 #include <algorithm>
-#include <chrono>
 #include <cmath>
 #include <cstddef>
 #include <filesystem>
@@ -46,6 +45,7 @@
 
 #include "errors.h"
 #include "options.h"
+#include "output.h"
 #include "read_hermes.h"
 
 namespace Hermes
@@ -272,9 +272,10 @@ namespace Hermes
 				> 1e-12 * std::abs(used)};
 			if (changed && differs)
 			{
-				std::cout << "  Note: " << opt << " = " << value << " isn't "
-					"used with hermes_format = \"bout\"; the dumps' " << dumped
-					<< " = " << used << " is.\n";
+				Output::warn(opt + " = " + Output::exact(value) + " isn't "
+					"used with " + Output::together("hermes_format = \"bout\"")
+					+ "; the dumps' " + Output::together(dumped + " = "
+					+ Output::exact(used)) + " is.");
 			}
 		};
 		note("hermes_nnorm", opts.hermes_nnorm(), defaults.hermes_nnorm(),
@@ -344,7 +345,7 @@ namespace Hermes
 		if (layout.has("V" + ion))
 		{
 			names.push_back("V" + ion);
-			std::cout << "  Ion flow: V" << ion << '\n';
+			Output::field("Ion flow", "V" + ion, Output::Level::verbose);
 		}
 		else if (layout.has("NV" + ion))
 		{
@@ -353,14 +354,15 @@ namespace Hermes
 			{
 				flow = FlowFrom::NV_Apar;
 				names.push_back("Apar");
-				std::cout << "  Ion flow: (NV" << ion << " - N Apar) / (AA N), "
-					"since NV" << ion << " is the canonical momentum in an "
-					"electromagnetic run\n";
+				Output::field("Ion flow", "(NV" + ion + " - N Apar) / (AA N), "
+					"since NV" + ion + " is the canonical momentum in an "
+					"electromagnetic run", Output::Level::verbose);
 			}
 			else
 			{
 				flow = FlowFrom::NV;
-				std::cout << "  Ion flow: NV" << ion << " / (AA N)\n";
+				Output::field("Ion flow", "NV" + ion + " / (AA N)",
+					Output::Level::verbose);
 			}
 		}
 		else
@@ -403,10 +405,11 @@ namespace Hermes
 			? nt - 1 : nt};	// t with hi > t
 		if (inductive)
 		{
-			std::cout << "  Inductive E_par: -dApar/dt from Apar at the "
-				"output times on either side of each loaded one ("
-				<< layout.times[1] - layout.times[0] << " / Omega_ci "
-				"apart)\n";
+			Output::field("Inductive E", "-dApar/dt from Apar at the output "
+				"times on either side of each loaded one ("
+				+ Output::together(Output::exact(layout.times[1]
+				- layout.times[0]) + " / Omega_ci") + " apart)",
+				Output::Level::verbose);
 		}
 
 		for (int t {}; t < nt; ++t)
@@ -421,14 +424,15 @@ namespace Hermes
 		std::vector<int> count(static_cast<std::size_t>(layout.nx)
 			* layout.ny);
 		const int nfiles {static_cast<int>(layout.paths.size())};
-		const int every {std::max(1, nfiles / 10)};
-		const auto start_time {std::chrono::steady_clock::now()};
+		// Many dump files, each quick: a line only when reading is slow
+		Output::Progress progress(nfiles, false);
 		std::vector<std::vector<double>> data(names.size());
 		std::vector<double> apar_lo {}, apar_hi {};
 
 		for (int n {}; n < nfiles; ++n)
 		{
 			const std::string& path {layout.paths[n]};
+			progress.step(path.substr(path.find_last_of('/') + 1));
 			int px {}, py {};
 			int x0 {}, nxl {};
 			try
@@ -564,15 +568,6 @@ namespace Hermes
 						+ static_cast<int>(j), static_cast<int>(k),
 						(a_hi - a_lo) / dt);
 				}
-			}
-
-			if ((n + 1) % every == 0 || n + 1 == nfiles)
-			{
-				const double s {std::chrono::duration<double>(
-					std::chrono::steady_clock::now() - start_time).count()};
-				std::cout << "  Read " << n + 1 << " of " << nfiles
-					<< " dump files (" << std::lround(s) << " s)\n"
-					<< std::flush;
 			}
 		}
 

@@ -725,10 +725,6 @@ namespace Vectors
 			m_dim1, std::vector<std::vector<std::vector<T>>>(
 			m_dim2, std::vector<std::vector<T>>(
 			m_dim3, std::vector<T>(m_dim4, 0.0))));
-		std::cout << "as_4d dim1 = " << vec.size() << "\n";
-		std::cout << "as_4d dim2 = " << vec[0].size() << "\n";
-		std::cout << "as_4d dim3 = " << vec[0][0].size() << "\n";
-		std::cout << "as_4d dim4 = " << vec[0][0][0].size() << "\n";
 		for (int i {}; i < m_dim1; ++i)
 		{
 			for (int j {}; j < m_dim2; ++j)

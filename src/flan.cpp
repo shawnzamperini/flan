@@ -154,13 +154,16 @@ namespace
 		field("Case", opts.case_name());
 		field("Background", describe_background(opts));
 		const std::string& src {opts.bkg_source()};
-		if (src == "gkeyll") field("Directory", opts.gkyl_dir(), Level::verbose);
+		if (src == "gkeyll")
+			field("Directory", together(opts.gkyl_dir()), Level::verbose);
 		if (src == "soledge3x")
-			field("Directory", opts.s3x_dir(), Level::verbose);
+			field("Directory", together(opts.s3x_dir()), Level::verbose);
 		if (src == "hermes")
 		{
-			field("Grid", opts.hermes_grid_file(), Level::verbose);
-			field("Directory", opts.hermes_snap_dir(), Level::verbose);
+			field("Grid", together(opts.hermes_grid_file()),
+				Level::verbose);
+			field("Directory", together(opts.hermes_snap_dir()),
+				Level::verbose);
 		}
 
 		// The impurity and where it starts
@@ -357,6 +360,7 @@ void flan(const Inputs& inpts)
 
 	// Load plasma background on rank 0. The other ranks get it from the
 	// broadcast below.
+	Output::section("Background");
 	timer.start(Timer::Section::Read);
 	Background::Background bkg {};
 	if (rank == 0) bkg = Background::read_bkg(opts);

@@ -54,6 +54,7 @@
 #include "flan_types.h"
 #include "npz.h"
 #include "options.h"
+#include "output.h"
 #include "read_hermes.h"
 #include "vectors.h"
 #include "zones.h"
@@ -673,13 +674,11 @@ namespace Hermes
 		const Zones::Zones& zones {bkg.get_zones()};
 		const int nframes {frames.m_nframes};
 		const auto& times {frames.m_times};
-		std::cout << "Read " << nframes << " HERMES snapshots, t = "
-			<< times.front() << " to " << times.back() << " s\n";
 		if (frames.m_empty_cells > 0)
 		{
-			std::cout << "  " << frames.m_empty_cells << " cells (over all "
-				"snapshots) have Ne <= 0, and are given zero temperatures "
-				"and flow.\n";
+			Output::detail(Output::count(frames.m_empty_cells) + " cells "
+				"(over all snapshots) have Ne <= 0, and are given zero "
+				"temperatures and flow.");
 		}
 
 		for (int t {1}; t < nframes; ++t)
@@ -710,9 +709,9 @@ namespace Hermes
 				sum2 += e * e;
 				++n;
 			}
-			std::cout << "  Inductive E_par = -dApar/dt added to E (rms "
-				<< std::sqrt(sum2 / std::max<std::size_t>(n, 1))
-				<< " V/m)\n";
+			Output::field("Inductive E", "-dApar/dt added to E, rms "
+				+ Output::num(std::sqrt(sum2 / std::max<std::size_t>(n, 1)),
+				"V/m"), Output::Level::verbose);
 		}
 		Axisym::calc_efield_and_flows(bkg, frames.m_vp, frames.m_upar,
 			inductive ? &frames.m_epar : nullptr);
@@ -731,18 +730,14 @@ namespace Hermes
 			c.ion_z = 1.0;
 			c.ion_aa = frames.m_norm.ion_aa;
 			Axisym::calc_conductive_heat_fluxes(bkg, c);
-			std::cout << "  Parallel heat fluxes from Braginskii conduction: "
-				"kappa coefficients " << c.coef_e << " (electrons), "
-				<< c.coef_i << " (ions), ";
-			if (c.limit_alpha_e > 0.0)
-				std::cout << "flux limiter " << c.limit_alpha_e << '\n';
-			else std::cout << "no flux limiter\n";
+			Output::field("Heat fluxes", "from the conduction");
+			Output::field("Conduction", "Braginskii, kappa coefficients "
+				+ Output::exact(c.coef_e) + " (electrons) and "
+				+ Output::exact(c.coef_i) + " (ions); flux limiter "
+				+ (c.limit_alpha_e > 0.0 ? Output::exact(c.limit_alpha_e)
+				: std::string("none")), Output::Level::verbose);
 		}
-		else
-		{
-			std::cout << "  hermes_heat_flux = \"off\": no parallel heat "
-				"fluxes, so no thermal force.\n";
-		}
+		else Output::field("Heat fluxes", "off, so no thermal force");
 	}
 
 	/**
@@ -772,9 +767,11 @@ namespace Hermes
 			static_cast<std::size_t>(grid.ny), 0};
 		std::size_t nz {};
 
+		Output::Progress progress(nframes, false);
 		for (int t {}; t < nframes; ++t)
 		{
 			const std::string& path {paths[t]};
+			progress.step(path.substr(path.find_last_of('/') + 1));
 			const Npz::File file(path);
 			auto read = [&](const std::string& name)
 			{
@@ -877,37 +874,45 @@ namespace Hermes
 			nz = static_cast<int>(first.shape[2]);
 		}
 
-		std::cout << "HERMES background: grid " << opts.hermes_grid_file()
-			<< " (" << grid.nx << " x " << grid.ny << ", ixseps1 "
-			<< grid.ixseps1 << ", jyseps1_1 " << grid.jyseps1_1
-			<< ", jyseps2_2 " << grid.jyseps2_2 << "), nz = " << nz
-			<< ", 1/" << zperiod << " of the torus\n"
-			<< "  Nnorm = " << norm.nnorm << " m-3, Tnorm = "
-			<< norm.tnorm << " eV, Bnorm = " << norm.bnorm
-			<< " T, ion AA = " << norm.ion_aa
-			<< (bout ? " (normalization from the dumps)" : "") << '\n';
+		using Output::exact;
+		using Output::together;
+		Output::field("Grid", std::to_string(grid.nx) + " x "
+			+ std::to_string(grid.ny) + " x " + std::to_string(nz)
+			+ ", 1/" + std::to_string(zperiod) + " of the torus");
+		Output::field("Separatrix", together("ixseps1 = " + std::to_string(
+			grid.ixseps1)) + ", " + together("jyseps1_1 = "
+			+ std::to_string(grid.jyseps1_1)) + ", " + together("jyseps2_2 = "
+			+ std::to_string(grid.jyseps2_2)), Output::Level::verbose);
+		Output::field("Normalized", together("Nnorm = " + exact(norm.nnorm,
+			"m^-3")) + ", " + together("Tnorm = " + exact(norm.tnorm, "eV"))
+			+ ", " + together("Bnorm = " + exact(norm.bnorm, "T")) + ", "
+			+ together("ion AA = " + exact(norm.ion_aa))
+			+ (bout ? " (from the dumps)" : ""), Output::Level::verbose);
 		if (bout)
 		{
 			const double t_unit {mp / (qe * norm.bnorm)};
-			const double gb {5.0 * nframes * grid.nx * grid.ny * nz
-				* sizeof(double) / 1e9};
-			std::cout << "  BOUT++ dumps in " << layout.dir << ": "
-				<< layout.paths.size() << " files (" << layout.nxpe << " x "
-				<< layout.nype << " processes), " << layout.times.size()
-				<< " output times; reading " << nframes << " of them, "
-				<< times.front() << " to " << times.back() << " (t = "
-				<< layout.times[times.front()] * t_unit << " to "
-				<< layout.times[times.back()] * t_unit << " s), "
-				<< gb << " GB of plasma before derived fields\n";
+			const double bytes {5.0 * nframes * grid.nx * grid.ny * nz
+				* sizeof(double)};
+			Output::field("Dumps", Output::count(static_cast<std::int64_t>(
+				layout.paths.size())) + " files (" + std::to_string(
+				layout.nxpe) + " x " + std::to_string(layout.nype)
+				+ " processes), " + std::to_string(layout.times.size())
+				+ " output times", Output::Level::verbose);
+			Output::field("Reading", "outputs " + std::to_string(
+				times.front()) + " to " + std::to_string(times.back())
+				+ " (t = " + Output::num(layout.times[times.front()]
+				* t_unit) + " to " + Output::num(layout.times[times.back()]
+				* t_unit, "s") + "), " + Output::bytes(bytes) + " of plasma "
+				"before derived fields", Output::Level::verbose);
 		}
 
 		Background::Background bkg {};
 		const bool aligned {opts.hermes_field_aligned_int() == 1};
 		if (!aligned)
 		{
-			std::cout << "  hermes_field_aligned = \"off\": the plasma is "
+			Output::warn("hermes_field_aligned is \"off\": the plasma is "
 				"interpolated and differentiated at fixed z, not along the "
-				"field line. This is only meant for comparison.\n";
+				"field line. This is only meant for comparison.");
 		}
 		auto zones {make_zones(grid, nz, zperiod, aligned)};
 		bkg.move_into_zones(zones);
@@ -928,9 +933,9 @@ namespace Hermes
 			if (bout && layout.has("Apar")) frames.enable_inductive();
 			else
 			{
-				std::cout << "  No Apar in the " << (bout ? "dumps "
-					"(electrostatic run)" : "JAX-Hermes3 snapshots")
-					<< ", so E_par is -grad_par phi only.\n";
+				Output::detail(std::string("No Apar in the ") + (bout
+					? "dumps (an electrostatic run)" : "JAX-Hermes3 snapshots")
+					+ ", so E_par is -grad_par phi only.");
 			}
 		}
 		if (bout)
