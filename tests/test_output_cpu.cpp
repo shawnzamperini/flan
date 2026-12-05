@@ -334,6 +334,19 @@ TEST_F(OutputCPU, RangeAndFileName)
 	EXPECT_EQ(Output::file_name("dir/"), "");
 }
 
+/// Rough time spans for estimates: two significant figures, the unit
+/// that keeps the number at least 1
+TEST_F(OutputCPU, About)
+{
+	EXPECT_EQ(Output::about(0.2), "~1 s");
+	EXPECT_EQ(Output::about(4.6), "~4.6 s");
+	EXPECT_EQ(Output::about(45.2), "~45 s");
+	EXPECT_EQ(Output::about(270.0), "~4.5 min");
+	EXPECT_EQ(Output::about(720.0), "~12 min");
+	EXPECT_EQ(Output::about(5400.0), "~1.5 h");
+	EXPECT_EQ(Output::about(3.0 * 86400.0), "~3 days");
+}
+
 /// The verbosity option and its control integer, the values of
 /// Output::Level
 TEST(OutputOptionCPU, Verbosity)

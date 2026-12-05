@@ -57,6 +57,10 @@ add_executable(test_output_cpu test_output_cpu.cpp)
 target_link_libraries(test_output_cpu PRIVATE flan gtest_main)
 add_test(NAME OutputCPUTest COMMAND test_output_cpu)
 
+add_executable(test_lifetimes_cpu test_lifetimes_cpu.cpp)
+target_link_libraries(test_lifetimes_cpu PRIVATE flan gtest_main)
+add_test(NAME LifetimesCPUTest COMMAND test_lifetimes_cpu)
+
 add_executable(test_hdf5_utils_cpu test_hdf5_utils_cpu.cpp)
 target_link_libraries(test_hdf5_utils_cpu PRIVATE flan gtest_main hdf5)
 add_test(NAME Hdf5UtilsCPUTest COMMAND test_hdf5_utils_cpu)

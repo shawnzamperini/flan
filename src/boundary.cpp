@@ -325,16 +325,8 @@ namespace Boundary
 			int wall_face {};
 			state = check_faces(view, params, pos, zone, turn, rng, tally,
 				wall_face);
-			if (tally.n[fate_runaway])
-			{
-				#pragma omp critical
-				{
-					std::cerr << "Warning! A particle crossed more than "
-						<< max_crossings << " zone faces in one step and "
-						"was absorbed. Check the zone connections or use a "
-						"smaller time step.\n";
-				}
-			}
+			// A particle that crossed too many zone faces is counted in
+			// the fates (runaway), and warned about after the loop
 
 			// Landed on a wall face: where on it, and maybe a
 			// self-sputtered atom carries on from there

@@ -540,7 +540,6 @@ namespace Collisions
 			double vX {slots.vX()[i]};
 			double vY {slots.vY()[i]};
 			double vZ {slots.vZ()[i]};
-			int state {slots.state()[i]};
 			int q {slots.q()[i]};
 
 			// Will always need electron temperature/density. Trilinearly
@@ -557,18 +556,15 @@ namespace Collisions
 			//Te = std::max(Te, opts.min_te());
 
 	
-			// This will ultimately cause a crash. I try to put in anough gaurds
-			// to prevent this from happening (e.g., don't interpolate at the
-			// edges of the grid), but it may be able to still slip in and
-			// can be tricky to debug.
-			if (ne < 0) 
+			// The interpolation guards against this (e.g., it doesn't
+			// extrapolate at the edges of the grid), but if it slips
+			// through it's counted and warned about after the loop, and
+			// the floor below keeps it from breaking the collisions
+			if (ne < 0)
 			{
-				#pragma omp critical
-				{
-					std::cout << "error! ne = " << ne << "\n";
-					std::cout << "  txyz = " << t << ", " << x << ", " << y 
-						<< ", " << z << "  state = " << state << '\n';
-				}
+				Output::count_warning("negative_ne", 1, "The electron "
+					"density interpolated for the collisions was negative "
+					"{n} times, and was raised to min_ne.");
 			}
 
 			// Don't let values go too low. Could happen with interpolation

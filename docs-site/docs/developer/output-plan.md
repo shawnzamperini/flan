@@ -10,7 +10,8 @@ directory `~/flandir/output`. O1 done (the `Output` module and the
 warnings). O3 done (the Background section: reader progress, the
 ghost-cell check, a summary of the grid and frames). O4 done (the
 Wall, Sputtered source, Anomalous diffusion and Atomic data sections).
-Next: O5.
+O5 done (Following impurities: progress with the time left, counted
+warnings). Next: O6.
 
 ## Why
 
@@ -247,9 +248,31 @@ oldest one is relative to `imp_max_time`:
           1,788 in flight, oldest at 61% of imp_max_time
 ```
 
-The estimate is checked in O5 against the true time left, from runs
-with very different lifetimes (prompt redeposition only, collisions
-with no wall, a SOLEDGE3X case), on the CPU and the GPU.
+As built in O5 (`lifetimes.h`, `particle_progress.h`), two things
+differ from the above, both found by checking against the true time
+left:
+
+- **Lifetime model.** A hazard that is constant past the oldest age seen
+  ran out the long-lived particles too soon (steps left 2 to 3 times too
+  low on the prompt-redeposition case, where a seventh of the particles
+  reach `imp_max_time`). The survival curve is instead a mix of
+  exponentials with fixed time constants (three per decade up to
+  `imp_max_time`, and particles that only stop there), weights by
+  maximum likelihood over the finished and the live particles. The
+  hazard can then only fall with age, as it does here.
+- **Cost of a pass.** On the GPU the kernels run over the live slots
+  only, so a pass does get cheaper as the slots drain. The time per pass
+  is fitted as a part per pass plus a part per live particle, from the
+  last fifth of the run; while the number alive is too steady to tell
+  them apart, it is all per particle.
+
+Checked on the prompt-redeposition case, CPU and GPU: the time left is
+within about a factor of two from 10% to 80% finished. The mid-run error
+is the tail nothing has reached yet; it closes as the particles age.
+Unit tests (`test_lifetimes_cpu.cpp`) check the steps left on synthetic
+lifetimes: one exponential (within 10% from 20% finished), prompt plus
+long-lived (within 60% at 80%, 35% at 95%), and a cap (within 15% from
+halfway).
 
 ## Decisions
 

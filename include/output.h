@@ -211,6 +211,9 @@ namespace Output
 	/// A time span with its unit: 15.9 us, 6.23 s, 4 min 10 s.
 	std::string duration(double seconds);
 
+	/// A rough time span, for an estimate: ~5 s, ~4.5 min, ~12 h.
+	std::string about(double seconds);
+
 	/// A clock time span: 0:04:10.
 	std::string clock(double seconds);
 

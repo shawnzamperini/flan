@@ -777,6 +777,40 @@ namespace Output
 	}
 
 	/**
+	* A rough time span, for an estimate such as the time left: two
+	* significant figures in the largest unit that keeps the number at
+	* least 1, after a tilde, so it doesn't read as exact.
+	*
+	* @param seconds The time span (s).
+	* @return e.g., "~5 s", "~45 s", "~4.5 min", "~12 h", "~3 days".
+	*/
+	std::string about(double seconds)
+	{
+		if (!std::isfinite(seconds)) return "~?";
+		seconds = std::max(seconds, 1.0);
+		double value {seconds};
+		const char* unit {"s"};
+		if (seconds >= 2.0 * 86400.0)
+		{
+			value = seconds / 86400.0;
+			unit = "days";
+		}
+		else if (seconds >= 3600.0)
+		{
+			value = seconds / 3600.0;
+			unit = "h";
+		}
+		else if (seconds >= 60.0)
+		{
+			value = seconds / 60.0;
+			unit = "min";
+		}
+		char buf[48];
+		std::snprintf(buf, sizeof(buf), "~%.2g %s", value, unit);
+		return buf;
+	}
+
+	/**
 	* A time span as hours, minutes and seconds.
 	*
 	* @param seconds The span (rounded to the second).

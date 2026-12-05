@@ -13,6 +13,8 @@
 */
 #include <algorithm>
 #include <cstdio>
+#include <cstring>
+#include <vector>
 
 #include <cub/device/device_select.cuh>
 #include <thrust/iterator/counting_iterator.h>
@@ -320,6 +322,112 @@ namespace Slots
 
 
 	/**
+	* Adds a dead particle of age pt to the lifetime tally (see
+	* SlotsDevice::life_tally).
+	*/
+	__device__ void record_death(const SlotsDevice& slots_d, const double pt)
+	{
+		const Lifetimes::Binning& bins {slots_d.life_bins};
+		const int b {bins.index(pt)};
+		atomicAdd(&slots_d.life_tally[b], 1.0);
+		atomicAdd(&slots_d.life_tally[bins.n + b], floor(pt / bins.dt
+			+ 0.5));
+	}
+
+	/**
+	* Kernel that bins the particles' ages for the progress estimate, one
+	* thread per slot (see scan_ages_gpu).
+	*/
+	__global__ void scan_ages_kernel(SlotsDevice slots_d)
+	{
+		const int i {static_cast<int>(blockIdx.x * blockDim.x
+			+ threadIdx.x)};
+		if (i >= slots_d.N) return;
+		const double pt {slots_d.pt[i]};
+		if (pt < 0.0) return;
+		if (slots_d.state[i] != 0)
+		{
+			record_death(slots_d, pt);
+			slots_d.pt[i] = -1.0;
+			return;
+		}
+		const Lifetimes::Binning& bins {slots_d.life_bins};
+		const int b {bins.index(pt)};
+		atomicAdd(&slots_d.life_tally[2 * bins.n + b], 1.0);
+		atomicAdd(&slots_d.life_tally[3 * bins.n + b], floor(pt / bins.dt
+			+ 0.5));
+
+		// pt >= 0, so its bits order as the doubles do
+		atomicMax(slots_d.life_oldest, static_cast<unsigned long long>(
+			__double_as_longlong(pt)));
+	}
+
+	/**
+	* Starts keeping the particles' lifetimes on the device, for the
+	* progress estimate: allocates the tally (zeroed) and sets the bins.
+	* free_slots frees it.
+	*
+	* @param slots_d Particle slots on the device.
+	* @param bins Bins of particle age.
+	*/
+	void enable_lifetimes_gpu(SlotsDevice& slots_d,
+		const Lifetimes::Binning& bins)
+	{
+		cudaSetDevice(slots_d.device_id);
+		slots_d.life_bins = bins;
+		const std::size_t bytes {4 * static_cast<std::size_t>(bins.n)
+			* sizeof(double)};
+		Errors::check_cuda(cudaMalloc(&slots_d.life_tally, bytes),
+			"enable_lifetimes_gpu: allocating the tally");
+		Errors::check_cuda(cudaMemset(slots_d.life_tally, 0, bytes),
+			"enable_lifetimes_gpu: zeroing the tally");
+		Errors::check_cuda(cudaMalloc(&slots_d.life_oldest,
+			sizeof(unsigned long long)),
+			"enable_lifetimes_gpu: allocating the oldest age");
+	}
+
+	/**
+	* Bins the particles' ages on the device for the progress estimate,
+	* as scan_ages_cpu: the dead slots not counted yet are added to the
+	* tally's dead and marked counted, and the live ones replace its live.
+	* The tally on the device is copied into `tally`, which waits for the
+	* GPU.
+	*
+	* @param slots_d Particle slots on the device, after
+	*        enable_lifetimes_gpu.
+	* @param tally Set to the lifetimes so far on this device.
+	* @return The age of the oldest live particle (s), 0 if none.
+	*/
+	double scan_ages_gpu(SlotsDevice& slots_d, Lifetimes::Tally& tally)
+	{
+		cudaSetDevice(slots_d.device_id);
+		const int n {slots_d.life_bins.n};
+		cudaMemset(slots_d.life_tally + 2 * n, 0, 2 * n * sizeof(double));
+		cudaMemset(slots_d.life_oldest, 0, sizeof(unsigned long long));
+		const int block {256};
+		scan_ages_kernel<<<(slots_d.N + block - 1) / block, block>>>(
+			slots_d);
+
+		std::vector<double> all(4 * static_cast<std::size_t>(n));
+		cudaMemcpy(all.data(), slots_d.life_tally, all.size()
+			* sizeof(double), cudaMemcpyDeviceToHost);
+		unsigned long long oldest_bits {};
+		cudaMemcpy(&oldest_bits, slots_d.life_oldest, sizeof(oldest_bits),
+			cudaMemcpyDeviceToHost);
+		tally = Lifetimes::Tally {n};
+		for (int b {}; b < n; ++b)
+		{
+			tally.dead[b] = all[b];
+			tally.dead_age[b] = all[n + b];
+			tally.live[b] = all[2 * n + b];
+			tally.live_age[b] = all[3 * n + b];
+		}
+		double oldest {};
+		std::memcpy(&oldest, &oldest_bits, sizeof(oldest));
+		return oldest;
+	}
+
+	/**
 	* Kernel that fills dead slots with new particles.
 	*
 	* One thread handles one entry of the dead slot list from
@@ -354,6 +462,11 @@ namespace Slots
 
 		// Pick slot index only from those that have been found to be dead.
 		int i = slots_d.dead_indices[idx];
+
+		// The lifetime of the particle the slot held, for the progress
+		// estimate, unless a scan has counted it already (pt < 0)
+		if (slots_d.life_tally != nullptr && slots_d.pt[i] >= 0.0)
+			record_death(slots_d, slots_d.pt[i]);
 
 		// Create a new particle (device-side initializer)
 		ParticleInitDevice p = source.device_id >= 0
