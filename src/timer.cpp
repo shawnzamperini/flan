@@ -9,14 +9,14 @@
 * section is printed at the end of the simulation.
 */
 #include <algorithm>
-#include <iomanip>
-#include <iostream>
-#include <sstream>
+#include <cmath>
+#include <cstdio>
 #include <stdexcept>
 #include <string>
 #include <utility>
 #include <vector>
 
+#include "output.h"
 #include "timer.h"
 
 
@@ -40,13 +40,13 @@ namespace Timer
 	{
 		if (m_acc.running)
 		{
-			std::cerr << "Error! Timer is already in use. This is a "
-				<< "programming error.\n";
+			Output::warn("A timer was started while already running (a "
+				"programming error); that time isn't counted.");
 			m_acc.running = false;
 			return;
 		}
 		m_acc.running = true;
-		m_acc.start = std::chrono::high_resolution_clock::now();
+		m_acc.start = std::chrono::steady_clock::now();
 	}
 
 	/**
@@ -59,7 +59,7 @@ namespace Timer
 		// record a bogus (or negative) duration.
 		if (!m_acc.running) return;
 
-		auto dur {std::chrono::high_resolution_clock::now() - m_acc.start};
+		auto dur {std::chrono::steady_clock::now() - m_acc.start};
 		m_acc.total_us += std::chrono::duration<double, std::micro>(dur)
 			.count();
 		m_acc.calls++;
@@ -106,12 +106,13 @@ namespace Timer
 		Accumulator& a {acc(s)};
 		if (a.running)
 		{
-			std::cerr << "Error! Timer for section '" << section_name(s)
-				<< "' is already in use. This is a programming error.\n";
+			Output::warn(std::string {"The timer for "} + section_name(s)
+				+ " was started while already running (a programming "
+				"error).");
 			return;
 		}
 		a.running = true;
-		a.start = std::chrono::high_resolution_clock::now();
+		a.start = std::chrono::steady_clock::now();
 	}
 
 	/**
@@ -127,11 +128,12 @@ namespace Timer
 		Accumulator& a {acc(s)};
 		if (!a.running)
 		{
-			std::cerr << "Error! Timer for section '" << section_name(s)
-				<< "' was not started. This is a programming error.\n";
+			Output::warn(std::string {"The timer for "} + section_name(s)
+				+ " was stopped without being started (a programming "
+				"error).");
 			return;
 		}
-		auto dur {std::chrono::high_resolution_clock::now() - a.start};
+		auto dur {std::chrono::steady_clock::now() - a.start};
 		a.total_us += std::chrono::duration<double, std::micro>(dur).count();
 		a.calls++;
 		a.running = false;
@@ -149,63 +151,26 @@ namespace Timer
 		// full array instead of naming fields individually, adding a new
 		// Section can never be silently forgotten here (this was the bug
 		// in the old hand-written operator+).
+		bool timed_loop {};
 		for (std::size_t i = 0; i < m_acc.size(); ++i)
 		{
+			if (other.m_acc[i].calls > 0) timed_loop = true;
 			m_acc[i].total_us += other.m_acc[i].total_us;
 			m_acc[i].calls += other.m_acc[i].calls;
 			// Deliberately don't merge `running`/`start` -- those describe
 			// live, in-progress timing state and don't make sense summed
 			// across Timer instances.
 		}
+		if (timed_loop) ++m_merged;
 	}
 
 	/**
-	* Formats a number in fixed-point notation with the given number of
-	* decimal places.
-	*
-	* @param value Number to format.
-	* @param precision Number of decimal places.
-	* @return The formatted number.
+	* @param s Section.
+	* @return Its total time (s).
 	*/
-	std::string Timer::string_precision(double value, int precision)
+	double Timer::seconds(Section s) const
 	{
-		std::ostringstream oss;
-		oss << std::fixed << std::setprecision(precision) << value;
-		return oss.str();
-	}
-
-	/**
-	* Formats a duration as a human readable string, choosing the largest
-	* unit (hrs, min, s, ms or us) that gives a value of at least 1.
-	*
-	* Uses 2 decimal places, or 4 for microseconds.
-	*
-	* @param time_us Duration (us).
-	* @return The formatted duration with its unit, e.g., "1.50 min".
-	*/
-	std::string Timer::format_time(double time_us)
-	{
-		// Choose the largest unit that gives a value >= 1.0
-		if (time_us / (3600.0 * 1e6) >= 1.0)
-		{
-			return string_precision(time_us / (3600.0 * 1e6), 2) + " hrs";
-		}
-		else if (time_us / (60.0 * 1e6) >= 1.0)
-		{
-			return string_precision(time_us / (60.0 * 1e6), 2) + " min";
-		}
-		else if (time_us / 1e6 >= 1.0)
-		{
-			return string_precision(time_us / 1e6, 2) + " s";
-		}
-		else if (time_us / 1e3 >= 1.0)
-		{
-			return string_precision(time_us / 1e3, 2) + " ms";
-		}
-		else
-		{
-			return string_precision(time_us, 4) + " us";
-		}
+		return acc(s).total_us * 1e-6;
 	}
 
 	/**
@@ -222,7 +187,7 @@ namespace Timer
 			case Section::Read:      return "Read background";
 			case Section::Imp:       return "Following impurities";
 			case Section::Boris:     return "Boris algorithm";
-			case Section::IonRec:    return "Ionization/Recombination";
+			case Section::IonRec:    return "Ionization/recombination";
 			case Section::Step:      return "Position update";
 			case Section::Diffusion: return "Anomalous diffusion";
 			case Section::Coll:      return "Collisions";
@@ -231,81 +196,118 @@ namespace Timer
 			case Section::FindCell:  return "Updating cell indices";
 			case Section::Record:    return "Recording statistics";
 			case Section::AllDead:   return "Checking particle state";
-			case Section::Save:      return "Saving data";
+			case Section::Save:      return "Saving";
 			default:                 return "Unknown";
 		}
 	}
 
 	/**
-	* Prints a summary of the time spent in each section to stdout.
+	* Prints the Timing section, at verbose: the time of each section
+	* that ran and its share of the total, nested as the sections are,
+	* and for the routines of the main loop the number of calls and the
+	* time per call:
 	*
-	* Each row shows the section name, indented to show which sections are
-	* part of another, followed by its total time, its number of calls and
-	* the average time per call. The times are lined up in a column.
+	*   Total                           6.23 s  100.0%
+	*     Read background               6.8 ms    0.1%
+	*     Following impurities          5.98 s   96.0%
+	*       Boris algorithm             142 ms    2.3%   9,972 x 14.2 us
+	*
+	* With GPUs, the loop routines are the mean over the GPUs (which run
+	* them at the same time), and since the kernels run asynchronously a
+	* routine's time is mostly that of waiting for the ones before it.
 	*/
 	void Timer::print_summary() const
 	{
-		// (section, indent) pairs in the order/nesting we want to print.
-		const std::vector<std::pair<Section, std::string>> rows
+		if (!Output::shown(Output::Level::verbose)) return;
+
+		// (section, depth, whether it is a main loop routine)
+		struct Row
 		{
-			{Section::Total,     "  "},
-			{Section::Read,      "    "},
-			{Section::Imp,       "    "},
-			{Section::Boris,     "      "},
-			{Section::IonRec,    "      "},
-			{Section::Step,		 "      "},
-			{Section::Diffusion, "      "},
-			{Section::Coll,      "      "},
-			{Section::FindCell,  "      "},
-			{Section::FillSlots, "      "},
-			{Section::Bounds,    "      "},
-			{Section::AllDead,   "      "},
-			{Section::Record,    "      "},
-			{Section::Save,      "    "},
+			Section section;
+			int depth;
+			bool loop;
 		};
-
-		// Pass 1: build the label ("<indent><name>:") and time strings for
-		// every row, and track the widest of each so column 2 (time) lines
-		// up regardless of how long the section name or its indent is.
-		std::vector<std::string> labels;
-		std::vector<std::string> times;
-		std::size_t label_width {0};
-		std::size_t time_width {0};
-
-		for (const auto& [section, indent] : rows)
+		const std::vector<Row> rows
 		{
-			const Accumulator& a {acc(section)};
+			{Section::Total,     0, false},
+			{Section::Read,      1, false},
+			{Section::Imp,       1, false},
+			{Section::IonRec,    2, true},
+			{Section::Coll,      2, true},
+			{Section::Boris,     2, true},
+			{Section::Step,      2, true},
+			{Section::Diffusion, 2, true},
+			{Section::Bounds,    2, true},
+			{Section::FillSlots, 2, true},
+			{Section::FindCell,  2, true},
+			{Section::Record,    2, true},
+			{Section::AllDead,   2, true},
+			{Section::Save,      1, false},
+		};
+		const double total {seconds(Section::Total)};
+		const double per {static_cast<double>(std::max(m_merged, 1))};
 
-			std::string label {indent + section_name(section) + ":"};
-			label_width = std::max(label_width, label.size());
-			labels.push_back(std::move(label));
-
-			std::string time_str {format_time(a.total_us)};
-			time_width = std::max(time_width, time_str.size());
-			times.push_back(std::move(time_str));
+		struct Line
+		{
+			std::string label, time, share, calls;
+		};
+		std::vector<Line> lines {};
+		std::size_t label_width {}, time_width {};
+		for (const Row& r : rows)
+		{
+			const Accumulator& a {acc(r.section)};
+			if (a.calls == 0) continue;
+			const double t {a.total_us * 1e-6 / (r.loop ? per : 1.0)};
+			Line line {std::string(static_cast<std::size_t>(2 * r.depth),
+				' ') + section_name(r.section), Output::duration(t),
+				total > 0.0 ? Output::percent(t / total, 1) : "", ""};
+			if (r.loop)
+			{
+				const double calls {static_cast<double>(a.calls) / per};
+				line.calls = Output::count(std::llround(calls)) + " x "
+					+ Output::duration(t / calls);
+			}
+			label_width = std::max(label_width, line.label.size());
+			time_width = std::max(time_width, line.time.size());
+			lines.push_back(std::move(line));
 		}
 
-		// Pass 2: print with the label left-aligned and the time
-		// right-aligned, so the numbers form a straight column.
-		std::cout << "Time Summary (MPI Rank 0)\n";
-		for (std::size_t i = 0; i < rows.size(); ++i)
+		// What the sections above don't cover: setting up the wall, the
+		// source and the atomic data, and the results
+		double covered {};
+		for (const Section s : {Section::Read, Section::Imp, Section::Save})
+			covered += seconds(s);
+		if (total > 0.0 && total - covered > 0.0)
 		{
-			const auto& [section, indent] {rows[i]};
-			const Accumulator& a {acc(section)};
+			Line other {"  Setup and results", Output::duration(total
+				- covered), Output::percent((total - covered) / total, 1),
+				""};
+			label_width = std::max(label_width, other.label.size());
+			time_width = std::max(time_width, other.time.size());
+			// After Read background, when it ran (setup comes next)
+			const bool read {acc(Section::Read).calls > 0};
+			lines.insert(lines.begin() + (read ? 2 : 1), std::move(other));
+		}
 
-			std::cout << std::left << std::setw(static_cast<int>(label_width))
-				<< labels[i] << "  "
-				<< std::right << std::setw(static_cast<int>(time_width))
-				<< times[i];
-
-			std::cout << "  (" << a.calls << " call"
-				<< (a.calls == 1 ? "" : "s");
-			if (a.calls > 0)
-			{
-				std::cout << ", " << format_time(a.total_us / a.calls)
-					<< "/call";
-			}
-			std::cout << ")\n";
+		Output::section("Timing", Output::Level::verbose);
+		std::string table {};
+		for (const Line& l : lines)
+		{
+			char buf[200];
+			std::snprintf(buf, sizeof(buf), "  %-*s  %*s  %6s%s%s\n",
+				static_cast<int>(label_width), l.label.c_str(),
+				static_cast<int>(time_width), l.time.c_str(), l.share.c_str(),
+				l.calls.empty() ? "" : "   ", l.calls.c_str());
+			table += buf;
+		}
+		Output::raw(Output::Level::verbose, table);
+		if (m_merged > 0)
+		{
+			std::string note {m_merged > 1 ? "The loop routines are the mean "
+				"over " + std::to_string(m_merged) + " GPUs. " : ""};
+			Output::detail(note + "The GPU kernels run asynchronously, so a "
+				"routine's time is mostly the wait for those launched before "
+				"it.");
 		}
 	}
 }

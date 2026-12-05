@@ -569,13 +569,16 @@ void flan(const Inputs& inpts)
 		timer.stop(Timer::Section::Save);
 	}
 
-	// End total timer, then print summary just for MPI rank 0. It should be
-	// about the same for all the other ranks. This is also going to give
-	// you the wall time effectively, which is what we're after.
+	// The end of the run, on rank 0: the time of each section (verbose),
+	// the warnings again so they are found at the end of a long log, and
+	// the total time
 	timer.stop(Timer::Section::Total);
 	if (rank == 0)
 	{
 		timer.print_summary();
+		Output::print_warning_list();
+		Output::raw(Output::Level::quiet, "\nFinished in "
+			+ Output::duration(timer.seconds(Timer::Section::Total)) + ".");
 	}
 
 }  // flan
