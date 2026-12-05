@@ -213,27 +213,30 @@ namespace Collisions
 	* the average number of Maxwellian draws each took, the share of draws
 	* clipped because the skew factor was negative (the part of the skew
 	* that's lost), and how often a draw was above the rejection bound or
-	* |eps| was capped at 1.
+	* |eps| was capped at 1. Fields of the Results section, at verbose.
 	*
 	* @param totals Counts for ions [0] and electrons [1], from
 	*        reduce_skew_counts.
 	*/
 	void print_skew_counts(const std::array<SkewCounts, 2>& totals)
 	{
-		std::cout << "Thermal force (heat-flux skewed sampling):\n";
+		// A diagnostic of the sampling, so at verbose only
 		for (int s {}; s < 2; ++s)
 		{
 			const SkewCounts& c {totals[s]};
-			std::cout << "  " << (s == 0 ? "Ions" : "Electrons") << ": "
-				<< c.samples << " sampled with a skew";
+			std::string text {Output::count(c.samples) + " sampled"};
 			if (c.samples > 0)
 			{
-				std::cout << ", " << double(c.draws) / c.samples
-					<< " draws each, " << double(c.negative) / c.draws
-					<< " of draws clipped (skew factor < 0), " << c.eps_capped
-					<< " with |eps| capped at 1";
+				const double clipped {c.draws > 0 ? double(c.negative)
+					/ c.draws : 0.0};
+				text += ", " + Output::together(Output::num(double(c.draws)
+					/ c.samples) + " draws each") + ", " + Output::together(
+					Output::percent(clipped, 1) + " clipped") + ", "
+					+ Output::together(Output::count(c.eps_capped)
+					+ " with |eps| capped");
 			}
-			std::cout << '\n';
+			Output::field(s == 0 ? "Skew samples" : "", (s == 0 ? "ions: "
+				: "electrons: ") + text, Output::Level::verbose);
 		}
 	}
 

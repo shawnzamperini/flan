@@ -10,6 +10,7 @@
 #include <array>
 #include <cmath>
 #include <ctime>
+#include <filesystem>
 #include <fstream>
 #include <iostream>
 #include <omp.h>
@@ -526,54 +527,45 @@ void flan(const Inputs& inpts)
 		sheath ? &*sheath : nullptr)};
 	timer.stop(Timer::Section::Imp);
 
-	// How the thermal force's skewed sampling went, over every rank
+	// Sum what was counted over the ranks (collective), then print it all
+	// on rank 0 in one Results section
 	std::optional<std::array<Collisions::SkewCounts, 2>> skew_counts {};
 	if (opts.imp_thermal_force_int() == 1)
-	{
 		skew_counts = Collisions::reduce_skew_counts();
-		if (rank == 0) Collisions::print_skew_counts(*skew_counts);
-	}
-
-	// Add up where the sputtered atoms landed over every rank
-	if (deposition)
-	{
-		deposition->reduce(0);
-		if (rank == 0)
-			deposition->print_summary(std::cout, source->source_rate());
-	}
-	if (self)
-	{
-		self->reduce(0);
-		if (rank == 0) self->print_summary(std::cout, source->source_rate());
-	}
+	if (deposition) deposition->reduce(0);
+	if (self) self->reduce(0);
 
 	// Reduce imp_stats from each rank, defined in impurity_stats.cpp. Only
 	// rank 0 returns a meaningful result here.
 	Impurity::Statistics global_stats {Impurity::reduce_stats(imp_stats)};
 
-	// Convert the statistics into meaningful quantities.
-	if (rank == 0)
-	{	
-		std::cout << "Calculating derived quantities...\n";
-		std::cout << "  Density...\n";
-		global_stats.calc_density(bkg, opts);
-		std::cout << "  Velocity...\n";
-		global_stats.calc_vels();
-		std::cout << "  Charge...\n";
-		global_stats.calc_charge();
-		std::cout << "  Nanbu - s...\n";
-		global_stats.calc_s();
-	}
-
-	// Only need to save data on root process
 	if (rank == 0)
 	{
-		// Save simulation results.
+		Output::section("Results");
+		Boundary::print_fates(fates);
+		if (deposition) deposition->print_summary(source->source_rate());
+		if (self) self->print_summary(source->source_rate());
+		if (skew_counts) Collisions::print_skew_counts(*skew_counts);
+
+		// The derived quantities and the file. The file name is printed
+		// even at quiet, as the one thing a quiet run is for.
 		timer.start(Timer::Section::Save);
-		SaveResults::save_results(bkg, global_stats, opts,
-			source ? &*source : nullptr,
+		Output::section("Saving");
+		Output::detail("Derived quantities: density, velocity, charge, "
+			"Nanbu s");
+		global_stats.calc_density(bkg, opts);
+		global_stats.calc_vels();
+		global_stats.calc_charge();
+		global_stats.calc_s();
+
+		const std::string file {SaveResults::save_results(bkg, global_stats,
+			opts, source ? &*source : nullptr,
 			deposition ? &*deposition : nullptr, &fates,
-			skew_counts ? &*skew_counts : nullptr);
+			skew_counts ? &*skew_counts : nullptr)};
+		std::error_code ec {};
+		const auto size {std::filesystem::file_size(file, ec)};
+		Output::message(Output::Level::quiet, ec ? file : file + " ("
+			+ Output::bytes(static_cast<double>(size)) + ")");
 		timer.stop(Timer::Section::Save);
 	}
 

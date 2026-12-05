@@ -2094,8 +2094,11 @@ TEST(SputteringDeposition, Tallies)
 	EXPECT_DOUBLE_EQ(dep.charge()[74], 80.0);
 
 	std::ostringstream out {};
-	dep.print_summary(out, 300.0);
-	EXPECT_NE(out.str().find("50% of the source"), std::string::npos);
+	Output::set_stream(&out);
+	dep.print_summary(300.0);
+	Output::set_stream(nullptr);
+	EXPECT_NE(out.str().find("50% of the source"), std::string::npos)
+		<< out.str();
 }
 
 // On target faces, an atom absorbed at a wall face goes on the element at

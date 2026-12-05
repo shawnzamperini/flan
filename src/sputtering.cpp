@@ -2963,63 +2963,95 @@ namespace Sputtering
 
 	/**
 	* Prints how much of the sputtered source comes back to the wall, how
-	* quickly, and in what charge state.
+	* quickly, in what charge state and how it hits, as fields of the
+	* Results section:
 	*
-	* @param os Stream to print to.
+	*   Redeposition  1.77e12 atoms/s, 79% of the source
+	*                 47% within 1 us, 99% within 10 us, 100% within 100 us
+	*                 mean charge 1.24, 2.01 us after birth
+	*                 57.6 eV, 18.7 degrees from the normal on impact
+	*   Prompt        1.74e12 atoms/s, 78% of the source
+	*
+	* The prompt ones are back within one singly charged gyroperiod of
+	* first ionizing.
+	*
 	* @param source_rate The sputtered source (atoms/s), to compare with.
 	*/
-	void Deposition::print_summary(std::ostream& os,
-		const double source_rate) const
+	void Deposition::print_summary(const double source_rate) const
 	{
-		const double tot {total()};
-		os << "Redeposition: " << tot << " atoms/s back on the wall";
-		if (source_rate > 0.0)
-			os << ", " << 100.0 * tot / source_rate << "% of the source";
-		os << "\n";
-		if (!(tot > 0.0)) return;
-
-		// Fraction back within 1 us, 10 us, 100 us and 1 ms of being born.
-		// The bin edges are powers of 10^0.1, so these are bin edges.
-		os << "  Back within";
-		const std::vector<double> times {1e-6, 1e-5, 1e-4, 1e-3};
-		for (std::size_t n {}; n < times.size(); ++n)
+		using Output::field;
+		using Output::num;
+		using Output::together;
+		const auto of_source = [source_rate](const double rate)
 		{
-			double within {};
+			return source_rate > 0.0 ? ", " + Output::percent(rate
+				/ source_rate) + " of the source" : std::string {};
+		};
+
+		const double tot {total()};
+		if (!(tot > 0.0))
+		{
+			field("Redeposition", "none");
+			return;
+		}
+		field("Redeposition", num(tot, "atoms/s") + of_source(tot));
+
+		// Share back within 1 us, 10 us, ..., up to the first that has
+		// them all. The bin edges are powers of 10^0.1, so these are bin
+		// edges.
+		std::string within {};
+		for (const double t : {1e-6, 1e-5, 1e-4, 1e-3})
+		{
+			double back {};
 			for (std::size_t b {}; b < m_lifetime.size(); ++b)
 			{
-				if (m_lifetime_edges[b + 1] <= times[n] * (1.0 + 1e-9))
-					within += m_lifetime[b];
+				if (m_lifetime_edges[b + 1] <= t * (1.0 + 1e-9))
+					back += m_lifetime[b];
 			}
-			os << " " << times[n] * 1e6 << " us: " << 100.0 * within / tot
-				<< "%" << (n + 1 < times.size() ? "," : "\n");
+			const std::string share {Output::percent(back / tot)};
+			within += (within.empty() ? "" : ", ") + together(share
+				+ " within " + Output::exact(t * 1e6, "us"));
+			if (share == "100%") break;
 		}
+		field("", within);
+
 		double mean_q {};
 		for (std::size_t q {}; q < m_charge.size(); ++q)
 			mean_q += q * m_charge[q] / tot;
-		os << "  Mean charge when they land " << mean_q << ", "
-			<< 100.0 * m_charge[0] / tot << "% as neutrals\n";
-		os << "  Mean time since birth " << mean_lifetime() * 1e6
-			<< " us";
+		std::string charge {together("mean charge " + num(mean_q))};
+		if (m_charge[0] > 0.0)
+		{
+			charge += " (" + together(Output::percent(m_charge[0] / tot)
+				+ " as neutrals)") + ")";
+		}
+		field("", charge + ", " + together(num(mean_lifetime() * 1e6, "us")
+			+ " after birth"));
+
+		std::string impact {};
 		if (m_scalars[dep_energy_weight] > 0.0)
-			os << ", impact energy " << mean_energy() << " eV";
+			impact = num(mean_energy(), "eV");
 		if (m_scalars[dep_angle_weight] > 0.0)
 		{
-			os << ", angle from the normal " << mean_angle()
-				<< " degrees";
+			impact += (impact.empty() ? "" : ", ") + num(mean_angle(),
+				"degrees") + " from the normal";
 		}
-		os << "\n";
-		const double prompt {prompt_total()};
-		os << "  Prompt (within one singly charged gyroperiod of first "
-			"ionizing): " << prompt << " atoms/s";
-		if (source_rate > 0.0)
-			os << ", " << 100.0 * prompt / source_rate << "% of the source";
-		os << "\n";
-		if (m_scalars[dep_wall_face] > 0.0 || m_scalars[dep_unassigned] > 0.0)
+		if (!impact.empty()) field("", impact + " on impact");
+
+		// Atoms that landed in wall cells with no surface element can't
+		// sputter, which says the surface misses part of the wall
+		if (m_scalars[dep_unassigned] > 0.0)
 		{
-			os << "  " << 100.0 * m_scalars[dep_wall_face] / tot << "% at wall faces and "
-				<< 100.0 * m_scalars[dep_unassigned] / tot << "% into wall cells with no "
-				"surface element\n";
+			field("", Output::percent(m_scalars[dep_unassigned] / tot)
+				+ " into wall cells with no surface element");
 		}
+		if (m_scalars[dep_wall_face] > 0.0)
+		{
+			field("", Output::percent(m_scalars[dep_wall_face] / tot)
+				+ " at wall faces", Output::Level::verbose);
+		}
+
+		const double prompt {prompt_total()};
+		field("Prompt", num(prompt, "atoms/s") + of_source(prompt));
 	}
 	/**
 	* Works out the energy and angle an impurity hits a wall element with,
@@ -3412,7 +3444,7 @@ namespace Sputtering
 	* Prints the self-sputtered rate and the multiplication, the reflected
 	* rate with the mean reflection coefficient and the reflected atoms'
 	* mean energy and angle, and the mean yield, energy and angle of the
-	* impurities landing on the wall.
+	* impurities landing on the wall, as fields of the Results section.
 	*
 	* The multiplication M (the self-sputtered atoms per atom sputtered,
 	* from any source, that are followed) is T / (S + T), with S the D+
@@ -3420,38 +3452,48 @@ namespace Sputtering
 	* chain that sputters the same way each generation. It is printed with
 	* the chain estimate (chain_multiplication).
 	*
-	* @param os Stream to print to.
 	* @param source_rate The D+ sputtered source (atoms/s).
 	*/
-	void SelfSource::print_summary(std::ostream& os,
-		const double source_rate) const
+	void SelfSource::print_summary(const double source_rate) const
 	{
+		using Output::field;
+		using Output::num;
+		using Output::together;
 		const double total {self_total()};
 		if (m_self_on)
 		{
-			os << "Self-sputtering: " << total << " atoms/s";
+			std::string text {num(total, "atoms/s")};
 			if (source_rate > 0.0)
 			{
-				os << ", " << total / source_rate << " times the D+ "
-					"source\n  Multiplication " << total / (source_rate
-					+ total) << " (along the chains "
-					<< chain_multiplication() << ")";
+				text += ", " + together(num(total / source_rate)
+					+ " times the D+ source");
 			}
-			os << "\n";
+			field("Self-sputter", text);
+			if (source_rate > 0.0)
+			{
+				field("", together("multiplication " + num(total
+					/ (source_rate + total))) + " (" + together(num(
+					chain_multiplication()) + " along the chains") + ")");
+			}
 		}
 		if (m_reflect_on)
 		{
-			os << "Reflection: " << reflected_total() << " atoms/s, mean "
-				"reflection coefficient " << mean_reflection() << "\n  "
-				"Carried on as reflected atoms " << reflected_carried()
-				<< " atoms/s, leaving with a mean energy of "
-				<< reflected_mean_energy() << " eV at "
-				<< reflected_mean_angle() << " degrees from the normal\n";
+			field("Reflection", num(reflected_total(), "atoms/s") + ", "
+				+ together("mean coefficient " + num(mean_reflection())));
+			field("", together("carried on " + num(reflected_carried(),
+				"atoms/s")) + ", leaving at " + num(reflected_mean_energy(),
+				"eV") + " and " + num(reflected_mean_angle(), "degrees")
+				+ " from the normal");
 		}
-		os << "  Landing on elements " << landed() << " atoms/s, mean "
-			"yield " << mean_yield() << ", impact energy " << mean_energy()
-			<< " eV, angle from the normal " << mean_angle() << " degrees"
-			<< (m_sheath_on ? "" : " (with the sheath drop added)") << "\n";
+		// The impact energy and angle are the redeposited atoms' (in the
+		// Redeposition field) unless the sheath drop is added here
+		field("Landing", num(landed(), "atoms/s") + " on elements, "
+			+ together("mean yield " + num(mean_yield())));
+		field("", num(mean_energy(), "eV") + ", " + num(mean_angle(),
+			"degrees") + " from the normal on impact" + (m_sheath_on ? ""
+			: " (with the sheath drop added)"), m_sheath_on
+			? Output::Level::verbose : Output::Level::normal);
+
 		double carried {};
 		int deepest {};
 		for (std::size_t g {1}; g < m_gen_weight.size(); ++g)
@@ -3459,14 +3501,17 @@ namespace Sputtering
 			carried += m_gen_weight[g];
 			if (m_gen_weight[g] > 0.0) deepest = static_cast<int>(g);
 		}
-		os << "  Carried on " << carried << " atoms/s, down to generation "
-			<< deepest << "; " << roulette_lost() << " atoms/s ended by "
-			"roulette\n";
+		field("Chains", num(carried, "atoms/s") + " carried on, "
+			+ together("to generation " + std::to_string(deepest)));
+		if (roulette_lost() > 0.0)
+			field("", num(roulette_lost(), "atoms/s") + " ended by roulette");
+
 		if (num_above_table() > 0)
 		{
-			os << "  Warning! " << num_above_table() << " landings were past the "
-				"self-sputtering table's highest energy (" << m_table
-				.energy_max() << " eV), where its yield there was used.\n";
+			Output::warn(Output::count(num_above_table()) + " landings were "
+				"past the self-sputtering table's highest energy ("
+				+ num(m_table.energy_max(), "eV") + "), where the yield "
+				"there was used.");
 		}
 	}
 

@@ -1746,7 +1746,7 @@ namespace ImpurityTransport
 
 			// Sum the fates over the ranks, as on the CPU
 			gpu_fates.max_time = max_time_ctr;
-			const Boundary::Fates total {Boundary::print_fates(gpu_fates)};
+			const Boundary::Fates total {Boundary::reduce_fates(gpu_fates)};
 			if (fates_out != nullptr) *fates_out = total;
 			return imp_stats;
 		}
@@ -1811,7 +1811,7 @@ namespace ImpurityTransport
 		// time (counted separately while following them)
 		Boundary::Fates with_time {fates};
 		with_time.max_time = max_time_ctr;
-		const Boundary::Fates total {Boundary::print_fates(with_time)};
+		const Boundary::Fates total {Boundary::reduce_fates(with_time)};
 		if (fates_out != nullptr) *fates_out = total;
 
 		return imp_stats;

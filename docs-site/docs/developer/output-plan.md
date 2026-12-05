@@ -11,7 +11,7 @@ warnings). O3 done (the Background section: reader progress, the
 ghost-cell check, a summary of the grid and frames). O4 done (the
 Wall, Sputtered source, Anomalous diffusion and Atomic data sections).
 O5 done (Following impurities: progress with the time left, counted
-warnings). Next: O6.
+warnings). O6 done (Results and Saving sections). Next: O7.
 
 ## Why
 
