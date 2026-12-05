@@ -13,7 +13,8 @@
 * the rank. Each message has a level, and is printed only if the run's
 * verbosity (the verbosity input option) is at least that level:
 *
-*   - quiet:   the banner, warnings, errors and the end of the run
+*   - quiet:   the banner, warnings, errors, the output file and the
+*              total time
 *   - normal:  what a user needs (the default)
 *   - verbose: details that help check a run (e.g., file paths, the
 *              timing of each routine)

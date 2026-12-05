@@ -147,8 +147,8 @@ namespace Background
 		return bkg_d;
 
 #else
-		std::cerr << "Error! Background::to_device() was called but GPU support"
-				  << " was not compiled in.\n";
+		Errors::fatal_error("Background::to_device() was called, but Flan was "
+			"built without GPU support.");
 #endif
 	}  // to_device
 

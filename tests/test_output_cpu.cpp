@@ -186,6 +186,17 @@ TEST_F(OutputCPU, NoWarningList)
 	EXPECT_TRUE(m_out.str().empty());
 }
 
+/// At quiet, the warnings print as they happen, but not again at the end
+TEST_F(OutputCPU, NoWarningListWhenQuiet)
+{
+	Output::set_level(Output::Level::quiet);
+	Output::warn("a warning");
+	EXPECT_NE(m_out.str().find("Warning: a warning"), std::string::npos);
+	m_out.str("");
+	Output::print_warning_list();
+	EXPECT_TRUE(m_out.str().empty());
+}
+
 /// Counted warnings are summed, printed once with the total, and those
 /// that never happened are left out
 TEST_F(OutputCPU, CountedWarnings)

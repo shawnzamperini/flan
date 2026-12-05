@@ -529,8 +529,8 @@ namespace OpenADAS
 	*/
 	OpenADASDevice OpenADAS::to_device(int device_id)
 	{
-		std::cerr << "Error! OpenADAS::to_device was called but GPU support"
-			<< " was not compiled in.\n";
+		Errors::fatal_error("OpenADAS::to_device was called, but Flan was "
+			"built without GPU support.");
 		return OpenADASDevice {};
 	}
 
@@ -543,8 +543,8 @@ namespace OpenADAS
 	*/
 	void free_oa(OpenADASDevice& oa_d, int device_id)
 	{
-		std::cerr << "Error! OpenADAS::free_oa was called but GPU support"
-			<< " was not compiled in.\n";
+		Errors::fatal_error("OpenADAS::free_oa was called, but Flan was "
+			"built without GPU support.");
 	}
 
 #endif

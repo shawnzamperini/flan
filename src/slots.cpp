@@ -19,6 +19,7 @@
 #include <vector>
 
 #include "background.h"
+#include "errors.h"
 #include "indices.h"
 #include "pcg32.h"
 #include "slots.h"
@@ -590,8 +591,8 @@ namespace Slots
 			cudaMemcpyHostToDevice);
 
 #else
-		std::cerr << "Error! Slots.to_device() was called but GPU support"
-			<< " was not compiled in.\n";
+		Errors::fatal_error("Slots.to_device() was called, but Flan was "
+			"built without GPU support.");
 #endif
 
 		return slots_d;

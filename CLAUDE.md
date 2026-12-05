@@ -54,4 +54,10 @@ for ideas only: never copy their code.
   changes should be checked with a `*_gpu` regression variant.
 - Docs and comments describe the method in general terms: no results from
   specific shots or cases.
+- Console output goes through `Output` (`include/output.h`), never
+  `std::cout`/`std::cerr`: sections with aligned fields, lines of at most
+  72 characters, each message at the right verbosity level, repeated
+  warnings counted rather than printed each time. It must look good as a
+  whole run; see "Printing output" in
+  `docs-site/docs/developer/code-structure.md`.
 - Plain, direct prose in docs and commit messages.

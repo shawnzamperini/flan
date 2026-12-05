@@ -528,13 +528,14 @@ namespace Output
 	/**
 	* Lists the run's warnings again under a heading of their own, so
 	* they can be found at the end of a long log. Prints nothing if there
-	* were none. Printed at every verbosity.
+	* were none, or at quiet, where the log is short enough that the
+	* warnings printed as they happened haven't scrolled away.
 	*/
 	void print_warning_list()
 	{
 		const std::vector<std::string>& list {state().warnings};
-		if (list.empty() || !shown(Level::quiet)) return;
-		section(plural(list.size(), "warning"), Level::quiet);
+		if (list.empty() || !shown(Level::normal)) return;
+		section(plural(list.size(), "warning"));
 		std::string lines {};
 		for (const std::string& w : list) lines += wrap("- " + w, 2, 4);
 		write(lines);

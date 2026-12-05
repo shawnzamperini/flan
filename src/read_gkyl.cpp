@@ -206,13 +206,11 @@ namespace Gkyl
 		progress.step("plasma potential");
 		read_potential(grid_data, gkyl_vp, opts);
 
-		//std::cout << "  - Magnetic field magnitude\n";
 		//read_magnetic_magnitude(grid_data, gkyl_bmag, opts);
 
 		// Calculate the Cartesian (X,Y,Z) coordinate of each cell center.
 		// These aren't actually used, but left here just in case they become
 		// useful in the future.
-		//std::cout << "  - X,Y,Z coordinates\n";
 		//calc_cell_XYZ_centers(grid_data, opts);
 		//calc_cell_XYZ_edges(grid_data, opts);
 
@@ -511,7 +509,6 @@ namespace Gkyl
 				{
 					ntimes = std::stoi(line);
 					ntimes_read = true;
-					//std::cout << "Reading " << ntimes << " times\n";
 
 					// Set the capacity of the vector now that we know what
 					// it will be.
@@ -597,7 +594,6 @@ namespace Gkyl
 					// x values are all printed, then the y then the z.
 					ngrid = dims[0] + dims[1] + dims[2];
 					ngrid_read = true;
-					//std::cout << "Reading " << ngrid << " grid values\n";
 
 					// Set the capacity of the vectors now that we know them.
 					grid_x.reserve(dims[0]);
@@ -885,7 +881,6 @@ namespace Gkyl
 
 		if (std::filesystem::exists(filename) && !force_load)
 		{
-			//std::cout << "Previous file located\n";
 			if (data_type == "density" || data_type == "temperature"
 				|| data_type == "par_flow" || data_type == "vperp_sq")
 			{
@@ -973,7 +968,6 @@ namespace Gkyl
 		// Execute the command to save the files
 		std::string tmp_str {read_gkyl_cmd_ss.str()};
 		const char* read_gkyl_cmd {tmp_str.c_str()};
-		//std::cout << read_gkyl_cmd << '\n';
 		[[maybe_unused]] int sys_result {system(read_gkyl_cmd)};
 
 		// Load the times for each frame in a vector<double>
@@ -999,7 +993,6 @@ namespace Gkyl
 		// cannot be used on a const lvalue reference. So we create
 		// the tmp rvalue and then pass it in, where the data is then
 		// moved from tmp into gkyl_data.
-		//std::cout << "Loading " << data_type << "...\n";
 		if (data_type == "density" || data_type == "temperature"
 			|| data_type == "par_flow" || data_type == "vperp_sq")
 		{
@@ -1611,8 +1604,6 @@ namespace Gkyl
 			// Calculate x,y,z partial derivative for Vp and B. Using
 			// central difference formula, reverting to forward or
 			// backward for the edge cases.
-			//std::cout << i << " " << j << " " << k << " " << l << ": "
-			//	<< "Vp = " << gkyl_vp(i,j,k,l) << '\n';
 
 			// x
 			double dVpdx {};
@@ -1812,7 +1803,6 @@ namespace Gkyl
 		#pragma omp parallel for
 		for (int i = 0; i < dim1; ++i)
 		{
-		//std::cout << i+1 << "/" << dim1 << '\n';
 		for (int j {}; j < dim2; ++j)
 		{
 		for (int k {}; k < dim3; ++k)
@@ -1825,8 +1815,6 @@ namespace Gkyl
 			//std::get<11>(grid_data)(i,j,k) = Y;
 			//std::get<12>(grid_data)(i,j,k) = Z;
 
-			//std::cout << "X, Y, Z, R: " << X << ", " << Y << ", "
-			//	<< Z << ", " << std::sqrt(X*X+Y*Y) << '\n';
 		}
 		}
 		}

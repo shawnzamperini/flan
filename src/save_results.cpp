@@ -50,6 +50,14 @@
 
 namespace SaveResults
 {
+	/// The arrays left out of the file because they are empty, listed at
+	/// debug at the end of save_netcdf
+	std::vector<std::string>& skipped_empty()
+	{
+		static std::vector<std::string> names {};
+		return names;
+	}
+
 	/**
 	* Saves the results of a simulation.
 	*
@@ -210,8 +218,9 @@ namespace SaveResults
 		// Vector cannot be zero-length.
 		if (vec.size() == 0)
 		{
-			// Expected for a background without this array
-			Output::debug("Not saved, empty: " + var_name);
+			// Expected for a background without this array; listed at
+			// debug once the file is written
+			skipped_empty().push_back(var_name);
 		}
 		else
 		{
@@ -272,8 +281,9 @@ namespace SaveResults
 
 		if (vec.get_data().size() == 0)
 		{
-			// Expected for a background without this array
-			Output::debug("Not saved, empty: " + var_name);
+			// Expected for a background without this array; listed at
+			// debug once the file is written
+			skipped_empty().push_back(var_name);
 		}
 		else
 		{
@@ -342,8 +352,9 @@ namespace SaveResults
 
 		if (vec.get_data().size() == 0)
 		{
-			// Expected for a background without this array
-			Output::debug("Not saved, empty: " + var_name);
+			// Expected for a background without this array; listed at
+			// debug once the file is written
+			skipped_empty().push_back(var_name);
 		}
 		else
 		{
@@ -2012,6 +2023,15 @@ namespace SaveResults
 			}
 		}
 
+		std::vector<std::string>& skipped {skipped_empty()};
+		if (!skipped.empty())
+		{
+			std::string list {};
+			for (const std::string& name : skipped)
+				list += (list.empty() ? "" : ", ") + name;
+			Output::debug("Empty, so not saved: " + list + ".");
+			skipped.clear();
+		}
 		return nc_filename;
 	}
 

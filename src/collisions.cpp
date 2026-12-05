@@ -294,15 +294,15 @@ namespace Collisions
 
 		if (std::isnan(ln_alpha))
 		{
-			#pragma omp critical
+			// Counted and warned about after the loop; the values at debug
+			Output::count_warning("nan_ln_alpha", 1, "The Coulomb "
+				"logarithm in the collisions was NaN {n} times. Check the "
+				"background for bad Te or ne.");
+			if (Output::shown(Output::Level::debug))
 			{
-				std::cerr << "Error! ln_alpha = nan\n";
-				std::cerr << "  Te = " << Te << '\n';
-				std::cerr << "  ne = " << ne << '\n';
-				std::cerr << "  charge = " << q << '\n';
-				std::cerr << "  debye_length = " << debye_length << '\n';
-				std::cerr << "  expect_b0 = " << expect_b0 << '\n';
-				std::cerr << "  ln_alpha = " << ln_alpha << '\n';
+				Output::debug("ln_alpha = nan at Te = " + Output::num(Te)
+					+ ", ne = " + Output::num(ne) + ", charge "
+					+ Output::num(q));
 			}
 		}
 
@@ -396,23 +396,13 @@ namespace Collisions
 		// since you never know.
 		if (std::isnan(s))
 		{
-			#pragma omp critical
+			Output::count_warning("nan_s", 1, "The collision parameter s "
+				"was NaN {n} times. Check the background for bad Te, ne or "
+				"flows.");
+			if (Output::shown(Output::Level::debug))
 			{
-				std::cerr << "Error! s = nan\n";
-				std::cerr << "  s = " << s << '\n';
-				std::cerr << "  s_coeff = " << s_coeff << '\n';
-				std::cerr << "  dt = " << dt << '\n';
-				std::cerr << "  T = " << T << '\n';
-				std::cerr << "  bkg_vX = " << bkg_vX << '\n';
-				std::cerr << "  bkg_vY = " << bkg_vY << '\n';
-				std::cerr << "  bkg_vZ = " << bkg_vZ << '\n';
-				std::cerr << "  imp_vX = " << vX << '\n';
-				std::cerr << "  imp_vY = " << vY << '\n';
-				std::cerr << "  imp_vZ = " << vZ << '\n';
-				std::cerr << "  inst_g = " << inst_g << '\n';
-				std::cerr << "  inst_gX = " << inst_gX << '\n';
-				std::cerr << "  inst_gY = " << inst_gY << '\n';
-				std::cerr << "  inst_gZ = " << inst_gZ << '\n';
+				Output::debug("s = nan at T = " + Output::num(T) + ", dt = "
+					+ Output::num(dt) + ", g = " + Output::num(inst_g));
 			}
 		}
 
@@ -687,14 +677,15 @@ namespace Collisions
 			const double u {nanbu_one_minus_cos(s, A, rng.next_double())};
 			if (std::isnan(u))
 			{
-				#pragma omp critical
+				Output::count_warning("nan_chi", 1, "The collision "
+					"deflection angle was NaN {n} times. Check the "
+					"background for bad Te or ne.");
+				if (Output::shown(Output::Level::debug))
 				{
-					std::cerr << "Error! 1 - cos chi = nan\n";
-					std::cerr << "  T = " << T << '\n';
-					std::cerr << "  Te = " << Te << '\n';
-					std::cerr << "  ne = " << ne << '\n';
-					std::cerr << "  s = " << s << '\n';
-					std::cerr << "  A = " << A << '\n';
+					Output::debug("1 - cos chi = nan at T = "
+						+ Output::num(T) + ", Te = " + Output::num(Te)
+						+ ", ne = " + Output::num(ne) + ", s = "
+						+ Output::num(s) + ", A = " + Output::num(A));
 				}
 			}
 

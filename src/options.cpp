@@ -4602,8 +4602,8 @@ namespace Options
 	*/
 	OptionsDevice* Options::to_device(int device_id)
 	{
-		std::cerr << "Error! Options::to_device was called but GPU support"
-				  << " was not compiled in.\n";
+		Errors::fatal_error("Options::to_device was called, but Flan was "
+			"built without GPU support.");
 		return nullptr;
 	}
 
@@ -4618,8 +4618,8 @@ namespace Options
 	*/
 	void free_opts(OptionsDevice* opts_d, int device_id)
 	{
-		std::cerr << "Error! Options::free_opts was called but GPU support"
-				  << " was not compiled in.\n";
+		Errors::fatal_error("Options::free_opts was called, but Flan was "
+			"built without GPU support.");
 	}
 
 #endif

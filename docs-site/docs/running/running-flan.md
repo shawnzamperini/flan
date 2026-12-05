@@ -156,10 +156,13 @@ slots (`slot_cap`), or run on the CPU.
 
 ## What a run does
 
-Flan prints a short banner with the version and the number of ranks and
-threads, then loads the options and the background. While particles are
-followed it prints progress updates (`print_interval` controls how many), and
-at the end, any warnings and a summary of where the time went.
+Flan prints a banner with the version and the number of ranks and threads,
+then a section for each stage of the run: the input it read, the
+background, the wall and sputtered source if there is one, the atomic data,
+progress while the particles are followed (`print_interval` sets how many
+lines), the results and the output file. It ends with any warnings and the
+total time. [Reading the Output](reading-output.md) goes through it, and
+the `verbosity` option sets how much is printed.
 
 The results are saved to `<case_name>.nc`, a netCDF file with four groups:
 
@@ -266,7 +269,7 @@ There are example job scripts for:
 
 ## Troubleshooting
 
-If a run stops with an `Error!` message, the message says what's wrong, e.g.,
+If a run stops with an `Error:` message, the message says what's wrong, e.g.,
 an option name or value, a missing file or a background that doesn't match
 the options. For anything else, contact Shawn Zamperini
 ([zamperinis@fusion.gat.com](mailto:zamperinis@fusion.gat.com)).

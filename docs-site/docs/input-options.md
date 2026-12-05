@@ -27,7 +27,7 @@ are grouped by what they control.
 | `seed` | int | `-1` | Base seed for the random number generators. A negative value (the default) seeds them from the clock so each run is different. Set it to 0 or above to make a run repeatable. The MPI rank is added to the seed so each rank gets a different sequence. |
 | `slot_cap` | int | `1048576` | Maximum number of particle slots, i.e., the most particles followed at once. The number of slots used is the smaller of this and `imp_num`. |
 | `print_interval` | int | `10` | Number of progress updates printed while particles are followed. For example, 10 prints an update every 10% of particles. |
-| `verbosity` | string | `"normal"` | How much Flan prints while it runs. `"quiet"`: the banner, warnings, errors and the end of the run. `"normal"`: what a user needs to follow and check a run. `"verbose"`: also details that help check a run, such as file paths and the time spent in each routine. `"debug"`: also details that only help when debugging Flan. Valid values: `"quiet"`, `"normal"`, `"verbose"`, `"debug"`. |
+| `verbosity` | string | `"normal"` | How much Flan prints while it runs. `"quiet"`: the banner, warnings, errors, the output file and the total time. `"normal"`: what a user needs to follow and check a run. `"verbose"`: also details that help check a run, such as file paths and the time spent in each routine. `"debug"`: also details that only help when debugging Flan. See [Reading the Output](running/reading-output.md). Valid values: `"quiet"`, `"normal"`, `"verbose"`, `"debug"`. |
 
 ## Background plasma
 
