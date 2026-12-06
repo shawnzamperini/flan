@@ -124,8 +124,18 @@ namespace Axisym
 	void calc_bfield(const Mesh& mesh, const int nframes,
 		Background::Background& bkg);
 
+	/// A field whose ghost cells came from another code, for report_ghosts
+	struct GhostField
+	{
+		std::string name;
+		const Vectors::ZonedVector<double>* values;
+	};
+
+	std::array<double, 4> ghost_differences(const Zones::Zones& zones,
+		const Vectors::ZonedVector<double>& v);
+
 	void report_ghosts(const Zones::Zones& zones,
-		const Vectors::ZonedVector<double>& v, const std::string& name);
+		const std::vector<GhostField>& fields, const std::string& code);
 
 	void calc_efield_and_flows(Background::Background& bkg,
 		const Vectors::ZonedVector<double>& vp,

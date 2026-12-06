@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "background.h"
+#include "lifetimes.h"
 #include "options.h"
 #include "pcg32.h"
 #include "slots_device.h"
@@ -156,6 +157,17 @@ namespace Slots
 	void fill_slots_cpu(Slots& slots, int& rem_parts, int& alive_slots,
 		const Background::Background& bkg, const Options::Options& opts,
 		std::vector<pcg32>& rngs,
-		const Sputtering::Source* source = nullptr);
+		const Sputtering::Source* source = nullptr,
+		const Lifetimes::Binning* bins = nullptr,
+		Lifetimes::Tally* tally = nullptr);
+
+	// The particles' ages, for the progress estimate
+	double scan_ages_cpu(Slots& slots, const Lifetimes::Binning& bins,
+		Lifetimes::Tally& tally);
+
+	// The same on the GPU (cuda/slots.cu)
+	void enable_lifetimes_gpu(SlotsDevice& slots_d,
+		const Lifetimes::Binning& bins);
+	double scan_ages_gpu(SlotsDevice& slots_d, Lifetimes::Tally& tally);
 }
 

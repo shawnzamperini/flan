@@ -275,10 +275,6 @@ namespace Boris
 		const int zidx_neighbor {bkg.get_zones().neighbor_index(zone, 2,
 			slots.z()[i], zidx)};
 
-		//std::cout << "t: " << tidx << "\t" << tidx_neighbor << "\n";
-		//std::cout << "x: " << xidx << "\t" << xidx_neighbor << "\n";
-		//std::cout << "y: " << yidx << "\t" << yidx_neighbor << "\n";
-		//std::cout << "z: " << zidx << "\t" << zidx_neighbor << "\n";
 
 		// Time between neighboring t frames
 		const double frame_dt {bkg.get_times()[tidx_neighbor] 
@@ -520,32 +516,6 @@ namespace Boris
 		//	bkg.get_dYdz()(xidx, yidx, zidx),
 		//	bkg.get_dZdz()(xidx, yidx, zidx)};
 
-		// Check that coordinate system is mostly correct
-		/*
-		std::cout << "J = " << Utilities::dot_product(e_1, 
-			Utilities::cross_product(e_2, e_3)) << '\n';
-		std::cout << "e_1: " << e_1[0] << '\t' << e_1[1] << '\t' << e_1[2] << '\n';
-		std::cout << "e_2: " << e_2[0] << '\t' << e_2[1] << '\t' << e_2[2] << '\n';
-		std::cout << "e_3: " << e_3[0] << '\t' << e_3[1] << '\t' << e_3[2] << '\n';
-		std::cout << "e1: " << e1[0] << '\t' << e1[1] << '\t' << e1[2] << '\n';
-		std::cout << "e2: " << e2[0] << '\t' << e2[1] << '\t' << e2[2] << '\n';
-		std::cout << "e3: " << e3[0] << '\t' << e3[1] << '\t' << e3[2] << '\n';
-		std::cout << "e_1 * e_1 = " << Utilities::dot_product(e_1, e_1) << '\n';
-		std::cout << "e_1 * e_2 = " << Utilities::dot_product(e_1, e_2) << '\n';
-		std::cout << "e_1 * e_3 = " << Utilities::dot_product(e_1, e_3) << '\n';
-		std::cout << "e_2 * e_2 = " << Utilities::dot_product(e_2, e_2) << '\n';
-		std::cout << "e_2 * e_3 = " << Utilities::dot_product(e_2, e_3) << '\n';
-		std::cout << "e_3 * e_3 = " << Utilities::dot_product(e_3, e_3) << '\n';
-		std::cout << "e1 * e_1 = " << Utilities::dot_product(e1, e_1) << '\n';
-		std::cout << "e1 * e_2 = " << Utilities::dot_product(e1, e_2) << '\n';
-		std::cout << "e1 * e_3 = " << Utilities::dot_product(e1, e_3) << '\n';
-		std::cout << "e2 * e_1 = " << Utilities::dot_product(e2, e_1) << '\n';
-		std::cout << "e2 * e_2 = " << Utilities::dot_product(e2, e_2) << '\n';
-		std::cout << "e2 * e_3 = " << Utilities::dot_product(e2, e_3) << '\n';
-		std::cout << "e3 * e_1 = " << Utilities::dot_product(e3, e_1) << '\n';
-		std::cout << "e3 * e_2 = " << Utilities::dot_product(e3, e_2) << '\n';
-		std::cout << "e3 * e_3 = " << Utilities::dot_product(e3, e_3) << '\n';
-		*/
 
 		// Calculate velocity vector in computational coordinates using
 		// interpolated reciprocal basis vector.

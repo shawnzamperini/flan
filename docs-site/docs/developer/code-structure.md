@@ -519,16 +519,63 @@ is between them.
 | `Interpolate`, `Indices`, `Utilities` | Interpolation, cell lookup and other helpers. |
 | `Vectors` | `Vector3D` and `Vector4D`. |
 | `Errors` | `fatal_error` and `check_cuda` (see below). |
+| `Output` | Everything printed to the user: sections, wrapped messages, aligned fields, warnings, number formats and the verbosity levels (`include/output.h`). |
 | `Timer`, `Constants`, `Nanbu` | Timing, physical constants and the tabulated Nanbu A(s). |
 
 ## Errors
 
 An error that would give wrong results if the run carried on stops it with
-`Errors::fatal_error(msg)` (`src/errors.cpp`). It prints the message with the
-MPI rank and calls `MPI_Abort`, so every rank stops, not just the one that hit
-the error. `Errors::check_cuda` does the same for a failed CUDA call. Device
-code can't stop the run itself. A kernel that finds a problem the run can
-continue past counts it instead, and the host reports the count at the end.
+`Errors::fatal_error(msg)` (`src/errors.cpp`). It prints the message on
+stderr with the MPI rank, wrapped by `Output::error_text`, and calls
+`MPI_Abort`, so every rank stops, not just the one that hit the error.
+`Errors::check_cuda` does the same for a failed CUDA call. Device code can't
+stop the run itself. A kernel that finds a problem the run can continue past
+counts it instead, and the host reports the count at the end.
+
+## Printing output
+
+Everything Flan prints for the user goes through `Output` (`include/output.h`),
+so the whole run looks the same; [Reading the Output](../running/reading-output.md)
+shows the result. Don't write to `std::cout` or `std::cerr` directly. The
+exceptions are `Errors::fatal_error`, and `printf` in GPU kernels and in the
+CUDA error checks of debug builds, since device code can't call `Output`.
+
+- **Rank 0 only.** `Output` prints only on rank 0, so a message needs no rank
+  check. Data that only rank 0 has after a reduction still needs one around
+  the code that computes it.
+- **Sections and fields.** Each stage of a run opens with
+  `Output::section("Name")`. Inside it, values are `Output::field("Label",
+  value)` lines, whose values line up at `Output::value_column`. A label
+  longer than 12 characters pushes its value out of line, so keep labels
+  short. A field with an empty label continues the one above. Sentences
+  are `Output::info`.
+- **Width.** No line is wider than `Output::width` (72). `field`, `info`
+  and `warn` wrap at word boundaries with a hanging indent. Join words that
+  shouldn't be split with `Output::together`. Tables laid out by hand go
+  through `Output::raw` and must fit too.
+- **Levels.** Each message has a level, and the `verbosity` option sets the
+  highest one printed. `normal` is what a user needs to follow and check a
+  run. `verbose` (`Output::detail`, or a `Level` argument) adds what helps
+  check it, such as file paths, memory and timing. `debug` (`Output::debug`)
+  adds what only helps when working on Flan. `quiet` is for warnings, the
+  output file and the total time. Silence is fine: a check that passes needs
+  at most one line, and an option left at its default usually none.
+- **Numbers.** Format them with `Output::num` (three significant figures,
+  with a unit), `exact` (an input value as given), `count` (thousands
+  separators), `percent`, `duration`, `bytes` and `range`, never with
+  `operator<<` defaults.
+- **Warnings.** `Output::warn` prints a warning where it happens and keeps
+  it for the list at the end of the run. Say what went wrong and what to
+  do about it. Something that can happen many times, once per particle or
+  per frame, is counted with `Output::count_warning(key, n, text)`, where
+  `{n}` in the text becomes the total. `Output::report_counts` (collective)
+  then sums the counts over the ranks and prints each as one warning.
+- **Progress.** A stage that can take more than a few seconds reports
+  progress through `Output::Progress`, which prints one line per step, or
+  only the slow steps. The main loop has its own, `RunProgress`
+  (`particle_progress.h`), with the time left. Progress is one line per
+  update, never a line rewritten in place, so it reads the same in a log
+  file. Nothing is printed per particle, per step or per array.
 
 ## Building and testing
 

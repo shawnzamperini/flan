@@ -28,6 +28,7 @@
 #include "errors.h"
 #include "flan_types.h"
 #include "options.h"
+#include "output.h"
 #include "read_bkg.h"
 #include "read_gkyl.h"
 #include "vectors.h"
@@ -180,8 +181,11 @@ namespace Gkyl
 		// Plasma
 		// --------------------
 
-		std::cout << "Loading Gkeyll data...\n";
-		std::cout << "  - Electron density\n";
+		// Progress through the quantities read, which takes a while when
+		// pgkyl has to convert the files first
+		const bool bimax {opts.gkyl_moment_type() == "bimaxwellian"};
+		Output::Progress progress(bimax ? 14 : 11, false);
+		progress.step("electron density");
 		read_elec_density(grid_data, gkyl_ne, opts);
 
 		// After the first array, confirm that the number of times read
@@ -193,22 +197,20 @@ namespace Gkyl
 		// should fail!).
 		check_tdim(gkyl_ne, opts);
 
-		std::cout << "  - Electron temperature\n";
+		progress.step("electron temperature");
 		read_elec_temperature(grid_data, gkyl_te, opts);
 
-		std::cout << "  - Ion temperature\n";
+		progress.step("ion temperature");
 		read_ion_temperature(grid_data, gkyl_ti, opts);
 
-		std::cout << "  - Plasma potential\n";
+		progress.step("plasma potential");
 		read_potential(grid_data, gkyl_vp, opts);
 
-		//std::cout << "  - Magnetic field magnitude\n";
 		//read_magnetic_magnitude(grid_data, gkyl_bmag, opts);
 
 		// Calculate the Cartesian (X,Y,Z) coordinate of each cell center.
 		// These aren't actually used, but left here just in case they become
 		// useful in the future.
-		//std::cout << "  - X,Y,Z coordinates\n";
 		//calc_cell_XYZ_centers(grid_data, opts);
 		//calc_cell_XYZ_edges(grid_data, opts);
 
@@ -221,12 +223,12 @@ namespace Gkyl
 		// Geometry
 		// --------------------
 
-		std::cout << "  - Jacobian\n";
+		progress.step("Jacobian");
 		read_jacobian(grid_data, gkyl_J, opts);
 
 		// Metric coefficients. Each has its own vector. Not actually used in
 		// Flan but it can be useful in post-analysis.
-		std::cout << "  - Metric coefficients\n";
+		progress.step("metric coefficients");
 		read_gij(grid_data, gkyl_gij_00, opts, "00");
 		read_gij(grid_data, gkyl_gij_01, opts, "01");
 		read_gij(grid_data, gkyl_gij_02, opts, "02");
@@ -237,7 +239,7 @@ namespace Gkyl
 		// Tangent (covariant) basis vectors (dX/dx). We don't actually need
 		// these, but they're included here for completeness just in case
 		// they become needed.
-		std::cout << "  - Tangent basis vectors\n";
+		progress.step("tangent basis vectors");
 		read_tangent_basis(grid_data, gkyl_dXdx, opts, "Xx");
 		read_tangent_basis(grid_data, gkyl_dYdx, opts, "Yx");
 		read_tangent_basis(grid_data, gkyl_dZdx, opts, "Zx");
@@ -249,7 +251,7 @@ namespace Gkyl
 		read_tangent_basis(grid_data, gkyl_dZdz, opts, "Zz");
 
 		// Reciprocal (contravariant) basis vectors (dx/dX)
-		std::cout << "  - Reciprocal basis vectors\n";
+		progress.step("reciprocal basis vectors");
 		read_reciprocal_basis(grid_data, gkyl_dxdX, opts, "xX");
 		read_reciprocal_basis(grid_data, gkyl_dxdY, opts, "xY");
 		read_reciprocal_basis(grid_data, gkyl_dxdZ, opts, "xZ");
@@ -261,7 +263,7 @@ namespace Gkyl
 		read_reciprocal_basis(grid_data, gkyl_dzdZ, opts, "zZ");
 
 		// Covariant components of the magnetic field
-		std::cout << "  - Covariant components\n";
+		progress.step("covariant components of b");
 		read_covariant_comp_b(grid_data, gkyl_b_x, gkyl_b_y, gkyl_b_z, opts);
 
 		// --------------------
@@ -276,7 +278,7 @@ namespace Gkyl
 		// read_magnetic_field, where it loads the Cartesian unit vector,
 		// rescales it to 1.0 magnitude and then multiplies each component
 		// by Bmag. It seems to work fine, but keep an eye on it.
-		std::cout << "  - Magnetic field\n";
+		progress.step("magnetic field");
 		//calc_magnetic_field(grid_data, gkyl_bX, gkyl_bY, gkyl_bZ, gkyl_bR,
 		//	gkyl_b_x, gkyl_b_y, gkyl_b_z, gkyl_dxdX, gkyl_dxdY, gkyl_dxdZ,
 		//	gkyl_dydX, gkyl_dydY, gkyl_dydZ, gkyl_dzdX, gkyl_dzdY, gkyl_dzdZ,
@@ -285,7 +287,7 @@ namespace Gkyl
 			gkyl_bmag, opts);
 
 		// At this point we can calculate gradient fields (E, gradB)
-		std::cout << "  - Calculating gradient fields\n";
+		progress.step("gradients of the fields");
 		calc_gradients(grid_data, gkyl_vp, gkyl_eX, gkyl_eY, gkyl_eZ,
 			gkyl_emag, gkyl_bmag, gkyl_dbdX, gkyl_dbdY, gkyl_dbdZ,
 			gkyl_dxdX, gkyl_dxdY, gkyl_dxdZ,
@@ -295,8 +297,9 @@ namespace Gkyl
 		// Electric field gradient (optional)
 		if (opts.calc_grad_elec_int() == 1)
 		{
-			std::cout << "  - Warning: Electric field gradient requested but "
-				<< "not implemented! It's easy though, ask Shawn to do it.\n";
+			Output::warn("calc_grad_elec is \"on\", but the gradient of "
+				"the electric field isn't implemented for Gkeyll "
+				"backgrounds, so it is left out.");
 		}
 
 		// --------------------
@@ -308,16 +311,16 @@ namespace Gkyl
 		// background flow calculation, which are used in the collision
 		// model. If you don't need collisions, then the other moment file
 		// types are fine and this section is safely skipped.
-		if (opts.gkyl_moment_type() == "bimaxwellian")
+		if (bimax)
 		{
-			std::cout << "  - Ion parallel flow\n";
+			progress.step("ion parallel flow");
 			read_par_flow(grid_data, gkyl_uz, opts);
 
-			std::cout << "  - Ion perpendicular thermal velocity\n";
+			progress.step("ion perpendicular thermal velocity");
 			read_ion_vperp_sq(grid_data, gkyl_viperp_sq, opts);
 
 			// Calculate the background flows in each Cartesian direction
-			std::cout << "  - Calculating background flow\n";
+			progress.step("background flow");
 			calc_bkg_flow(grid_data, gkyl_uz, gkyl_uX, gkyl_uY, gkyl_uZ,
 				gkyl_bX, gkyl_bY, gkyl_bZ, gkyl_eX, gkyl_eY, gkyl_eZ,
 				gkyl_dbdX, gkyl_dbdY, gkyl_dbdZ, gkyl_viperp_sq, opts);
@@ -506,7 +509,6 @@ namespace Gkyl
 				{
 					ntimes = std::stoi(line);
 					ntimes_read = true;
-					//std::cout << "Reading " << ntimes << " times\n";
 
 					// Set the capacity of the vector now that we know what
 					// it will be.
@@ -592,7 +594,6 @@ namespace Gkyl
 					// x values are all printed, then the y then the z.
 					ngrid = dims[0] + dims[1] + dims[2];
 					ngrid_read = true;
-					//std::cout << "Reading " << ngrid << " grid values\n";
 
 					// Set the capacity of the vectors now that we know them.
 					grid_x.reserve(dims[0]);
@@ -786,9 +787,12 @@ namespace Gkyl
 	* @tparam T Floating-point type of the values.
 	* @param vec Values to modify in place.
 	* @param floor_val Minimum allowed value.
+	* @param name Name of the quantity and its floor option, for the
+	*        message.
 	*/
 	template <typename T>
-	void set_vec_floor(Vectors::Vector4D<T>& vec, const double floor_val)
+	void set_vec_floor(Vectors::Vector4D<T>& vec, const double floor_val,
+		const std::string& name)
 	{
 		// Variable to keep track of number of replaced values
 		int num_replaced {};
@@ -815,8 +819,12 @@ namespace Gkyl
 		}
 
 		// Notify user of how many values were replaced
-		if (num_replaced > 0) std::cout << "  " << num_replaced
-			<< " values were below and replaced by " << floor_val << '\n';
+		if (num_replaced > 0)
+		{
+			Output::detail(name + ": " + Output::count(num_replaced)
+				+ " values below " + Output::exact(floor_val)
+				+ " were raised to it.");
+		}
 	}
 
 
@@ -873,7 +881,6 @@ namespace Gkyl
 
 		if (std::filesystem::exists(filename) && !force_load)
 		{
-			//std::cout << "Previous file located\n";
 			if (data_type == "density" || data_type == "temperature"
 				|| data_type == "par_flow" || data_type == "vperp_sq")
 			{
@@ -961,7 +968,6 @@ namespace Gkyl
 		// Execute the command to save the files
 		std::string tmp_str {read_gkyl_cmd_ss.str()};
 		const char* read_gkyl_cmd {tmp_str.c_str()};
-		//std::cout << read_gkyl_cmd << '\n';
 		[[maybe_unused]] int sys_result {system(read_gkyl_cmd)};
 
 		// Load the times for each frame in a vector<double>
@@ -987,7 +993,6 @@ namespace Gkyl
 		// cannot be used on a const lvalue reference. So we create
 		// the tmp rvalue and then pass it in, where the data is then
 		// moved from tmp into gkyl_data.
-		//std::cout << "Loading " << data_type << "...\n";
 		if (data_type == "density" || data_type == "temperature"
 			|| data_type == "par_flow" || data_type == "vperp_sq")
 		{
@@ -1028,7 +1033,7 @@ namespace Gkyl
 		// for longer simulations. Delete above commented code when ready.
 		read_data_pgkyl(opts.gkyl_elec_name(), "density", grid_data, gkyl_ne,
 			opts, 0);
-		set_vec_floor(gkyl_ne, opts.min_ne());
+		set_vec_floor(gkyl_ne, opts.min_ne(), "Electron density (min_ne)");
 	}
 
 
@@ -1049,7 +1054,7 @@ namespace Gkyl
 		// mass so it can calculate temperature correctly.
 		read_data_pgkyl(opts.gkyl_elec_name(), "temperature", grid_data,
 			gkyl_te, opts, opts.gkyl_elec_mass_amu());
-		set_vec_floor(gkyl_te, opts.min_te());
+		set_vec_floor(gkyl_te, opts.min_te(), "Electron temperature (min_te)");
 	}
 
 
@@ -1070,7 +1075,7 @@ namespace Gkyl
 		// mass so it can calculate temperature correctly.
 		read_data_pgkyl(opts.gkyl_ion_name(), "temperature", grid_data,
 			gkyl_ti, opts, opts.gkyl_ion_mass_amu());
-		set_vec_floor(gkyl_ti, opts.min_ti());
+		set_vec_floor(gkyl_ti, opts.min_ti(), "Ion temperature (min_ti)");
 	}
 
 
@@ -1247,10 +1252,12 @@ namespace Gkyl
 		{
 			double outside_tol_perc {static_cast<double>(outside_tol)
 				/ static_cast<double>(tdim* xdim * ydim * zdim) * 100};
-			std::cout << "  " << outside_tol << " values ("
-				<< outside_tol_perc << "%)  outside of [" << unit_tol_min
-				<< ", " << unit_tol_max << "]\n";
-			std::cout << "  This may be fine...\n";
+			Output::detail("Magnetic field: the unit vector's length was "
+				"outside [" + Output::exact(unit_tol_min) + ", "
+				+ Output::exact(unit_tol_max) + "] in "
+				+ Output::count(outside_tol) + " cells ("
+				+ Output::percent(outside_tol_perc / 100.0, 1) + "), and "
+				"was normalized there.");
 		}
 	}
 
@@ -1597,8 +1604,6 @@ namespace Gkyl
 			// Calculate x,y,z partial derivative for Vp and B. Using
 			// central difference formula, reverting to forward or
 			// backward for the edge cases.
-			//std::cout << i << " " << j << " " << k << " " << l << ": "
-			//	<< "Vp = " << gkyl_vp(i,j,k,l) << '\n';
 
 			// x
 			double dVpdx {};
@@ -1798,7 +1803,6 @@ namespace Gkyl
 		#pragma omp parallel for
 		for (int i = 0; i < dim1; ++i)
 		{
-		//std::cout << i+1 << "/" << dim1 << '\n';
 		for (int j {}; j < dim2; ++j)
 		{
 		for (int k {}; k < dim3; ++k)
@@ -1811,8 +1815,6 @@ namespace Gkyl
 			//std::get<11>(grid_data)(i,j,k) = Y;
 			//std::get<12>(grid_data)(i,j,k) = Z;
 
-			//std::cout << "X, Y, Z, R: " << X << ", " << Y << ", "
-			//	<< Z << ", " << std::sqrt(X*X+Y*Y) << '\n';
 		}
 		}
 		}

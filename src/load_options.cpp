@@ -18,6 +18,7 @@
 #include "flan_types.h"  // For Inputs type
 #include "load_options.h"
 #include "options.h"
+#include "output.h"
 
 
 namespace Options
@@ -1118,6 +1119,13 @@ namespace Options
 				assign_option<int>(set_func, var, key);
 			}
 
+			else if (key == "verbosity")
+			{
+				auto set_func = std::bind(&Options::set_verbosity, &opts,
+					std::placeholders::_1);
+				assign_option<std::string>(set_func, var, key);
+			}
+
 			else if (key == "openadas_root")
 			{
 				auto set_func = std::bind(&Options::set_openadas_root, &opts,
@@ -1211,8 +1219,8 @@ namespace Options
 	* if needed.
 	*
 	* Currently this checks that:
-	*  - Nanbu collisions are used with BiMaxwellian moments from Gkeyll.
-	*    If not, collisions are turned off.
+	*  - Nanbu collisions on a Gkeyll background are used with its
+	*    BiMaxwellian moments. If not, collisions are turned off.
 	*  - A periodic x, y or z boundary is periodic on both the minimum and
 	*    maximum side. If only one side is, both are set to periodic.
 	*  - An "lcfs" z boundary is used on both the minimum and maximum side.
@@ -1228,12 +1236,14 @@ namespace Options
 	*/
 	void crosscheck_options(Options& opts)
 	{
-		// Nanbu collisions require BiMaxwellian moments from Gkeyll
-		if (opts.imp_collisions() == "nanbu"
+		// Nanbu collisions on a Gkeyll background need its BiMaxwellian
+		// moments (the other backgrounds always have what they need)
+		if (opts.bkg_source() == "gkeyll" && opts.imp_collisions() == "nanbu"
 			&& opts.gkyl_moment_type() != "bimaxwellian")
 		{
-			std::cout << "Warning! Nanbu collisions requires BiMaxwellianMoment"
-				<< " files from Gkeyll. Collisions are being turned OFF.\n";
+			Output::warn("Nanbu collisions need Gkeyll's BiMaxwellian "
+				"moments (gkyl_moment_type = \"bimaxwellian\"), so "
+				"collisions are off.");
 			opts.set_imp_collisions("off");
 		}
 
@@ -1250,10 +1260,10 @@ namespace Options
 		{
 			if ((min_type == "periodic") != (max_type == "periodic"))
 			{
-				std::cout << "Warning! min_" << dir << "bound_type = "
-					<< min_type << " and max_" << dir << "bound_type = "
-					<< max_type << ", but a periodic boundary must be "
-					<< "periodic on both sides. Setting both to periodic.\n";
+				Output::warn("min_" + dir + "bound_type is \"" + min_type
+					+ "\" and max_" + dir + "bound_type is \"" + max_type
+					+ "\", but a periodic boundary must be on both sides, "
+					"so both are periodic.");
 				(opts.*set_min)("periodic");
 				(opts.*set_max)("periodic");
 			}
@@ -1273,10 +1283,10 @@ namespace Options
 		if ((opts.min_zbound_type() == "lcfs")
 			!= (opts.max_zbound_type() == "lcfs"))
 		{
-			std::cout << "Warning! min_zbound_type = "
-				<< opts.min_zbound_type() << " and max_zbound_type = "
-				<< opts.max_zbound_type() << ", but an lcfs boundary must be "
-				<< "used on both sides. Setting both to lcfs.\n";
+			Output::warn("min_zbound_type is \"" + opts.min_zbound_type()
+				+ "\" and max_zbound_type is \"" + opts.max_zbound_type()
+				+ "\", but an lcfs boundary must be on both sides, so both "
+				"are lcfs.");
 			opts.set_min_zbound_type("lcfs");
 			opts.set_max_zbound_type("lcfs");
 		}
@@ -1290,9 +1300,8 @@ namespace Options
 		// Turn off GPU option if it was turned on for a CPU-only build.
 		if (opts.use_gpu_int() > 0)
 		{
-			std::cout << "GPU acceleration requested (use_gpu = " 
-				<< opts.use_gpu() << ") but Flan was built without GPU "
-				"support. Turning off.";
+			Output::warn("use_gpu is \"" + opts.use_gpu() + "\", but Flan "
+				"was built without GPU support, so the run is on the CPU.");
 			opts.set_use_gpu("off");
 		}
 #endif

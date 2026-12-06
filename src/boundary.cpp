@@ -13,8 +13,10 @@
 * edges. The per-particle routines are in boundary_hd.h, shared with the
 * GPU version in cuda/boundary.cu.
 */
+#include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstdio>
 #include <iostream>
 #include <omp.h>
 #include <sstream>
@@ -27,6 +29,7 @@
 #include "errors.h"
 #include "indices.h"
 #include "options.h"
+#include "output.h"
 #include "pcg32.h"
 #include "slots.h"
 #include "sputtering.h"
@@ -57,7 +60,7 @@ namespace Boundary
 	}
 
 	/**
-	* Sums the particle fates over every MPI rank and prints them on rank 0.
+	* Sums the particle fates over every MPI rank, onto rank 0.
 	*
 	* Must be called by every rank.
 	*
@@ -65,7 +68,7 @@ namespace Boundary
 	* @return The sums over every rank on rank 0. Other ranks get their own
 	*         counts back.
 	*/
-	Fates print_fates(const Fates& fates)
+	Fates reduce_fates(const Fates& fates)
 	{
 		std::array<long long, 10> local {fates.crossings, fates.absorbed,
 			fates.wall, fates.chi, fates.core, fates.time_end,
@@ -80,30 +83,6 @@ namespace Boundary
 		MPI_Comm_rank(MPI_COMM_WORLD, &rank);
 		if (rank != 0) return fates;
 
-		std::cout << "Particle fates at the boundaries:\n"
-			<< "  " << total[0] << " crossings into another zone\n"
-			<< "  " << total[1] << " absorbed at an absorbing face\n"
-			<< "  " << total[2] << " absorbed at a wall face\n"
-			<< "  " << total[3] << " absorbed inside the wall mask (chi)\n"
-			<< "  " << total[4] << " put back in at the core\n"
-			<< "  " << total[5] << " reached the end of the background "
-				"time\n";
-		if (total[6])
-		{
-			std::cout << "  " << total[6] << " absorbed after crossing too "
-				"many zone faces in one step\n";
-		}
-		if (total[8])
-		{
-			std::cout << "  " << total[8] << " of those absorbed at a wall "
-				"carried on as self-sputtered atoms\n";
-		}
-		if (total[9])
-		{
-			std::cout << "  " << total[9] << " of those absorbed at a wall "
-				"carried on as reflected atoms\n";
-		}
-
 		Fates sum {};
 		sum.crossings = total[0];
 		sum.absorbed = total[1];
@@ -116,6 +95,74 @@ namespace Boundary
 		sum.self_sputtered = total[8];
 		sum.reflected = total[9];
 		return sum;
+	}
+
+	/**
+	* Prints the particle fates as a field of the Results section: where
+	* the particles ended, the non-zero ones only,
+	*
+	*   Fates         16,728 on the wall, 2,616 reached imp_max_time
+	*
+	* or at verbose every count, including the events a particle carries
+	* on from (crossings, core, self-sputtering, reflection), one per line
+	* with the counts lined up.
+	*
+	* @param fates The counts, summed over the ranks (reduce_fates).
+	*/
+	void print_fates(const Fates& fates)
+	{
+		// Where particles end. One landing on the wall and carried on as a
+		// self-sputtered or reflected atom ends again later, so these can
+		// add up to more than the particles followed.
+		const std::array<std::pair<long long, const char*>, 6> ends {{
+			{fates.wall, "on the wall"},
+			{fates.absorbed, "at absorbing faces"},
+			{fates.chi, "in the wall mask"},
+			{fates.time_end, "at the end of the background time"},
+			{fates.max_time, "reached imp_max_time"},
+			{fates.runaway, "stopped after too many zone crossings"}}};
+		// At verbose, every count instead, including the events a
+		// particle carries on from, the counts lined up in the value column
+		if (Output::shown(Output::Level::verbose))
+		{
+			const std::array<std::pair<long long, const char*>, 10> all {{
+				{fates.wall, "absorbed at a wall face"},
+				{fates.self_sputtered, "  of those, carried on self-sputtered"},
+				{fates.reflected, "  of those, carried on reflected"},
+				{fates.absorbed, "absorbed at an absorbing face"},
+				{fates.chi, "absorbed inside the wall mask (chi)"},
+				{fates.time_end, "reached the end of the background time"},
+				{fates.max_time, "reached imp_max_time"},
+				{fates.runaway, "absorbed after too many zone crossings"},
+				{fates.crossings, "crossings into another zone"},
+				{fates.core, "put back in at the core"}}};
+			int count_width {};
+			for (const auto& [n, what] : all)
+			{
+				count_width = std::max(count_width, static_cast<int>(
+					Output::count(n).size()));
+			}
+			std::string table {};
+			for (const auto& [n, what] : all)
+			{
+				char row[128];
+				std::snprintf(row, sizeof(row), "%-*s%*s  %s\n",
+					Output::value_column, table.empty() ? "  Fates" : "",
+					count_width, Output::count(n).c_str(), what);
+				table += row;
+			}
+			Output::raw(Output::Level::verbose, table);
+			return;
+		}
+
+		std::string text {};
+		for (const auto& [n, what] : ends)
+		{
+			if (n == 0) continue;
+			text += (text.empty() ? "" : ", ") + Output::together(
+				Output::count(n) + " " + what);
+		}
+		Output::field("Fates", text.empty() ? "none recorded" : text);
 	}
 
 	/**
@@ -325,16 +372,8 @@ namespace Boundary
 			int wall_face {};
 			state = check_faces(view, params, pos, zone, turn, rng, tally,
 				wall_face);
-			if (tally.n[fate_runaway])
-			{
-				#pragma omp critical
-				{
-					std::cerr << "Warning! A particle crossed more than "
-						<< max_crossings << " zone faces in one step and "
-						"was absorbed. Check the zone connections or use a "
-						"smaller time step.\n";
-				}
-			}
+			// A particle that crossed too many zone faces is counted in
+			// the fates (runaway), and warned about after the loop
 
 			// Landed on a wall face: where on it, and maybe a
 			// self-sputtered atom carries on from there

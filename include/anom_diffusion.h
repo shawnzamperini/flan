@@ -93,10 +93,11 @@ namespace AnomDiffusion
 		* @param bkg The background.
 		* @param opts Simulation options: the coefficients, the time step,
 		*        and bkg_source.
-		* @param verbose Print (rank 0 only).
+		* @param report Print the report (under its own heading; only rank
+		*        0 prints).
 		*/
 		Diffusion(const Background::Background& bkg,
-			const Options::Options& opts, bool verbose);
+			const Options::Options& opts, bool report);
 
 		/// The fields and coefficients for step_one
 		DiffusionView view() const;

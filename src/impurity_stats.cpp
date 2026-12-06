@@ -23,6 +23,7 @@
 #include "errors.h"
 #include "flan_types.h"
 #include "impurity_stats.h"
+#include "output.h"
 #include "impurity_stats_device.h"
 #include "options.h"
 #include "slots.h"
@@ -883,9 +884,9 @@ namespace Impurity
 	/**
 	* Copies the statistics from a GPU and adds them to this object.
 	*
-	* Waits for the device to finish, copies each array back to the host and
-	* adds it to the matching array here, printing progress as it goes. Does
-	* nothing if GPU support was not compiled in.
+	* Waits for the device to finish (stopping the run if a kernel failed),
+	* copies each array back to the host and adds it to the matching array
+	* here. Does nothing if GPU support was not compiled in.
 	*
 	* @param stats_d StatisticsDevice struct returned by to_device.
 	* @param device_id ID of the GPU holding the statistics.
@@ -915,48 +916,39 @@ namespace Impurity
 		cudaError_t err = cudaDeviceSynchronize();
 		if (err != cudaSuccess)
 		{
-			std::cerr << "Error on GPU #" << device_id << " before copying "
-				"the statistics: " << cudaGetErrorString(err) << "\n";
+			Errors::fatal_error("GPU " + std::to_string(device_id) + " failed "
+				"while following the particles: "
+				+ std::string(cudaGetErrorString(err)) + ".");
 		}
 
 		// Copy over from GPU to host
-		std::cout << "Copying data from GPU #" << device_id << " (N = " 
-			<< N << ")...\n";
+		Output::debug("Copying the statistics from GPU " + std::to_string(
+			device_id) + " (" + Output::count(static_cast<std::int64_t>(N))
+			+ " cells).");
 		cudaSetDevice(device_id);
-		std::cout << "  - counts\n";
 		cudaMemcpy(counts_h.data(), stats_d.counts, N * sizeof(int), 
 			cudaMemcpyDeviceToHost);
-		std::cout << "  - weights\n";
 		cudaMemcpy(weights_h.data(), stats_d.weights, N * sizeof(double), 
 			cudaMemcpyDeviceToHost);
-		std::cout << "  - vX\n";
 		cudaMemcpy(vX_h.data(), stats_d.vX, N * sizeof(double), 
 			cudaMemcpyDeviceToHost);
-		std::cout << "  - vY\n";
 		cudaMemcpy(vY_h.data(), stats_d.vY, N * sizeof(double), 
 			cudaMemcpyDeviceToHost);
-		std::cout << "  - vZ\n";
 		cudaMemcpy(vZ_h.data(), stats_d.vZ, N * sizeof(double), 
 			cudaMemcpyDeviceToHost);
-		std::cout << "  - vx\n";
 		cudaMemcpy(vx_h.data(), stats_d.vx, N * sizeof(double), 
 			cudaMemcpyDeviceToHost);
-		std::cout << "  - vy\n";
 		cudaMemcpy(vy_h.data(), stats_d.vy, N * sizeof(double), 
 			cudaMemcpyDeviceToHost);
-		std::cout << "  - vz\n";
 		cudaMemcpy(vz_h.data(), stats_d.vz, N * sizeof(double), 
 			cudaMemcpyDeviceToHost);
-		std::cout << "  - Nanbu s\n";
 		cudaMemcpy(s_h.data(), stats_d.s, N * sizeof(double), 
 			cudaMemcpyDeviceToHost);
-		std::cout << "  - charge\n";
 		cudaMemcpy(charge_h.data(), stats_d.q, N * sizeof(double), 
 			cudaMemcpyDeviceToHost);
 
 		// Add statistics into this object. The arrays have the same layout
 		// as the GPU's, so they're added element by element.
-		std::cout << "Adding to host object...\n";
 		#pragma omp parallel for
 		for (std::size_t idx = 0; idx < N; ++idx)
 		{

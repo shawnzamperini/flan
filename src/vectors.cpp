@@ -397,11 +397,8 @@ namespace Vectors
 		, m_dim4 {v.m_dim4}
 		, m_size {v.m_size}
 	{
-		// This is a useful warning to check. Generally don't want to do
-		// this, but it is needed when creating private copies of vectors
-		// for each OpenMP thread.
-		//std::cout << "Warning! Why are you making an expensive copy"
-		//	<< " of a Vector4D?\n";
+		// An expensive copy, best avoided, but needed for the private
+		// copies of vectors each OpenMP thread makes
 	}
 	
 	/**
@@ -725,10 +722,6 @@ namespace Vectors
 			m_dim1, std::vector<std::vector<std::vector<T>>>(
 			m_dim2, std::vector<std::vector<T>>(
 			m_dim3, std::vector<T>(m_dim4, 0.0))));
-		std::cout << "as_4d dim1 = " << vec.size() << "\n";
-		std::cout << "as_4d dim2 = " << vec[0].size() << "\n";
-		std::cout << "as_4d dim3 = " << vec[0][0].size() << "\n";
-		std::cout << "as_4d dim4 = " << vec[0][0][0].size() << "\n";
 		for (int i {}; i < m_dim1; ++i)
 		{
 			for (int j {}; j < m_dim2; ++j)

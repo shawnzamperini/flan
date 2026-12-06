@@ -7,14 +7,15 @@
 
 #include <algorithm>
 #include <array>
+#include <cctype>
 #include <cmath>
-#include <iostream>
 #include <limits>
 #include <omp.h>
 #include <vector>
 
 #include "anom_diffusion.h"
 #include "errors.h"
+#include "output.h"
 #include "zones.h"
 
 #ifdef USE_CUDA
@@ -94,48 +95,51 @@ namespace AnomDiffusion
 	}
 
 	Diffusion::Diffusion(const Background::Background& bkg,
-		const Options::Options& opts, const bool verbose)
+		const Options::Options& opts, const bool report)
 		: m_D_r {opts.imp_anom_diff_rad()},
 		m_D_b {opts.imp_anom_diff_binorm()}
 	{
 		build(bkg);
 
-		if (!verbose) return;
+		if (!report) return;
 
+		// The coefficients are in the Input section, so this is the check
+		// that matters: the rms step against the cells it crosses
+		Output::section("Anomalous diffusion");
 		const double dt {opts.imp_time_step()};
-		std::cout << "Anomalous diffusion: D_r = " << m_D_r << " m2/s, D_b = "
-			<< m_D_b << " m2/s\n";
-		const auto report = [dt](const char* name, const double D,
+		const auto step = [dt](const std::string& name, const double D,
 			const double width)
 		{
 			if (!(D > 0.0)) return;
 			const double sigma {std::sqrt(2.0 * D * dt)};
-			std::cout << "  " << name << ": rms step " << sigma
-				<< " m per time step, smallest cell width along it "
-				<< width << " m\n";
+			std::string name_cap {name};
+			name_cap[0] = static_cast<char>(std::toupper(name_cap[0]));
+			Output::field(name_cap, "rms step " + Output::num(sigma, "m")
+				+ " per time step, " + Output::percent(sigma / width)
+				+ " of the smallest cell width along it ("
+				+ Output::num(width, "m") + ")");
 			if (sigma > 0.1 * width)
 			{
-				std::cout << "  Warning: the " << name << " rms step is "
-					<< "above a tenth of the smallest cell width along it, "
-					<< "so the directions and the geometric drift may not "
-					<< "hold over a step there. Lower imp_time_step.\n";
+				Output::warn("The " + name + " diffusion step is above a "
+					"tenth of the smallest cell width along it, so the "
+					"directions and the geometric drift may not hold over a "
+					"step there. Lower imp_time_step.");
 			}
 		};
-		report("radial", m_D_r, m_min_width_r);
-		report("binormal", m_D_b, m_min_width_b);
+		step("radial", m_D_r, m_min_width_r);
+		step("binormal", m_D_b, m_min_width_b);
 
 		if (m_num_no_dirs > 0)
 		{
-			std::cout << "  Warning: " << m_num_no_dirs << " cells have no "
-				<< "B or no gradient of the radial coordinate across it, so "
-				<< "there's no diffusion in them.\n";
+			Output::warn(Output::count(m_num_no_dirs) + " cells have no B, "
+				"or no gradient of the radial coordinate, so there's no "
+				"anomalous diffusion in them.");
 		}
 		if (opts.bkg_source() == "gkeyll")
 		{
-			std::cout << "  Warning: Gkeyll backgrounds are turbulent, so "
-				<< "they already carry impurities across the field. "
-				<< "Anomalous diffusion is meant for steady backgrounds and "
-				<< "adds to that transport.\n";
+			Output::warn("Gkeyll backgrounds are turbulent, so they already "
+				"carry impurities across the field, and anomalous diffusion "
+				"adds to that. It's meant for steady backgrounds.");
 		}
 	}
 

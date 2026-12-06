@@ -30,6 +30,7 @@
 #include "braginskii.h"
 #include "errors.h"
 #include "flan_types.h"
+#include "output.h"
 #include "vectors.h"
 #include "zones.h"
 
@@ -604,25 +605,24 @@ namespace Axisym
 	}
 
 	/**
-	* Prints how a code's own ghost cells in a field (e.g., SOLEDGE3X's)
-	* differ from what
-	* Zones::Zones::fill_ghosts gives, for the first entry of the leading
-	* dimension (e.g., the first time frame).
+	* How a code's own ghost cells in a field (e.g., SOLEDGE3X's) differ
+	* from what Zones::Zones::fill_ghosts gives, for the first entry of the
+	* leading dimension (e.g., the first time frame).
 	*
 	* The ghost cells are split into those past a single face shared with
 	* another zone or periodic (edges), those past two or three such faces
 	* (corners), corners averaged from more than one cell (e.g., at the
-	* X-point) and those past an absorbing, core or wall face (boundaries). In
-	* each group, the largest difference is printed relative to the largest
-	* |value| of the field. Codes usually fill boundary ghost cells with
-	* their boundary conditions, so those are expected to differ.
+	* X-point) and those past an absorbing, core or wall face (boundaries).
+	* In each group, the largest difference is taken relative to the
+	* largest |value| of the field.
 	*
 	* @param zones The zones.
 	* @param v Field holding the code's ghost cells.
-	* @param name Name of the field (for the message).
+	* @return The largest relative differences: edges, corners, averaged
+	*         corners, boundaries.
 	*/
-	void report_ghosts(const Zones::Zones& zones,
-		const Vectors::ZonedVector<double>& v, const std::string& name)
+	std::array<double, 4> ghost_differences(const Zones::Zones& zones,
+		const Vectors::ZonedVector<double>& v)
 	{
 		Vectors::ZonedVector<double> ours {v};
 		zones.fill_ghosts(ours);
@@ -654,10 +654,84 @@ namespace Axisym
 				- ours(c.zone, 0, c.i, c.j, c.k))};
 			max_diff[group] = std::max(max_diff[group], diff / scale);
 		}
+		return max_diff;
+	}
 
-		std::cout << "  " << name << ": edges " << max_diff[0]
-			<< ", corners " << max_diff[1] << ", averaged corners "
-			<< max_diff[2] << ", boundaries " << max_diff[3] << '\n';
+	/**
+	* Reports how a code's own ghost cells compare with Flan's
+	* (ghost_differences), as a check that the zones are connected as the
+	* code connects them.
+	*
+	* Only the edges and plain corners say that: averaged corners (e.g., at
+	* the X-point) are an approximation, and codes fill boundary ghost
+	* cells with their boundary conditions, so both are expected to
+	* differ. So at normal verbosity this is one line if the edges and
+	* corners agree (to 1e-6 of each field's largest value) and a warning
+	* if not; at verbose it is a table of all four groups.
+	*
+	* @param zones The zones.
+	* @param fields The fields holding the code's ghost cells.
+	* @param code Name of the code, e.g., "SOLEDGE3X".
+	*/
+	void report_ghosts(const Zones::Zones& zones,
+		const std::vector<GhostField>& fields, const std::string& code)
+	{
+		if (!Output::shown(Output::Level::normal)) return;
+		constexpr double tol {1e-6};
+
+		std::vector<std::array<double, 4>> diffs {};
+		double worst {};
+		std::string worst_name {};
+		for (const GhostField& f : fields)
+		{
+			diffs.push_back(ghost_differences(zones, *f.values));
+			const double d {std::max(diffs.back()[0], diffs.back()[1])};
+			if (d > worst)
+			{
+				worst = d;
+				worst_name = f.name;
+			}
+		}
+
+		if (worst <= tol)
+		{
+			Output::field("Ghost cells", "match " + code + "'s across zone "
+				"faces");
+		}
+		else
+		{
+			Output::warn("Flan's ghost cells differ from " + code + "'s "
+				"across zone faces by up to " + Output::num(worst)
+				+ " of the largest value (in " + worst_name + "), so the "
+				"zones may not be connected as " + code + " connects "
+				"them.");
+		}
+
+		if (!Output::shown(Output::Level::verbose)) return;
+		const auto col = [](const std::string& s, std::size_t w)
+		{
+			std::string padded {s};
+			padded.resize(std::max(w, s.size() + 1), ' ');
+			return padded;
+		};
+		std::string table {"  Ghost cells vs " + code + "'s, largest "
+			"difference / largest value:\n"
+			+ col("", 12) + col("edges", 10) + col("corners", 10)
+			+ col("averaged", 10) + "boundaries\n"};
+		for (std::size_t f {}; f < fields.size(); ++f)
+		{
+			table += "    " + col(fields[f].name, 8);
+			for (int g {}; g < 4; ++g)
+			{
+				const std::string v {Output::num(diffs[f][g])};
+				table += g < 3 ? col(v, 10) : v;
+			}
+			table += "\n";
+		}
+		table += "  (Averaged corners, e.g., at the X-point, are an "
+			"approximation,\n   and boundaries hold " + code + "'s "
+			"boundary conditions.)\n";
+		Output::raw(Output::Level::verbose, table);
 	}
 
 	/**

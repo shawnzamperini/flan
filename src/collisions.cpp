@@ -29,6 +29,7 @@
 #include "impurity_stats.h"
 #include "nanbu_s_a.h"
 #include "options.h"
+#include "output.h"
 #include "pcg32.h"
 #include "slots.h"
 #include "utilities.h"
@@ -178,23 +179,19 @@ namespace Collisions
 	{
 		if (opts.imp_thermal_force_int() != 1) return;
 
-		// Warnings come from rank 0 only (or always, without MPI)
-		int mpi_initialized {};
-		MPI_Initialized(&mpi_initialized);
-		int rank {};
-		if (mpi_initialized) MPI_Comm_rank(MPI_COMM_WORLD, &rank);
-		auto warn = [&](const std::string& msg)
-			{if (rank == 0) std::cout << "Warning! " << msg << '\n';};
+		// Output::warn prints on rank 0 only
+		const auto warn = [](const std::string& msg) {Output::warn(msg);};
 
 		const bool have_i {!bkg.get_q_par_i().get_data().empty()};
 		const bool have_e {!bkg.get_q_par_e().get_data().empty()};
 		if (!have_i && !have_e)
 		{
-			warn("The background has no parallel heat fluxes, so the "
-				"thermal force isn't\nincluded (imp_thermal_force = \"on\" "
-				"needs a SOLEDGE3X background with\ns3x_heat_flux not \"off\", "
-				"or a HERMES background with hermes_heat_flux =\n"
-				"\"conduction\"). The collisions use Maxwellians.");
+			warn("The background has no parallel heat fluxes, so there "
+				"is no thermal force: the collisions use Maxwellians. Heat "
+				"fluxes come from SOLEDGE3X (s3x_heat_flux), HERMES "
+				"(" + Output::together("hermes_heat_flux = \"conduction\"")
+				+ ") or the slab "
+				"(slab_heat_flux_i and _e).");
 			return;
 		}
 		if (have_i != have_e)
@@ -205,7 +202,7 @@ namespace Collisions
 		}
 		if (opts.imp_collisions_int() != 1)
 		{
-			warn("imp_thermal_force = \"on\" does nothing with "
+			warn("imp_thermal_force is \"on\", but it does nothing with "
 				"imp_collisions = \"off\".");
 		}
 	}
@@ -216,27 +213,30 @@ namespace Collisions
 	* the average number of Maxwellian draws each took, the share of draws
 	* clipped because the skew factor was negative (the part of the skew
 	* that's lost), and how often a draw was above the rejection bound or
-	* |eps| was capped at 1.
+	* |eps| was capped at 1. Fields of the Results section, at verbose.
 	*
 	* @param totals Counts for ions [0] and electrons [1], from
 	*        reduce_skew_counts.
 	*/
 	void print_skew_counts(const std::array<SkewCounts, 2>& totals)
 	{
-		std::cout << "Thermal force (heat-flux skewed sampling):\n";
+		// A diagnostic of the sampling, so at verbose only
 		for (int s {}; s < 2; ++s)
 		{
 			const SkewCounts& c {totals[s]};
-			std::cout << "  " << (s == 0 ? "Ions" : "Electrons") << ": "
-				<< c.samples << " sampled with a skew";
+			std::string text {Output::count(c.samples) + " sampled"};
 			if (c.samples > 0)
 			{
-				std::cout << ", " << double(c.draws) / c.samples
-					<< " draws each, " << double(c.negative) / c.draws
-					<< " of draws clipped (skew factor < 0), " << c.eps_capped
-					<< " with |eps| capped at 1";
+				const double clipped {c.draws > 0 ? double(c.negative)
+					/ c.draws : 0.0};
+				text += ", " + Output::together(Output::num(double(c.draws)
+					/ c.samples) + " draws each") + ", " + Output::together(
+					Output::percent(clipped, 1) + " clipped") + ", "
+					+ Output::together(Output::count(c.eps_capped)
+					+ " with |eps| capped");
 			}
-			std::cout << '\n';
+			Output::field(s == 0 ? "Skew samples" : "", (s == 0 ? "ions: "
+				: "electrons: ") + text, Output::Level::verbose);
 		}
 	}
 
@@ -294,15 +294,15 @@ namespace Collisions
 
 		if (std::isnan(ln_alpha))
 		{
-			#pragma omp critical
+			// Counted and warned about after the loop; the values at debug
+			Output::count_warning("nan_ln_alpha", 1, "The Coulomb "
+				"logarithm in the collisions was NaN {n} times. Check the "
+				"background for bad Te or ne.");
+			if (Output::shown(Output::Level::debug))
 			{
-				std::cerr << "Error! ln_alpha = nan\n";
-				std::cerr << "  Te = " << Te << '\n';
-				std::cerr << "  ne = " << ne << '\n';
-				std::cerr << "  charge = " << q << '\n';
-				std::cerr << "  debye_length = " << debye_length << '\n';
-				std::cerr << "  expect_b0 = " << expect_b0 << '\n';
-				std::cerr << "  ln_alpha = " << ln_alpha << '\n';
+				Output::debug("ln_alpha = nan at Te = " + Output::num(Te)
+					+ ", ne = " + Output::num(ne) + ", charge "
+					+ Output::num(q));
 			}
 		}
 
@@ -396,23 +396,13 @@ namespace Collisions
 		// since you never know.
 		if (std::isnan(s))
 		{
-			#pragma omp critical
+			Output::count_warning("nan_s", 1, "The collision parameter s "
+				"was NaN {n} times. Check the background for bad Te, ne or "
+				"flows.");
+			if (Output::shown(Output::Level::debug))
 			{
-				std::cerr << "Error! s = nan\n";
-				std::cerr << "  s = " << s << '\n';
-				std::cerr << "  s_coeff = " << s_coeff << '\n';
-				std::cerr << "  dt = " << dt << '\n';
-				std::cerr << "  T = " << T << '\n';
-				std::cerr << "  bkg_vX = " << bkg_vX << '\n';
-				std::cerr << "  bkg_vY = " << bkg_vY << '\n';
-				std::cerr << "  bkg_vZ = " << bkg_vZ << '\n';
-				std::cerr << "  imp_vX = " << vX << '\n';
-				std::cerr << "  imp_vY = " << vY << '\n';
-				std::cerr << "  imp_vZ = " << vZ << '\n';
-				std::cerr << "  inst_g = " << inst_g << '\n';
-				std::cerr << "  inst_gX = " << inst_gX << '\n';
-				std::cerr << "  inst_gY = " << inst_gY << '\n';
-				std::cerr << "  inst_gZ = " << inst_gZ << '\n';
+				Output::debug("s = nan at T = " + Output::num(T) + ", dt = "
+					+ Output::num(dt) + ", g = " + Output::num(inst_g));
 			}
 		}
 
@@ -543,7 +533,6 @@ namespace Collisions
 			double vX {slots.vX()[i]};
 			double vY {slots.vY()[i]};
 			double vZ {slots.vZ()[i]};
-			int state {slots.state()[i]};
 			int q {slots.q()[i]};
 
 			// Will always need electron temperature/density. Trilinearly
@@ -560,18 +549,15 @@ namespace Collisions
 			//Te = std::max(Te, opts.min_te());
 
 	
-			// This will ultimately cause a crash. I try to put in anough gaurds
-			// to prevent this from happening (e.g., don't interpolate at the
-			// edges of the grid), but it may be able to still slip in and
-			// can be tricky to debug.
-			if (ne < 0) 
+			// The interpolation guards against this (e.g., it doesn't
+			// extrapolate at the edges of the grid), but if it slips
+			// through it's counted and warned about after the loop, and
+			// the floor below keeps it from breaking the collisions
+			if (ne < 0)
 			{
-				#pragma omp critical
-				{
-					std::cout << "error! ne = " << ne << "\n";
-					std::cout << "  txyz = " << t << ", " << x << ", " << y 
-						<< ", " << z << "  state = " << state << '\n';
-				}
+				Output::count_warning("negative_ne", 1, "The electron "
+					"density interpolated for the collisions was negative "
+					"{n} times, and was raised to min_ne.");
 			}
 
 			// Don't let values go too low. Could happen with interpolation
@@ -691,14 +677,15 @@ namespace Collisions
 			const double u {nanbu_one_minus_cos(s, A, rng.next_double())};
 			if (std::isnan(u))
 			{
-				#pragma omp critical
+				Output::count_warning("nan_chi", 1, "The collision "
+					"deflection angle was NaN {n} times. Check the "
+					"background for bad Te or ne.");
+				if (Output::shown(Output::Level::debug))
 				{
-					std::cerr << "Error! 1 - cos chi = nan\n";
-					std::cerr << "  T = " << T << '\n';
-					std::cerr << "  Te = " << Te << '\n';
-					std::cerr << "  ne = " << ne << '\n';
-					std::cerr << "  s = " << s << '\n';
-					std::cerr << "  A = " << A << '\n';
+					Output::debug("1 - cos chi = nan at T = "
+						+ Output::num(T) + ", Te = " + Output::num(Te)
+						+ ", ne = " + Output::num(ne) + ", s = "
+						+ Output::num(s) + ", A = " + Output::num(A));
 				}
 			}
 

@@ -40,6 +40,7 @@
 #include "openadas.h"
 #include "openadas_test_utils.h"
 #include "options.h"
+#include "output.h"
 #include "pcg32.h"
 #include "read_bkg.h"
 #include "read_s3xe.h"
@@ -1680,9 +1681,12 @@ TEST_F(SputteringTable, ImpurityBirthCharges)
 	EXPECT_TRUE(source.projectile_ion_energy(1).empty());
 
 	std::ostringstream os;
-	source.print_summary(os);
+	Output::set_stream(&os);
+	source.print_summary();
+	Output::set_stream(nullptr);
 	EXPECT_NE(os.str().find("By projectile"), std::string::npos);
-	EXPECT_NE(os.str().find("Z = 3 at 0.1 of ne (coronal)"),
+	EXPECT_NE(os.str().find("Li at 0.1 ne"), std::string::npos) << os.str();
+	EXPECT_NE(os.str().find("Li is in coronal equilibrium"),
 		std::string::npos) << os.str();
 }
 
@@ -1755,8 +1759,11 @@ TEST_F(SputteringTable, SourceChecks)
 	heavy.set_ion_mass_amu(4.0);
 	const Sputtering::Source mass(surface, heavy, table, source_options());
 	std::ostringstream out {};
-	mass.print_summary(out);
-	EXPECT_NE(out.str().find("more than 5% off"), std::string::npos);
+	Output::set_stream(&out);
+	mass.print_summary();
+	Output::set_stream(nullptr);
+	EXPECT_NE(out.str().find("more than 5% off"), std::string::npos)
+		<< out.str();
 
 	// A table that ends at 50 eV, below every impact energy
 	Table low {constant_table(0.02)};
@@ -2087,8 +2094,11 @@ TEST(SputteringDeposition, Tallies)
 	EXPECT_DOUBLE_EQ(dep.charge()[74], 80.0);
 
 	std::ostringstream out {};
-	dep.print_summary(out, 300.0);
-	EXPECT_NE(out.str().find("50% of the source"), std::string::npos);
+	Output::set_stream(&out);
+	dep.print_summary(300.0);
+	Output::set_stream(nullptr);
+	EXPECT_NE(out.str().find("50% of the source"), std::string::npos)
+		<< out.str();
 }
 
 // On target faces, an atom absorbed at a wall face goes on the element at

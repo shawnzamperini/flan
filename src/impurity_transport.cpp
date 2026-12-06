@@ -33,7 +33,9 @@
 #include "indices.h"
 #include "openadas.h"
 #include "options.h"
+#include "output.h"
 #include "options_device.h"
+#include "lifetimes.h"
 #include "particle_progress.h"
 #include "pcg32.h"
 #include "sheath.h"
@@ -147,32 +149,6 @@ namespace ImpurityTransport
 		{
 			// Don't step dead particles
 			if (slots.state()[i]) continue;
-
-			/*
-			if (i == 0)
-			{
-				#pragma omp critical
-				{
-					std::cout << "======================\n";
-					std::cout << "i = " << i << '\n';
-					std::cout << "q = " << slots.q()[i] << '\n';
-					std::cout << "tidx = " << slots.tidx()[i] << '\n';
-					std::cout << "xidx = " << slots.xidx()[i] << '\n';
-					std::cout << "yidx = " << slots.yidx()[i] << '\n';
-					std::cout << "zidx = " << slots.zidx()[i] << '\n';
-					std::cout << "t = " << slots.t()[i] << '\n';
-					std::cout << "x = " << slots.x()[i] << '\n';
-					std::cout << "y = " << slots.y()[i] << '\n';
-					std::cout << "z = " << slots.z()[i] << '\n';
-					std::cout << "vx = " << slots.vx()[i] << '\n';
-					std::cout << "vy = " << slots.vy()[i] << '\n';
-					std::cout << "vz = " << slots.vz()[i] << '\n';
-					std::cout << "vX = " << slots.vX()[i] << '\n';
-					std::cout << "vY = " << slots.vY()[i] << '\n';
-					std::cout << "vZ = " << slots.vZ()[i] << '\n';
-				}
-			}
-			*/
 
 			// Update particle time and time in the background
 			slots.set_pt(i, slots.pt()[i] + dt);
@@ -370,6 +346,10 @@ namespace ImpurityTransport
 	*               to start them from the imp_*start_opt options (CPU
 	*               path).
 	* @param source_d The same on the device (GPU path), or nullptr.
+	* @param bins Bins of particle age for the lifetimes (CPU path), or
+	*        nullptr to keep none.
+	* @param tally The lifetimes, added to as slots are refilled (CPU
+	*        path), or nullptr.
 	*/
 	void fill_slots_wrapper(Slots::Slots& slots, Slots::SlotsDevice& slots_d,
 		int& rem_parts, const Background::Background& bkg, 
@@ -377,13 +357,16 @@ namespace ImpurityTransport
 		pcg32* rngs_d, Options::OptionsDevice* opts_d, 
 		const Background::BackgroundDevice& bkg_d,
 		const Sputtering::Source* source = nullptr,
-		const Sputtering::SourceDevice* source_d = nullptr)
+		const Sputtering::SourceDevice* source_d = nullptr,
+		const Lifetimes::Binning* bins = nullptr,
+		Lifetimes::Tally* tally = nullptr)
 	{
 
 #ifdef USE_CUDA
 		if (opts.use_gpu_int() > 0) 
 		{
-			// Defined in cuda/slots.cu
+			// Defined in cuda/slots.cu. The lifetimes are tallied on the
+			// device (Slots::enable_lifetimes_gpu).
 			Slots::fill_slots_gpu(slots_d, rem_parts, alive_slots, rngs_d, 
 				opts_d, bkg_d, source_d);
 			return;
@@ -394,7 +377,7 @@ namespace ImpurityTransport
 
 		// Defined in slots.cpp
 		Slots::fill_slots_cpu(slots, rem_parts, alive_slots, bkg, opts, rngs,
-			source);
+			source, bins, tally);
 	}
 
 
@@ -821,43 +804,42 @@ namespace ImpurityTransport
 
 	
 	/**
-	* Prints a warning for each warning counter that is nonzero.
+	* Turns this rank's warning counters into counted warnings
+	* (Output::count_warning) and reports them summed over the ranks
+	* (Output::report_counts, which every rank must call).
 	*
-	* Warnings are printed for particles that exceeded the maximum allowed
-	* time (imp_max_time), and for particles whose ionization or
-	* recombination probability exceeded 1, which suggests the time step is
-	* too large.
+	* They are: particles that reached imp_max_time, particles whose
+	* ionization or recombination probability in a step was above 1 (a
+	* sign the time step is too large), and particles that crossed more
+	* than Boundary::max_crossings zone faces in one step (a sign the zones
+	* aren't connected right, or again of a large time step).
 	*
-	* @param opts Simulation options, used for imp_max_time in the warning
-	*             message.
-	* @param max_time_ctr Number of particles that exceeded the maximum
-	*                     allowed time.
-	* @param ioniz_warnings Number of particles whose ionization probability
-	*                       exceeded 1.
-	* @param recomb_warnings Number of particles whose recombination
-	*                        probability exceeded 1.
+	* @param opts Simulation options, for imp_max_time.
+	* @param max_time_ctr Particles that reached imp_max_time.
+	* @param ioniz_warnings Particle-steps with an ionization probability
+	*        above 1.
+	* @param recomb_warnings The same for recombination.
+	* @param runaway Particles absorbed for crossing too many zone faces.
 	*/
-	void print_counter_warnings(const Options::Options& opts, 
-		int max_time_ctr, int ioniz_warnings, int recomb_warnings)
+	void count_warnings(const Options::Options& opts, const int max_time_ctr,
+		const int ioniz_warnings, const int recomb_warnings,
+		const long long runaway)
 	{
-		// Max time
-		if (max_time_ctr)
-			std::cout << "Warning: " << max_time_ctr << " particles exceeded "
-				<< "maximum alotted time of " << opts.imp_max_time() << " s.\n";
-
-		// Ionization warning
-		if (ioniz_warnings)
-			std::cout << "Warning: Ionization probability was > 1.0 for " 
-				<< ioniz_warnings << " particles. Consider using a smaller "
-				<< "time step.\n";
-
-		// Recombination warning
-		if (recomb_warnings)
-			std::cout << "Warning: Recombination probability was > 1.0 for " 
-				<< recomb_warnings << " particles. Consider using a smaller "
-				<< "time step.\n";
+		Output::count_warning("max_time", max_time_ctr, "{n} particles "
+			"reached imp_max_time (" + Output::exact(opts.imp_max_time(), "s")
+			+ ") before landing anywhere, so their histories are cut short.");
+		Output::count_warning("ionization", ioniz_warnings, "The "
+			"ionization probability in a step was above 1 {n} times. Use a "
+			"smaller imp_time_step.");
+		Output::count_warning("recombination", recomb_warnings, "The "
+			"recombination probability in a step was above 1 {n} times. Use "
+			"a smaller imp_time_step.");
+		Output::count_warning("runaway", runaway, "{n} particles crossed "
+			"more than " + std::to_string(Boundary::max_crossings) + " zone "
+			"faces in one step and were absorbed. Check the zone "
+			"connections, or use a smaller imp_time_step.");
+		Output::report_counts();
 	}
-
 
 	/**
 	* Moves every alive, charged particle by one anomalous diffusion step,
@@ -969,6 +951,8 @@ namespace ImpurityTransport
 	*        the position step (CPU path; diffusion_d on the GPU).
 	* @param diffusion_d The anomalous diffusion's fields on the device (GPU
 	*        only), or nullptr.
+	* @param progress The progress lines, shared by the GPUs of this rank,
+	*        or nullptr for none.
 	* @return Counts of what happened to particles at the boundaries (CPU
 	*         path only; on the GPU path they're counted on the device, in
 	*         warnings_d.fates, and this is all zeros).
@@ -994,7 +978,8 @@ namespace ImpurityTransport
 		const Sheath::SheathDevice* sheath_d = nullptr,
 		const Sputtering::SelfDevice* self_d = nullptr,
 		const AnomDiffusion::Diffusion* diffusion = nullptr,
-		const AnomDiffusion::DiffusionDevice* diffusion_d = nullptr)
+		const AnomDiffusion::DiffusionDevice* diffusion_d = nullptr,
+		RunProgress* progress = nullptr)
 	{
 
 		// Rank and number of processes
@@ -1016,16 +1001,10 @@ namespace ImpurityTransport
 		// Assign to remaining particles
 		int rem_parts {parts_per_rank};
 		
-		// GPU device number
-		int device {};
-
 #ifdef USE_CUDA
 
 		if (opts.use_gpu_int() > 0)
 		{
-			// Get device number, used below so only one GPU prints updates
-			cudaGetDevice(&device);
-
 			// Now subdivide among GPUs on this rank
 			int num_gpus {};
 			cudaGetDeviceCount(&num_gpus);
@@ -1043,14 +1022,40 @@ namespace ImpurityTransport
 		}
 #endif
 
-		// Struct to keep track of progress for user feedback.
-		ParticleProgress prog(rem_parts, opts.print_interval());
+		// The progress lines: this device's share, and the lifetimes of its
+		// particles for the estimate of the time left (on the CPU tallied
+		// here, on the GPU on the device)
+		const bool on_gpu {opts.use_gpu_int() > 0};
+		const int dev {on_gpu ? slots_d.device_id : 0};
+		Lifetimes::Tally tally {};
+		const Lifetimes::Binning* bins {progress != nullptr
+			? &progress->bins() : nullptr};
+		if (progress != nullptr)
+		{
+			progress->start(dev, rem_parts);
+			tally = Lifetimes::Tally {bins->n};
+#ifdef USE_CUDA
+			if (on_gpu) Slots::enable_lifetimes_gpu(slots_d, *bins);
+#endif
+		}
+		Lifetimes::Tally* cpu_tally {progress != nullptr && !on_gpu
+			? &tally : nullptr};
+
+		// Ages of this device's particles, for the progress lines. Returns
+		// the oldest live one's.
+		const auto scan_ages = [&]()
+		{
+#ifdef USE_CUDA
+			if (on_gpu) return Slots::scan_ages_gpu(slots_d, tally);
+#endif
+			return Slots::scan_ages_cpu(slots, *bins, tally);
+		};
 
 		// Initial fill of slots with particles. alive_slots is used in
-		// the progress print out in the loop
+		// the progress lines in the loop
 		int alive_slots {};
 		fill_slots_wrapper(slots, slots_d, rem_parts, bkg, opts, alive_slots, 
-			rngs, rngs_d, opts_d, bkg_d, source, source_d);
+			rngs, rngs_d, opts_d, bkg_d, source, source_d, bins, cpu_tally);
 
 		// If for whatever reason the particle is started outside the grid,
 		// check bounds to make sure it doesn't cause any chaos.
@@ -1088,7 +1093,7 @@ namespace ImpurityTransport
 			// when it goes out of scope.
 
 #ifdef DEBUG
-			std::cout << "Wrapper called: Ionization/recombination...\n";
+			Output::debug("Wrapper called: Ionization/recombination");
 #endif
 
 			// Check for ionization/recombination
@@ -1104,7 +1109,7 @@ namespace ImpurityTransport
 			// To-do
 
 #ifdef DEBUG
-			std::cout << "Wrapper called: Collisions...\n";
+			Output::debug("Wrapper called: Collisions");
 #endif
 
 			// Collision update
@@ -1117,7 +1122,7 @@ namespace ImpurityTransport
 			}
 
 #ifdef DEBUG
-			std::cout << "Wrapper called: Boris...\n";
+			Output::debug("Wrapper called: Boris");
 #endif
 
 			// Update velocity (Boris).
@@ -1129,7 +1134,7 @@ namespace ImpurityTransport
 			}
 
 #ifdef DEBUG
-			std::cout << "Wrapper called: Step...\n";
+			Output::debug("Wrapper called: Step");
 #endif
 
 			// Perform particle step
@@ -1152,7 +1157,7 @@ namespace ImpurityTransport
 			}
 
 #ifdef DEBUG
-			std::cout << "Wrapper called: Bounds...\n";
+			Output::debug("Wrapper called: Bounds");
 #endif
 
 			// Bounds checking
@@ -1163,18 +1168,19 @@ namespace ImpurityTransport
 			}
 
 #ifdef DEBUG
-			std::cout << "Wrapper called: Fill slots...\n";
+			Output::debug("Wrapper called: Fill slots");
 #endif
 
 			// Replace dead particles
 			{
 				Timer::ScopedTimer t(timer.acc(Timer::Section::FillSlots));
 				fill_slots_wrapper(slots, slots_d, rem_parts, bkg, opts, 
-					alive_slots, rngs, rngs_d, opts_d, bkg_d, source, source_d);
+					alive_slots, rngs, rngs_d, opts_d, bkg_d, source, source_d,
+					bins, cpu_tally);
 			}
 
 #ifdef DEBUG
-			std::cout << "Wrapper called: Find cell...\n";
+			Output::debug("Wrapper called: Find cell");
 #endif
 
 			// Update particle indices
@@ -1184,7 +1190,7 @@ namespace ImpurityTransport
 			}
 
 #ifdef DEBUG
-			std::cout << "Wrapper called: Record statistics...\n";
+			Output::debug("Wrapper called: Record statistics");
 #endif
 
 			// Record statistics
@@ -1194,14 +1200,17 @@ namespace ImpurityTransport
 					opts, opts.imp_time_step());
 			}
 
-			// User feedback just for rank 0, no MPI communication. The total
-			// number of remaining particles is rem_parts plus the number
-			// actively being followed (alive_slots).
-			if (rank == 0 && device == 0) 
-				prog.update(rem_parts + alive_slots);
+			// Progress, for this rank only (no MPI communication). When a
+			// line is due, the slots are scanned for their ages.
+			if (progress != nullptr && progress->pass(dev, rem_parts,
+				alive_slots))
+			{
+				const double oldest {scan_ages()};
+				progress->post(dev, tally, oldest);
+			}
 
 #ifdef DEBUG
-			std::cout << "Wrapper called: All dead...\n";
+			Output::debug("Wrapper called: All dead");
 #endif
 
 			// Check if all the particles in slots are dead. If this happens
@@ -1218,6 +1227,14 @@ namespace ImpurityTransport
 			// To-do
 
 		}  // while (!all_dead)
+
+		// The last of the lifetimes, then the final line once every device
+		// is done
+		if (progress != nullptr)
+		{
+			scan_ages();
+			progress->finish(dev, tally);
+		}
 
 		return fates;
 	}  // main_loop
@@ -1296,6 +1313,7 @@ namespace ImpurityTransport
 	* @param self_d Self-sputtering on this GPU, or nullptr.
 	* @param diffusion_d The anomalous diffusion's fields on this GPU, or
 	*        nullptr.
+	* @param progress The progress lines, shared by this rank's GPUs.
 	*/
 	void gpu_worker(Slots::Slots& slots, Slots::SlotsDevice& slots_d,
 		const Background::Background& bkg, 
@@ -1314,7 +1332,8 @@ namespace ImpurityTransport
 		const Sputtering::DepositionDevice* dep_d,
 		const Sheath::SheathDevice* sheath_d,
 		const Sputtering::SelfDevice* self_d,
-		const AnomDiffusion::DiffusionDevice* diffusion_d)
+		const AnomDiffusion::DiffusionDevice* diffusion_d,
+		RunProgress* progress)
 	{
 		// Not used, so just dummying
 		std::vector<pcg32> rngs;
@@ -1324,7 +1343,7 @@ namespace ImpurityTransport
 			oa_ioniz_d, oa_recomb, oa_recomb_d, opts, opts_d, timer, 
 			ioniz_warnings, recomb_warnings, warnings_d, rngs, rngs_d, 
 			max_time_ctr, nullptr, nullptr, nullptr, source_d, dep_d,
-			sheath_d, self_d, nullptr, diffusion_d);
+			sheath_d, self_d, nullptr, diffusion_d, progress);
 	}
 
 #endif
@@ -1374,8 +1393,8 @@ namespace ImpurityTransport
 	{
 		
 #ifdef DEBUG
-			std::cout << "Debug mode enabled. Synchronizations after each" 
-				<< "wrapper call and print statements are on.\n";
+		Output::debug("Debug build: the GPU synchronizes after each wrapper "
+			"call, and each call is printed.");
 #endif
 
 		// An lcfs z boundary splits the domain into core (x < lcfs_x) and
@@ -1445,6 +1464,30 @@ namespace ImpurityTransport
 			MPI_Barrier(MPI_COMM_WORLD);
 		}
 
+		// What the rates are and the range of their tables, since outside
+		// it they're held at the table's edge
+		if (opts.imp_iz_recomb_int() == 1)
+		{
+			const auto& te {oa_ioniz.te()};
+			const auto& ne {oa_ioniz.ne()};
+			Output::section("Atomic data");
+			Output::field("Rates", "OpenADAS year " + std::to_string(
+				opts.openadas_year()) + " for " + Output::element(
+				opts.imp_atom_num()) + ": ionization (" + Output::file_name(
+				oa_ioniz.path()) + "), recombination (" + Output::file_name(
+				oa_recomb.path()) + ")");
+			if (!te.empty() && !ne.empty())
+			{
+				using Output::exact;
+				Output::field("Table range", Output::together("Te = "
+					+ exact(te.front()) + " to " + exact(te.back(), "eV"))
+					+ ", " + Output::together("ne = " + exact(ne.front())
+					+ " to " + exact(ne.back(), "m^-3")));
+			}
+			Output::field("Directory", Output::together(
+				opts.openadas_root()), Output::Level::verbose);
+		}
+
 		// Used to keep track of when the ionization/recombination probability
 		// is greater than 1 (from too large a time step).
 		int ioniz_warnings {};
@@ -1461,7 +1504,9 @@ namespace ImpurityTransport
 		// is wasteful and could cause you to run out of memory.
 		//constexpr int slot_cap = 1048576;  
 		int nslots {std::min(opts.slot_cap(), opts.imp_num())};
-		std::cout << "Slot Capacity = " << nslots << '\n';
+		Output::section("Following impurities");
+		Output::field("Slots", Output::count(nslots) + " particles followed "
+			"at once (slot_cap)", Output::Level::verbose);
 		Slots::Slots slots {nslots};
 
 		// All particles assumed to have same mass and atomic number.
@@ -1469,11 +1514,26 @@ namespace ImpurityTransport
 		slots.set_Z(opts.imp_atom_num());
 
 		// Set all particles to dead so that we can pass through the slot
-		// filling logic that will assign initial conditions
+		// filling logic that will assign initial conditions. pt < 0 says
+		// there was no particle in the slot, so it has no lifetime to
+		// tally (see Lifetimes).
 		for (int i {}; i < slots.N(); ++i)
 		{
 			slots.set_state(i, 1);
+			slots.set_pt(i, -1.0);
 		}
+
+		// This rank's share of the particles, as main_loop splits them
+		std::int64_t rank_parts {opts.imp_num() / nprocs};
+		if (rank == nprocs - 1) rank_parts += opts.imp_num() % nprocs;
+		if (nprocs > 1)
+		{
+			Output::info("Progress of rank 0, which follows "
+				+ Output::count(rank_parts) + " of the "
+				+ Output::count(opts.imp_num()) + " particles.");
+		}
+		const Lifetimes::Binning life_bins {Lifetimes::make_binning(
+			opts.imp_time_step(), opts.imp_max_time())};
 
 #ifdef USE_CUDA
 
@@ -1490,20 +1550,12 @@ namespace ImpurityTransport
 			{
 				Errors::fatal_error("use_gpu is on, but no GPU was found.");
 			}
-			std::cout << "Using " << num_gpus << " GPU(s)\n";
-		}
-		else
-		{
-			std::cout << "GPU acceleration is off. Turn on with "
-				<< "use_gpu = \"cuda\"\n";
 		}
 
 		if (opts.use_gpu_int() > 0)
 		{
 
-#ifdef DEBUG
-			std::cout << "Copying data to GPU(s)...\n";
-#endif
+			Output::debug("Copying the data to the GPUs.");
 
 			// Create device-side structs on each GPU if using GPUs
 			std::vector<Slots::SlotsDevice> gpu_slots;
@@ -1544,14 +1596,12 @@ namespace ImpurityTransport
 				if (!shortfall.empty()) Errors::fatal_error(shortfall);
 				if (dev == 0)
 				{
-					std::cout << std::fixed << std::setprecision(2)
-						<< "GPU memory for each GPU: background "
-						<< need.background / 1073741824.0 << " GiB, "
-						"statistics " << need.statistics / 1073741824.0
-						<< " GiB, slots " << need.slots / 1073741824.0
-						<< " GiB (" << free_bytes / 1073741824.0 << " GiB "
-						"free of " << total_bytes / 1073741824.0 << ")\n"
-						<< std::defaultfloat;
+					using Output::bytes;
+					Output::field("GPU memory", bytes(need.background)
+						+ " background, " + bytes(need.statistics)
+						+ " statistics, " + bytes(need.slots) + " slots, on "
+						"each GPU (" + bytes(free_bytes) + " free of "
+						+ bytes(total_bytes) + ")", Output::Level::verbose);
 				}
 			}
 
@@ -1613,9 +1663,9 @@ namespace ImpurityTransport
 				gpu_timers.push_back(Timer::Timer());
 			}
 
-#ifdef DEBUG
-			std::cout << "Starting main loop (GPU)...\n";
-#endif
+			// The progress lines, which the GPUs' threads share
+			RunProgress progress(rank_parts, opts.print_interval(), num_gpus,
+				life_bins, opts.imp_max_time());
 
 			// Spawn threads to launch main_loop on each available GPU
 			std::vector<std::thread> threads;
@@ -1640,7 +1690,7 @@ namespace ImpurityTransport
 					deposition != nullptr ? &gpu_deps[dev] : nullptr,
 					sheath != nullptr ? &gpu_sheaths[dev] : nullptr,
 					self != nullptr ? &gpu_selfs[dev] : nullptr,
-					diffusion ? &gpu_diffs[dev] : nullptr);
+					diffusion ? &gpu_diffs[dev] : nullptr, &progress);
 				pin_gpu_worker(threads.back(), dev, num_gpus);
 			}
 
@@ -1653,7 +1703,6 @@ namespace ImpurityTransport
 			for (int dev = 0; dev < num_gpus; dev++) 
 			{
 				// Reduce GPU stats
-				std::cout << "Reducing stats...\n";
 				imp_stats.add_stats_device(gpu_stats[dev], dev);
 
 				// Combine timers into initial one
@@ -1692,12 +1741,12 @@ namespace ImpurityTransport
 				Sputtering::free_self(gpu_selfs[dev]);
 			}
 
-			print_counter_warnings(opts, max_time_ctr, ioniz_warnings, 
-				recomb_warnings);
+			count_warnings(opts, max_time_ctr, ioniz_warnings,
+				recomb_warnings, gpu_fates.runaway);
 
 			// Sum the fates over the ranks, as on the CPU
 			gpu_fates.max_time = max_time_ctr;
-			const Boundary::Fates total {Boundary::print_fates(gpu_fates)};
+			const Boundary::Fates total {Boundary::reduce_fates(gpu_fates)};
 			if (fates_out != nullptr) *fates_out = total;
 			return imp_stats;
 		}
@@ -1746,25 +1795,23 @@ namespace ImpurityTransport
 			rngs.push_back(pcg32(seed, stream));
 		}
 
-#ifdef DEBUG
-			std::cout << "Starting main loop (CPU)...\n";
-#endif
-
+		RunProgress progress(rank_parts, opts.print_interval(), 1, life_bins,
+			opts.imp_max_time());
 		const Boundary::Fates fates {main_loop(slots, slots_d, bkg, bkg_d,
 			imp_stats, imp_stats_d, oa_ioniz, oa_ioniz_d, oa_recomb,
 			oa_recomb_d, opts, opts_d, timer, ioniz_warnings, recomb_warnings,
 			warnings_d, rngs, rngs_d, max_time_ctr, source, deposition,
 			sheath, nullptr, nullptr, nullptr, nullptr,
-			diffusion ? &*diffusion : nullptr)};
+			diffusion ? &*diffusion : nullptr, nullptr, &progress)};
 
-		print_counter_warnings(opts, max_time_ctr, ioniz_warnings, 
-			recomb_warnings);
+		count_warnings(opts, max_time_ctr, ioniz_warnings, recomb_warnings,
+			fates.runaway);
 
 		// Sum the fates over the ranks, with the particles that ran out of
 		// time (counted separately while following them)
 		Boundary::Fates with_time {fates};
 		with_time.max_time = max_time_ctr;
-		const Boundary::Fates total {Boundary::print_fates(with_time)};
+		const Boundary::Fates total {Boundary::reduce_fates(with_time)};
 		if (fates_out != nullptr) *fates_out = total;
 
 		return imp_stats;

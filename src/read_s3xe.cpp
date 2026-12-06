@@ -41,6 +41,7 @@
 #include "flan_types.h"
 #include "hdf5_utils.h"
 #include "options.h"
+#include "output.h"
 #include "read_s3xe.h"
 #include "vectors.h"
 #include "zones.h"
@@ -160,16 +161,21 @@ namespace S3X
 	}
 
 	/**
-	* Prints the reference values used to unnormalize SOLEDGE3X output.
+	* Prints the reference values used to unnormalize SOLEDGE3X output
+	* (at verbose).
 	*
 	* @param ref The reference values.
 	*/
 	void print_reference(const Reference& ref)
 	{
-		std::cout << "SOLEDGE3X reference values: n0 = " << ref.n0
-			<< " m-3, T0 = " << ref.T0 << " eV, c0 = " << ref.c0
-			<< " m/s, tau0 = " << ref.tau0 << " s, phi0 = " << ref.phi0
-			<< " V\n";
+		using Output::exact;
+		using Output::together;
+		Output::field("Reference", together("n0 = " + exact(ref.n0, "m^-3"))
+			+ ", " + together("T0 = " + exact(ref.T0, "eV")) + ", "
+			+ together("c0 = " + exact(ref.c0, "m/s")) + ", "
+			+ together("tau0 = " + exact(ref.tau0, "s")) + ", "
+			+ together("phi0 = " + exact(ref.phi0, "V")),
+			Output::Level::verbose);
 	}
 
 	/**
@@ -633,9 +639,11 @@ namespace S3X
 		const double q0 {ref.n0 * ref.c0 * ref.T0 * Constants::ev_to_j};
 		if (t == 0)
 		{
-			std::cout << "  Face flux constant C = " << C << " from "
-				<< species << " (-2 pi c0 / a0 = "
-				<< -2.0 * Constants::pi * ref.c0 / mesh.a0 << ")\n";
+			Output::field("Face fluxes", "fitted constant " + Output::together(
+				"C = " + Output::num(C, 6)) + " from " + species + ", against "
+				+ Output::together("-2 pi c0 / a0 = " + Output::num(
+				-2.0 * Constants::pi * ref.c0 / mesh.a0, 6)),
+				Output::Level::verbose);
 		}
 		const double C_expect {2.0 * Constants::pi * ref.c0 / mesh.a0};
 		if (std::abs(std::abs(C) / C_expect - 1.0) > 0.05 && strict)
@@ -650,11 +658,13 @@ namespace S3X
 		}
 		if (std::abs(std::abs(C) / C_expect - 1.0) > 0.05)
 		{
-			std::cout << "Warning! In " << file.path() << ", the fitted "
-				"face flux constant C = " << C << " from " << species
-				<< " is more than 5% from -2 pi c0 / a0 = " << -C_expect
-				<< ". The heat flux still uses the fitted C, but check that "
-				"SOLEDGE3X's face fluxes are defined as expected.\n";
+			Output::warn("The face flux constant fitted to " + species
+				+ " in " + Output::file_name(file.path()) + ", " + Output::together(
+				"C = " + Output::num(C)) + ", is more than 5% from "
+				+ Output::together("-2 pi c0 / a0 = " + Output::num(
+				-C_expect)) + ". The heat fluxes use the fitted C, but "
+				"check that SOLEDGE3X's face fluxes are defined as "
+				"expected.");
 		}
 
 		for (int zone {}; zone < nzones; ++zone)
@@ -742,11 +752,13 @@ namespace S3X
 		std::array<HeatFlux, 2> heat_fluxes {{{"spec0", "q_par_e"},
 			{"spec1", "q_par_i"}}};
 
+		// The plasma files are big, so each is a line of progress
+		Output::Progress progress(nframes, true);
 		for (int t {}; t < nframes; ++t)
 		{
 			const std::string& path {frame_paths[t]};
+			progress.step(Output::file_name(path));
 			const Hdf5::File file(path);
-			std::cout << "Reading " << path << '\n';
 
 			const int nzones {Hdf5::read_scalar<int>(file, "/NZones")};
 			if (nzones != zones.get_nzones())
@@ -883,14 +895,8 @@ namespace S3X
 
 			if (t == 0)
 			{
-				std::cout << "Largest difference between SOLEDGE3X's ghost "
-					"cells and Flan's, relative to the largest value, in "
-					<< path << ":\n";
-				Axisym::report_ghosts(zones, ne, "ne");
-				Axisym::report_ghosts(zones, te, "Te");
-				Axisym::report_ghosts(zones, ti, "Ti");
-				Axisym::report_ghosts(zones, vp, "vp");
-				Axisym::report_ghosts(zones, upar, "u_par");
+				Axisym::report_ghosts(zones, {{"ne", &ne}, {"Te", &te},
+					{"Ti", &ti}, {"vp", &vp}, {"u_par", &upar}}, "SOLEDGE3X");
 			}
 		}
 
@@ -1048,25 +1054,26 @@ namespace S3X
 			if (zones.get_nz(z) > 1) three_d = true;
 		if (three_d)
 		{
-			std::cout << "Warning! The heat fluxes are calculated from the "
-				"conduction on a 3D\nbackground. Where it's turbulent, the "
-				"parallel gradient from the grid\nisn't reliable. If the run "
-				"can save its face fluxes (saveFluxes), use\n"
-				"s3x_heat_flux = \"faces\" instead.\n";
+			Output::warn("The heat fluxes come from the conduction on a 3D "
+				"background, where turbulence makes the parallel gradient "
+				"from the grid unreliable. If the run can save its face "
+				"fluxes (saveFluxes), use " + Output::together(
+				"s3x_heat_flux = \"faces\"") + ".");
 		}
 
-		auto lim = [](const double a)
+		// A limiter's value and where it came from: the input, or the
+		// run's parameter file
+		auto lim = [](const double a, const std::string& from)
 		{
-			std::ostringstream os {};
-			if (a > 0.0) os << a;
-			else os << "no limit";
-			return os.str();
+			if (!(a > 0.0)) return std::string("none");
+			return Output::exact(a) + " (" + (from == "input" ? "input"
+				: "from " + Output::together(from)) + ")";
 		};
-		std::cout << "  Parallel heat fluxes from Braginskii conduction: "
-			"kappa coefficients " << c.coef_e << " (electrons), " << c.coef_i
-			<< " (ions); flux limiters " << lim(c.limit_alpha_e) << " ("
-			<< from_e << "), " << lim(c.limit_alpha_i) << " (" << from_i
-			<< ")\n";
+		Output::field("Conduction", "Braginskii, kappa coefficients "
+			+ Output::exact(c.coef_e) + " (electrons) and "
+			+ Output::exact(c.coef_i) + " (ions); flux limiters "
+			+ lim(c.limit_alpha_e, from_e) + " and "
+			+ lim(c.limit_alpha_i, from_i), Output::Level::verbose);
 	}
 
 	/**
@@ -1149,11 +1156,6 @@ namespace S3X
 				"the SOLEDGE3X files.");
 		}
 		const std::vector<std::string> frame_paths {plasma_paths(opts)};
-		if (frame_paths.size() == 1)
-		{
-			std::cout << "One SOLEDGE3X plasma file: the background is "
-				"steady, and the time boundary does nothing.\n";
-		}
 
 		const Reference ref {read_reference(in_dir(dir, opts.s3x_ref_file()))};
 		print_reference(ref);
@@ -1191,17 +1193,10 @@ namespace S3X
 					"/plasma_composition/spec1/charge");
 			}
 		}
-		if (heat == 0)
-		{
-			std::cout << "s3x_heat_flux = \"off\": no parallel heat fluxes, "
-				"so no thermal force.\n";
-		}
-		else
-		{
-			std::cout << "Parallel heat fluxes from " << (heat == 1
-				? "the phi face fluxes" : "the conduction") << " (s3x_heat_flux"
-				" = \"" << opts.s3x_heat_flux() << "\")\n";
-		}
+		std::string heat_text {heat == 0 ? "off, so no thermal force"
+			: heat == 1 ? "from the phi face fluxes" : "from the conduction"};
+		if (opts.s3x_heat_flux() == "auto") heat_text += " (auto)";
+		Output::field("Heat fluxes", heat_text);
 
 		// The ion temperature is needed for the grad B drift, so the
 		// plasma (which includes calculating the flows) comes last

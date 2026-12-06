@@ -12,12 +12,14 @@
 * efficient memory-wise.
 */
 #include <algorithm>
+#include <cmath>
 #include <array>
 #include <iostream>
 #include <omp.h>
 #include <vector>
 
 #include "background.h"
+#include "errors.h"
 #include "indices.h"
 #include "pcg32.h"
 #include "slots.h"
@@ -589,8 +591,8 @@ namespace Slots
 			cudaMemcpyHostToDevice);
 
 #else
-		std::cerr << "Error! Slots.to_device() was called but GPU support"
-			<< " was not compiled in.\n";
+		Errors::fatal_error("Slots.to_device() was called, but Flan was "
+			"built without GPU support.");
 #endif
 
 		return slots_d;
@@ -707,6 +709,10 @@ namespace Slots
 		cudaFree(slots_d.generation);
 		cudaFree(slots_d.reflections);
 		cudaFree(slots_d.nsub);
+		cudaFree(slots_d.life_tally);
+		cudaFree(slots_d.life_oldest);
+		slots_d.life_tally = nullptr;
+		slots_d.life_oldest = nullptr;
 		cudaFree(slots_d.coll_ne);
 		cudaFree(slots_d.coll_te);
 		cudaFree(slots_d.coll_ti);
@@ -1013,6 +1019,57 @@ namespace Slots
 		return p;
 	}
 
+	namespace
+	{
+		/// Adds a dead particle of age pt to a lifetime tally, from
+		/// several OpenMP threads at once
+		void record_death(const Lifetimes::Binning& bins,
+			Lifetimes::Tally& tally, const double pt)
+		{
+			const int b {bins.index(pt)};
+			const double steps {std::floor(pt / bins.dt + 0.5)};
+			#pragma omp atomic
+			tally.dead[b] += 1.0;
+			#pragma omp atomic
+			tally.dead_age[b] += steps;
+		}
+	}
+
+	/**
+	* Bins the ages of the particles for the progress estimate
+	* (Lifetimes::estimate): the dead ones that haven't been counted yet,
+	* which are added to the tally's dead and marked counted by setting
+	* their pt to -1, and the live ones, which replace its live.
+	*
+	* A dead slot is otherwise counted when it is refilled
+	* (fill_slots_cpu); this counts the ones that won't be, once there are
+	* no particles left to start.
+	*
+	* @param slots The particle slots.
+	* @param bins Bins of particle age.
+	* @param tally The lifetimes so far.
+	* @return The age of the oldest live particle (s), 0 if none.
+	*/
+	double scan_ages_cpu(Slots& slots, const Lifetimes::Binning& bins,
+		Lifetimes::Tally& tally)
+	{
+		std::fill(tally.live.begin(), tally.live.end(), 0.0);
+		std::fill(tally.live_age.begin(), tally.live_age.end(), 0.0);
+		double oldest {};
+		for (int i {}; i < slots.N(); ++i)
+		{
+			const double pt {slots.pt()[i]};
+			if (pt < 0.0) continue;
+			const int b {bins.index(pt)};
+			const double steps {std::floor(pt / bins.dt + 0.5)};
+			const bool dead {slots.state()[i] != 0};
+			tally.add(b, steps, dead);
+			if (dead) slots.set_pt(i, -1.0);
+			else oldest = std::max(oldest, pt);
+		}
+		return oldest;
+	}
+
 	/**
 	* Replaces dead particles with new ones, as long as there are particles
 	* remaining to be followed.
@@ -1032,10 +1089,15 @@ namespace Slots
 	* @param rngs Random number generators, one per OpenMP thread.
 	* @param source Sputtered source to start particles from, or nullptr
 	*        (the default) to start them from the imp_*start_opt options.
+	* @param bins Bins of particle age, or nullptr to keep no lifetimes.
+	* @param tally Lifetimes kept for the progress estimate: a dead slot
+	*        that is refilled adds its particle's age to it (unless
+	*        scan_ages_cpu has already). nullptr to keep none.
 	*/
 	void fill_slots_cpu(Slots& slots, int& rem_parts, int& alive_slots,
 		const Background::Background& bkg, const Options::Options& opts,
-		std::vector<pcg32>& rngs, const Sputtering::Source* source)
+		std::vector<pcg32>& rngs, const Sputtering::Source* source,
+		const Lifetimes::Binning* bins, Lifetimes::Tally* tally)
 	{
 		int N = slots.N();
 		int dead_count = 0;
@@ -1076,6 +1138,11 @@ namespace Slots
 					}
 					if (claim >= revive)
 						continue;
+
+					// The lifetime of the particle the slot held, unless a
+					// scan has counted it already (pt < 0)
+					if (tally != nullptr && slots.pt()[i] >= 0.0)
+						record_death(*bins, *tally, slots.pt()[i]);
 
 					ParticleInit p = make_new_particle(bkg, opts, rng,
 						source);

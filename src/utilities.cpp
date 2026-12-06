@@ -62,7 +62,6 @@ namespace Utilities
 	double str_as_dbl(const std::string& str)
 	{
 		// Would like to add some exception handling here.
-		//std::cout << "str_as_dbl: str = " << str << '\n';
 		return std::stod(str);
 	}
 

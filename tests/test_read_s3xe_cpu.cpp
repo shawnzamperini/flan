@@ -20,11 +20,42 @@
 #include "boris.h"
 #include "constants.h"
 #include "options.h"
+#include "output.h"
 #include "read_s3xe.h"
 #include "multizone_cases.h"
 #include "s3x_test_files.h"
 #include "utilities.h"
 #include "zones.h"
+
+namespace
+{
+	/// The readers' details (reference values, the ghost-cell table, the
+	/// face flux constant, conduction coefficients) are printed at
+	/// verbose, and some tests check them
+	class VerboseOutput : public ::testing::Environment
+	{
+	public:
+		void SetUp() override {Output::set_level(Output::Level::verbose);}
+	};
+	[[maybe_unused]] const auto* const verbose_output
+		{::testing::AddGlobalTestEnvironment(new VerboseOutput)};
+
+	/// The output with each run of spaces and newlines made one space, so
+	/// a phrase can be found wherever wrapping broke its lines
+	std::string flat(const std::string& out)
+	{
+		std::string f {};
+		bool space {};
+		for (const char c : out)
+		{
+			const bool blank {c == ' ' || c == '\n'};
+			if (blank && space) continue;
+			f += blank ? ' ' : c;
+			space = blank;
+		}
+		return f;
+	}
+}
 
 
 namespace
@@ -534,13 +565,13 @@ TEST_F(ReadS3XEPlasma, Messages)
 	write_files();
 	testing::internal::CaptureStdout();
 	S3X::read_s3xe(options());
-	const std::string out {testing::internal::GetCapturedStdout()};
-	EXPECT_NE(out.find("n0 = 1e+19 m-3, T0 = 100 eV, c0 = 98227 m/s"),
-		std::string::npos);
-	EXPECT_NE(out.find("ne: edges 0, corners 0, averaged corners 0, "
-		"boundaries 0"), std::string::npos) << out;
-	EXPECT_NE(out.find("u_par: edges 0, corners 0, averaged corners 0, "
-		"boundaries 0"), std::string::npos) << out;
+	const std::string out {flat(testing::internal::GetCapturedStdout())};
+	EXPECT_NE(out.find("n0 = 1e19 m^-3, T0 = 100 eV, c0 = 98227 m/s"),
+		std::string::npos) << out;
+	EXPECT_NE(out.find("Ghost cells match SOLEDGE3X's across zone faces"),
+		std::string::npos) << out;
+	EXPECT_NE(out.find(" ne 0 0 0 0 "), std::string::npos) << out;
+	EXPECT_NE(out.find(" u_par 0 0 0 0 "), std::string::npos) << out;
 }
 
 // The electron and ion parallel conductive heat fluxes come back from the
@@ -556,10 +587,10 @@ TEST_F(ReadS3XEPlasma, HeatFlux)
 	opts_off.set_s3x_heat_flux("off");
 	testing::internal::CaptureStdout();
 	auto bkg {S3X::read_s3xe(opts_off)};
-	std::string out {testing::internal::GetCapturedStdout()};
+	std::string out {flat(testing::internal::GetCapturedStdout())};
 	EXPECT_TRUE(bkg.get_q_par_i().get_data().empty());
 	EXPECT_TRUE(bkg.get_q_par_e().get_data().empty());
-	EXPECT_NE(out.find("s3x_heat_flux = \"off\": no parallel heat fluxes"),
+	EXPECT_NE(out.find("Heat fluxes off, so no thermal force"),
 		std::string::npos) << out;
 	EXPECT_EQ(bkg.interp_q_par_i(2, bkg.get_times()[0], 3.5, 10.5, 1.0),
 		0.0);
@@ -572,15 +603,15 @@ TEST_F(ReadS3XEPlasma, HeatFlux)
 	write_files();
 	testing::internal::CaptureStdout();
 	bkg = S3X::read_s3xe(options());
-	out = testing::internal::GetCapturedStdout();
+	out = flat(testing::internal::GetCapturedStdout());
 	for (const std::string sp : {"spec0", "spec1"})
 	{
-		EXPECT_NE(out.find("Face flux constant C = -1.2"), std::string::npos)
+		EXPECT_NE(out.find("fitted constant C = -1.2"), std::string::npos)
 			<< out;
-		EXPECT_NE(out.find(" from " + sp + " (-2 pi c0 / a0 = "),
+		EXPECT_NE(out.find(" from " + sp + ", against -2 pi c0 / a0 = "),
 			std::string::npos) << out;
 	}
-	EXPECT_EQ(out.find("Warning!"), std::string::npos) << out;
+	EXPECT_EQ(out.find("Warning:"), std::string::npos) << out;
 
 	const double q0 {n0 * c0 * T0 * Constants::ev_to_j};
 	auto check = [&](const Background::Background& b)
@@ -625,8 +656,9 @@ TEST_F(ReadS3XEPlasma, HeatFlux)
 	opts.set_imp_thermal_force("off");
 	testing::internal::CaptureStdout();
 	bkg = S3X::read_s3xe(opts);
-	out = testing::internal::GetCapturedStdout();
-	EXPECT_NE(out.find("Warning! In"), std::string::npos) << out;
+	out = flat(testing::internal::GetCapturedStdout());
+	EXPECT_NE(out.find("Warning: The face flux constant fitted to"),
+		std::string::npos) << out;
 	check(bkg);
 
 	// With it on (the default), the heat flux is used, so that C stops the
@@ -938,15 +970,15 @@ TEST_F(S3XConduction, Interior)
 	write_files();
 	testing::internal::CaptureStdout();
 	const auto bkg {S3X::read_s3xe(conduction())};
-	const std::string out {testing::internal::GetCapturedStdout()};
-	EXPECT_NE(out.find("Parallel heat fluxes from the conduction "
-		"(s3x_heat_flux = \"conduction\")"), std::string::npos) << out;
-	EXPECT_NE(out.find("flux limiters no limit (input), no limit (input)"),
+	const std::string out {flat(testing::internal::GetCapturedStdout())};
+	EXPECT_NE(out.find("Heat fluxes from the conduction"),
 		std::string::npos) << out;
+	EXPECT_NE(out.find("flux limiters none and none"), std::string::npos)
+		<< out;
 
 	// The test case has 6 planes, so the 3D warning is printed
-	EXPECT_NE(out.find("Warning! The heat fluxes are calculated from the "
-		"conduction on a 3D"), std::string::npos) << out;
+	EXPECT_NE(out.find("Warning: The heat fluxes come from the conduction "
+		"on a 3D"), std::string::npos) << out;
 
 	const double T0 {100.0};
 	for (const auto [zone, i, j, k] : std::vector<std::array<int, 4>>
@@ -1178,9 +1210,9 @@ TEST_F(S3XConduction, Choice)
 	write_files();
 	testing::internal::CaptureStdout();
 	const auto bkg {S3X::read_s3xe(options())};
-	const std::string out {testing::internal::GetCapturedStdout()};
-	EXPECT_NE(out.find("Parallel heat fluxes from the conduction "
-		"(s3x_heat_flux = \"auto\")"), std::string::npos) << out;
+	const std::string out {flat(testing::internal::GetCapturedStdout())};
+	EXPECT_NE(out.find("Heat fluxes from the conduction (auto)"),
+		std::string::npos) << out;
 	EXPECT_FALSE(bkg.get_q_par_e().get_data().empty());
 
 	auto opts {options()};

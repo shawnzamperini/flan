@@ -36,7 +36,10 @@ namespace Timer
 	// "running" flag, so ending one section can never affect another.
 	struct Accumulator
 	{
-		std::chrono::high_resolution_clock::time_point start{};
+		// steady_clock: the system clock (high_resolution_clock in
+		// libstdc++) can step back when the time is resynced, which gave
+		// negative totals
+		std::chrono::steady_clock::time_point start{};
 		double total_us {0.0};
 		long long calls {0};
 		bool running {false};
@@ -90,18 +93,22 @@ namespace Timer
 		// automatically gets merged correctly.
 		void merge(const Timer& other);
 
-		// Print a formatted summary of all sections to stdout.
+		// Print the Timing section (verbose): the time of each section that
+		// ran, with its share of the total.
 		void print_summary() const;
 
-		// Format a duration given in microseconds as a human readable
-		// string, choosing the largest sensible unit.
-		static std::string format_time(double time_us);
+		// Total time of a section (s)
+		double seconds(Section s) const;
 
 	private:
-		static std::string string_precision(double value, int precision);
 		static const char* section_name(Section s);
 
 		std::array<Accumulator, static_cast<std::size_t>(Section::Count)> m_acc{};
+
+		// Timers merged in that timed the main loop (one per GPU), whose
+		// loop routines ran at the same time, so their sums are divided
+		// by this
+		int m_merged {};
 	};
 }
 

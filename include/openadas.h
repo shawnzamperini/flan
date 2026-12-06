@@ -32,6 +32,7 @@ namespace OpenADAS
 		std::vector<double> m_te {};
 		std::vector<double> m_ne {};
 		Vectors::Vector3D<double> m_rates {};
+		std::string m_path {};
 
 	public:
 		
@@ -53,6 +54,15 @@ namespace OpenADAS
 		double get_rate_coeff(const int charge, double ne, double te) const;
 
 		int atomic_number() const;
+
+		/// The file the rates were read from ("" if none)
+		const std::string& path() const;
+
+		/// The table's electron temperatures (eV)
+		const std::vector<double>& te() const;
+
+		/// The table's electron densities (m^-3)
+		const std::vector<double>& ne() const;
 
 
 		// Create a device-side struct with the OpenADAS data. Defined in

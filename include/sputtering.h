@@ -232,7 +232,7 @@ namespace Sputtering
 
 		ElementsView view() const;
 
-		void print_summary(std::ostream& os) const;
+		void print_summary() const;
 	};
 
 	bool has_surfaces(const Background::Background& bkg);
@@ -479,7 +479,7 @@ namespace Sputtering
 
 		SourceDevice to_device(int device_id, int imp_num) const;
 
-		void print_summary(std::ostream& os) const;
+		void print_summary() const;
 	};
 
 	/**
@@ -593,7 +593,7 @@ namespace Sputtering
 		double mean_angle() const;
 		const std::vector<double>& element_energy() const;
 
-		void print_summary(std::ostream& os, double source_rate) const;
+		void print_summary(double source_rate) const;
 	};
 
 	void free_self(SelfDevice& self_d);
@@ -716,6 +716,6 @@ namespace Sputtering
 		double reflected_mean_energy() const;
 		double reflected_mean_angle() const;
 
-		void print_summary(std::ostream& os, double source_rate) const;
+		void print_summary(double source_rate) const;
 	};
 }

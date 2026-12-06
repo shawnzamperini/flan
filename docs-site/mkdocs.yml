@@ -28,6 +28,7 @@ nav:
       - Perlmutter: installation/install-perlmutter.md
   - Running Flan:
       - Overview: running/running-flan.md
+      - Reading the Output: running/reading-output.md
       - SOLEDGE3X Backgrounds: running/soledge3x.md
       - HERMES Backgrounds: running/hermes.md
       - Perlmutter: running/running-perlmutter.md

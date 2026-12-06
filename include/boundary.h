@@ -23,7 +23,8 @@ namespace Boundary
 {
 	// Fates is in boundary_hd.h, so the GPU code can add to it
 
-	Fates print_fates(const Fates& fates);
+	Fates reduce_fates(const Fates& fates);
+	void print_fates(const Fates& fates);
 
 	// absorbing_bc, periodic_bc, core_bc, twist_shift_dy, lcfs_bc,
 	// core_face and the rest of the per-particle routines are in

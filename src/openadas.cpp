@@ -62,9 +62,10 @@ namespace OpenADAS
 	{
 		// Create full path to recombination or ionization rate files.
 		// These are the ACD and SCD files, respectively.
+		// The path is kept for the run's summary of its atomic data
 		std::string openadas_path {get_openadas_path(openadas_root,
 			openadas_year, imp_atom_num, rate_type)};
-		std::cout << "ADAS: Loading " << openadas_path << '\n' << std::flush;
+		m_path = openadas_path;
 
 		// Open file. A wrong root or a year that doesn't exist for this
 		// element would otherwise be read as an empty file and give
@@ -439,6 +440,9 @@ namespace OpenADAS
 	*         constructor.
 	*/
 	int OpenADAS::atomic_number() const {return m_atomic_number;}
+	const std::string& OpenADAS::path() const {return m_path;}
+	const std::vector<double>& OpenADAS::te() const {return m_te;}
+	const std::vector<double>& OpenADAS::ne() const {return m_ne;}
 
 	/**
 	* The coronal-equilibrium distribution of an element's ions over their
@@ -525,8 +529,8 @@ namespace OpenADAS
 	*/
 	OpenADASDevice OpenADAS::to_device(int device_id)
 	{
-		std::cerr << "Error! OpenADAS::to_device was called but GPU support"
-			<< " was not compiled in.\n";
+		Errors::fatal_error("OpenADAS::to_device was called, but Flan was "
+			"built without GPU support.");
 		return OpenADASDevice {};
 	}
 
@@ -539,8 +543,8 @@ namespace OpenADAS
 	*/
 	void free_oa(OpenADASDevice& oa_d, int device_id)
 	{
-		std::cerr << "Error! OpenADAS::free_oa was called but GPU support"
-			<< " was not compiled in.\n";
+		Errors::fatal_error("OpenADAS::free_oa was called, but Flan was "
+			"built without GPU support.");
 	}
 
 #endif

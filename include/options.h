@@ -50,6 +50,7 @@ namespace Options
 		int m_seed                                    {-1};
 		int m_slot_cap                           {1048576};  
 		int m_print_interval                          {10};
+		std::string m_verbosity                 {"normal"};
 
 		// General background plasma options
 		std::string m_bkg_source                {"gkeyll"};
@@ -229,6 +230,7 @@ namespace Options
 		// IMPORTANT: All control integers should be initialized below as -1,
 		// which the code recognizes as "not assigned yet".
 		int m_use_gpu_int	        	{-1};
+		int m_verbosity_int        	{-1};
 		int m_bkg_source_int        	{-1};
 		int m_save_track_int          	{-1};
 		int m_imp_tstart_opt_int		{-1};
@@ -426,6 +428,7 @@ namespace Options
 		void set_imp_iz_recomb(std::string imp_iz_recomb);
 		void set_imp_max_time(double imp_max_time);
 		void set_print_interval(int print_interval);
+		void set_verbosity(std::string verbosity);
 		void set_openadas_root(std::string openadas_root);
 		void set_openadas_year(int openadas_year);
 
@@ -578,6 +581,7 @@ namespace Options
 		const std::string& imp_iz_recomb() const;
 		double imp_max_time() const;
 		int print_interval() const;
+		const std::string& verbosity() const;
 		const std::string& openadas_root() const;
 		int openadas_year() const;
 
@@ -588,6 +592,7 @@ namespace Options
 
 		// Accessor declarations for internal control variables
 		int use_gpu_int() const;
+		int verbosity_int() const;
 		int bkg_source_int() const;
 		int save_track_int() const;
 		int imp_tstart_opt_int() const;

@@ -189,6 +189,8 @@
 #include <array>
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
+#include <cstdio>
 #include <iomanip>
 #include <limits>
 #include <map>
@@ -207,6 +209,7 @@
 #include "indices.h"
 #include "openadas.h"
 #include "options.h"
+#include "output.h"
 #include "sheath.h"
 #include "sputtering.h"
 #include "zones.h"
@@ -1044,13 +1047,13 @@ namespace Sputtering
 	///@}
 
 	/**
-	* Prints how many surface elements there are and their area, in total
-	* and per zone (numbered from 1), and how many fell back to their face's
-	* own normal and area because no wall outline segment was close.
-	*
-	* @param os Stream to print to.
+	* Prints how many surface elements there are and their area, as a
+	* field of the run's Wall section, and how many fell back to their
+	* face's own normal and area because no wall outline segment was
+	* close. At verbose, the same per zone (numbered from 1), and the area
+	* of the cell faces the elements stand in for.
 	*/
-	void Surface::print_summary(std::ostream& os) const
+	void Surface::print_summary() const
 	{
 		struct Totals
 		{
@@ -1074,29 +1077,49 @@ namespace Sputtering
 
 		// Target faces are the wall itself, so there's no outline to fall
 		// back from
-		if (m_wall_faces)
+		std::string text {Output::count(all.n) + " elements, "
+			+ Output::num(all.area, "m^2")};
+		if (m_wall_faces) text += " (target faces)";
+		else
 		{
-			os << "Sputtering surface (target faces): " << all.n
-				<< " elements, area " << all.area << " m^2\n";
-			for (const auto& [zone, t] : per_zone)
+			text += " along the wall outline";
+			if (all.fallback > 0)
 			{
-				os << "  zone " << std::setw(3) << zone + 1 << ": "
-					<< std::setw(7) << t.n << " elements, area " << t.area
-					<< " m^2\n";
+				text += "; " + Output::count(all.fallback) + " have no "
+					"outline nearby and use their cell face";
 			}
-			return;
+		}
+		Output::field("Surface", text);
+		if (!m_wall_faces)
+		{
+			Output::field("Cell faces", Output::num(all.area_face, "m^2")
+				+ " under the elements", Output::Level::verbose);
 		}
 
-		os << "Sputtering surface: " << all.n << " elements, area "
-			<< all.area << " m^2 (" << all.area_face << " m^2 of cell faces), "
-			<< all.fallback << " without a nearby wall outline\n";
+		if (per_zone.size() < 2) return;
+
+		// The header and the rows share their column widths
+		constexpr const char* row_format {"    %-12s %10s   %-10s   %s"};
+		const auto row = [&](const std::string& name, const std::string& n,
+			const std::string& area, const std::string& fallback)
+		{
+			char buf[128];
+			std::snprintf(buf, sizeof(buf), row_format, name.c_str(),
+				n.c_str(), area.c_str(), m_wall_faces ? ""
+				: fallback.c_str());
+			std::string line {buf};
+			while (!line.empty() && line.back() == ' ') line.pop_back();
+			return line + "\n";
+		};
+		std::string table {"  Surface by zone" + row("", "elements",
+			"area (m^2)", "no outline").substr(16)};
 		for (const auto& [zone, t] : per_zone)
 		{
-			os << "  zone " << std::setw(3) << zone + 1 << ": "
-				<< std::setw(7) << t.n << " elements, area " << t.area
-				<< " m^2, " << t.fallback << " without a nearby wall "
-				"outline\n";
+			table += row("zone " + std::to_string(zone + 1),
+				Output::count(t.n), Output::num(t.area),
+				Output::count(t.fallback));
 		}
+		Output::raw(Output::Level::verbose, table);
 	}
 
 	/**
@@ -2292,17 +2315,15 @@ namespace Sputtering
 	///@}
 
 	/**
-	* Prints the sputtered source: the total rate (mean, and the range over
-	* the frames), how much of the ion flux onto the wall came from the
-	* parallel flow and from the E x B drift, the flux-weighted mean impact
-	* energy and yield, and any warnings. With impurity ions sputtering
-	* too, a line for each projectile: its rate and share of the source,
-	* its yield per ion of its own (weighted by the flux), and its mean
-	* charge onto the wall and weighted by what it sputters.
-	*
-	* @param os Stream to print to.
+	* Prints the source as fields of the run's Sputtered source section:
+	* the ions onto the wall, their mean impact energy, angle and yield
+	* (weighted by the flux), where the impacts came from, and the
+	* source, averaged over the frames (with its range if it changes).
+	* With impurity projectiles, a table of each one's rate, share of the
+	* source, yield per ion of its own and mean charge onto the wall and of
+	* the ions that sputter. Then any warnings from the calculation.
 	*/
-	void Source::print_summary(std::ostream& os) const
+	void Source::print_summary() const
 	{
 		double sum_flux_area {};
 		double sum_par {};
@@ -2323,30 +2344,68 @@ namespace Sputtering
 			sum_yield += m_yield[idx] * m_flux[idx] * a;
 			sum_angle += m_impact_angle[idx] * m_flux[idx] * a;
 		}
-		const auto [min_it, max_it] {std::minmax_element(m_total_rate.begin(),
-			m_total_rate.end())};
 
-		os << "Sputtered source: " << mean_total_rate() << " atoms/s ";
-		if (!m_total_rate.empty())
+		using Output::field;
+		using Output::num;
+		if (sum_flux_area > 0.0)
 		{
-			os << "(" << *min_it << " to " << *max_it << " over "
-				<< m_nframes << " frames)\n";
+			field("Ions", num(sum_flux_area / m_nframes, "ions/s")
+				+ " onto the wall");
+			field("Net flux", "parallel " + num(sum_par / m_nframes,
+				"ions/s") + ", E x B " + num(sum_exb / m_nframes, "ions/s"),
+				Output::Level::verbose);
+			field("Impacts", num(sum_energy / sum_flux_area, "eV") + " and "
+				+ num(sum_angle / sum_flux_area, "degrees") + " from the "
+				"normal on average");
+		}
+		if (m_impacts)
+		{
+			const std::string model {m_impacts->model()
+				== Sheath::Model::brooks ? "brooks" : "borodkina"};
+			const std::size_t npoints {m_impacts->size()};
+			std::string text {Output::count(m_impacts->num_ions())
+				+ " per point at " + Output::count(static_cast<std::int64_t>(
+				npoints)) + (npoints == 1 ? " point" : " points")
+				+ ", through the " + model + " sheath"};
+			if (m_impacts->lost() > 0)
+				text += "; " + Output::count(m_impacts->lost()) + " lost";
+			field("Test ions", text);
+			field("Energy error", "at most " + num(m_impacts
+				->max_energy_error()) + " of the drop",
+				Output::Level::verbose);
 		}
 		if (sum_flux_area > 0.0)
 		{
-			os << "  Ions onto the wall: " << sum_flux_area / m_nframes
-				<< " ions/s, net parallel " << sum_par / m_nframes
-				<< " and net E x B " << sum_exb / m_nframes << "\n"
-				<< "  Mean impact energy " << sum_energy / sum_flux_area
-				<< " eV, angle " << sum_angle / sum_flux_area
-				<< " degrees from the normal, and yield " << sum_yield
-				/ sum_flux_area << " (weighted by the ion flux)\n";
+			field("Yield", num(sum_yield / sum_flux_area) + " per ion "
+				"(weighted by the flux)");
 		}
+
+		std::string rate {num(mean_total_rate(), "atoms/s")};
+		if (!m_total_rate.empty())
+		{
+			const auto [lo, hi] {std::minmax_element(m_total_rate.begin(),
+				m_total_rate.end())};
+			if (num(*lo) != num(*hi))
+			{
+				rate += " on average, " + Output::range(*lo, *hi) + " over "
+					+ Output::count(m_nframes) + " frames";
+			}
+		}
+		field("Source", rate);
+
 		if (m_projectiles.size() > 1)
 		{
-			os << "  By projectile (rate, share of the source, yield per ion "
-				"of its own, mean charge onto the wall and of the ions that "
-				"sputter):\n";
+			// One row per projectile: rate, share, yield per ion of its
+			// own, and mean charge onto the wall (of those that sputter)
+			// The header and the rows share their column widths
+			constexpr const char* row_format {"    %-14s %7s  %5s  %-8s  "
+				"%s\n"};
+			char head[160];
+			std::snprintf(head, sizeof(head), row_format, "", "atoms/s",
+				"share", "yield", "charge");
+			std::string table {"  By projectile" + std::string(head).substr(
+				15)};
+			std::vector<std::string> coronal {};
 			for (std::size_t p {}; p < m_projectiles.size(); ++p)
 			{
 				double y {};
@@ -2361,37 +2420,61 @@ namespace Sputtering
 				for (std::size_t c {}; c < m_proj_fracs[p].size(); ++c)
 					q += c * m_proj_fracs[p][c];
 				const auto& spec {m_projectiles[p].spec};
-				if (p == 0) os << "    background ions:";
-				else
+				std::string name {"plasma ions"};
+				if (p > 0)
 				{
-					os << "    Z = " << spec.atom_num << " at " << spec.conc
-						<< " of ne" << (spec.charge > 0 ? "" : " (coronal)")
-						<< ":";
+					const std::string el {Output::element(spec.atom_num)};
+					name = el + (spec.charge > 0 ? std::to_string(
+						spec.charge) + "+" : "") + " at " + Output::exact(
+						spec.conc) + " ne";
+					if (spec.charge == 0) coronal.push_back(el);
 				}
-				os << " " << m_proj_source_rate[p] << " atoms/s ("
-					<< (m_source_rate > 0.0 ? 100.0 * m_proj_source_rate[p]
-					/ m_source_rate : 0.0) << "%), yield "
-					<< (sum_flux_area > 0.0 ? y / sum_flux_area : 0.0)
-					<< ", charge " << q << " and "
-					<< m_proj_sput_charge[p] << "\n";
+				const std::string share {m_source_rate > 0.0
+					? Output::percent(m_proj_source_rate[p] / m_source_rate)
+					: "0%"};
+				char buf[160];
+				const std::string charge {num(q) + " (" + num(
+					m_proj_sput_charge[p]) + ")"};
+				std::snprintf(buf, sizeof(buf), row_format, name.c_str(),
+					num(m_proj_source_rate[p]).c_str(), share.c_str(),
+					num(sum_flux_area > 0.0 ? y / sum_flux_area : 0.0)
+					.c_str(), charge.c_str());
+				table += buf;
+			}
+			table += "  Charge: the mean onto the wall (and of the ions "
+				"that sputter).\n";
+			if (!coronal.empty())
+			{
+				std::string list {};
+				for (std::size_t c {}; c < coronal.size(); ++c)
+				{
+					list += (c == 0 ? "" : c + 1 == coronal.size()
+						? " and " : ", ") + coronal[c];
+				}
+				table += "  " + list + (coronal.size() == 1 ? " is" : " are")
+					+ " in coronal equilibrium with the plasma.\n";
+			}
+			Output::raw(Output::Level::normal, table);
+
+			for (const Projectile& p : m_projectiles)
+			{
+				if (!p.scd || !p.acd) continue;
+				field(Output::element(p.spec.atom_num) + " rates",
+					"OpenADAS year " + std::to_string(p.spec.openadas_year)
+					+ ", " + Output::file_name(p.scd->path()) + " and "
+					+ Output::file_name(p.acd->path()),
+					Output::Level::verbose);
 			}
 		}
-		if (m_impacts)
-		{
-			os << "  Ion impacts from the sheath model ("
-				<< (m_impacts->model() == Sheath::Model::brooks ? "brooks"
-				: "borodkina") << "): " << m_impacts->size() << " points, "
-				<< m_impacts->num_ions() << " test ions each, "
-				<< m_impacts->lost() << " lost, energy conserved to "
-				<< m_impacts->max_energy_error() << " of the drop\n";
-		}
+
 		if (m_num_above_table > 0)
 		{
-			os << "  Warning! " << m_num_above_table << " element-frames "
-				"had more than 1% of their ions above the highest energy in "
-				"the yield table, where the yield at that energy was used.\n";
+			Output::warn(Output::count(m_num_above_table) + " element-frames "
+				"had more than 1% of their ions above the yield table's "
+				"highest energy; the yield at that energy was used for "
+				"them.");
 		}
-		for (const auto& w : m_warnings) os << "  Warning! " << w << "\n";
+		for (const auto& w : m_warnings) Output::warn(w);
 	}
 
 	/**
@@ -2880,63 +2963,95 @@ namespace Sputtering
 
 	/**
 	* Prints how much of the sputtered source comes back to the wall, how
-	* quickly, and in what charge state.
+	* quickly, in what charge state and how it hits, as fields of the
+	* Results section:
 	*
-	* @param os Stream to print to.
+	*   Redeposition  1.77e12 atoms/s, 79% of the source
+	*                 47% within 1 us, 99% within 10 us, 100% within 100 us
+	*                 mean charge 1.24, 2.01 us after birth
+	*                 57.6 eV, 18.7 degrees from the normal on impact
+	*   Prompt        1.74e12 atoms/s, 78% of the source
+	*
+	* The prompt ones are back within one singly charged gyroperiod of
+	* first ionizing.
+	*
 	* @param source_rate The sputtered source (atoms/s), to compare with.
 	*/
-	void Deposition::print_summary(std::ostream& os,
-		const double source_rate) const
+	void Deposition::print_summary(const double source_rate) const
 	{
-		const double tot {total()};
-		os << "Redeposition: " << tot << " atoms/s back on the wall";
-		if (source_rate > 0.0)
-			os << ", " << 100.0 * tot / source_rate << "% of the source";
-		os << "\n";
-		if (!(tot > 0.0)) return;
-
-		// Fraction back within 1 us, 10 us, 100 us and 1 ms of being born.
-		// The bin edges are powers of 10^0.1, so these are bin edges.
-		os << "  Back within";
-		const std::vector<double> times {1e-6, 1e-5, 1e-4, 1e-3};
-		for (std::size_t n {}; n < times.size(); ++n)
+		using Output::field;
+		using Output::num;
+		using Output::together;
+		const auto of_source = [source_rate](const double rate)
 		{
-			double within {};
+			return source_rate > 0.0 ? ", " + Output::percent(rate
+				/ source_rate) + " of the source" : std::string {};
+		};
+
+		const double tot {total()};
+		if (!(tot > 0.0))
+		{
+			field("Redeposition", "none");
+			return;
+		}
+		field("Redeposition", num(tot, "atoms/s") + of_source(tot));
+
+		// Share back within 1 us, 10 us, ..., up to the first that has
+		// them all. The bin edges are powers of 10^0.1, so these are bin
+		// edges.
+		std::string within {};
+		for (const double t : {1e-6, 1e-5, 1e-4, 1e-3})
+		{
+			double back {};
 			for (std::size_t b {}; b < m_lifetime.size(); ++b)
 			{
-				if (m_lifetime_edges[b + 1] <= times[n] * (1.0 + 1e-9))
-					within += m_lifetime[b];
+				if (m_lifetime_edges[b + 1] <= t * (1.0 + 1e-9))
+					back += m_lifetime[b];
 			}
-			os << " " << times[n] * 1e6 << " us: " << 100.0 * within / tot
-				<< "%" << (n + 1 < times.size() ? "," : "\n");
+			const std::string share {Output::percent(back / tot)};
+			within += (within.empty() ? "" : ", ") + together(share
+				+ " within " + Output::exact(t * 1e6, "us"));
+			if (share == "100%") break;
 		}
+		field("", within);
+
 		double mean_q {};
 		for (std::size_t q {}; q < m_charge.size(); ++q)
 			mean_q += q * m_charge[q] / tot;
-		os << "  Mean charge when they land " << mean_q << ", "
-			<< 100.0 * m_charge[0] / tot << "% as neutrals\n";
-		os << "  Mean time since birth " << mean_lifetime() * 1e6
-			<< " us";
+		std::string charge {together("mean charge " + num(mean_q))};
+		if (m_charge[0] > 0.0)
+		{
+			charge += " (" + together(Output::percent(m_charge[0] / tot)
+				+ " as neutrals)") + ")";
+		}
+		field("", charge + ", " + together(num(mean_lifetime() * 1e6, "us")
+			+ " after birth"));
+
+		std::string impact {};
 		if (m_scalars[dep_energy_weight] > 0.0)
-			os << ", impact energy " << mean_energy() << " eV";
+			impact = num(mean_energy(), "eV");
 		if (m_scalars[dep_angle_weight] > 0.0)
 		{
-			os << ", angle from the normal " << mean_angle()
-				<< " degrees";
+			impact += (impact.empty() ? "" : ", ") + num(mean_angle(),
+				"degrees") + " from the normal";
 		}
-		os << "\n";
-		const double prompt {prompt_total()};
-		os << "  Prompt (within one singly charged gyroperiod of first "
-			"ionizing): " << prompt << " atoms/s";
-		if (source_rate > 0.0)
-			os << ", " << 100.0 * prompt / source_rate << "% of the source";
-		os << "\n";
-		if (m_scalars[dep_wall_face] > 0.0 || m_scalars[dep_unassigned] > 0.0)
+		if (!impact.empty()) field("", impact + " on impact");
+
+		// Atoms that landed in wall cells with no surface element can't
+		// sputter, which says the surface misses part of the wall
+		if (m_scalars[dep_unassigned] > 0.0)
 		{
-			os << "  " << 100.0 * m_scalars[dep_wall_face] / tot << "% at wall faces and "
-				<< 100.0 * m_scalars[dep_unassigned] / tot << "% into wall cells with no "
-				"surface element\n";
+			field("", Output::percent(m_scalars[dep_unassigned] / tot)
+				+ " into wall cells with no surface element");
 		}
+		if (m_scalars[dep_wall_face] > 0.0)
+		{
+			field("", Output::percent(m_scalars[dep_wall_face] / tot)
+				+ " at wall faces", Output::Level::verbose);
+		}
+
+		const double prompt {prompt_total()};
+		field("Prompt", num(prompt, "atoms/s") + of_source(prompt));
 	}
 	/**
 	* Works out the energy and angle an impurity hits a wall element with,
@@ -3329,7 +3444,7 @@ namespace Sputtering
 	* Prints the self-sputtered rate and the multiplication, the reflected
 	* rate with the mean reflection coefficient and the reflected atoms'
 	* mean energy and angle, and the mean yield, energy and angle of the
-	* impurities landing on the wall.
+	* impurities landing on the wall, as fields of the Results section.
 	*
 	* The multiplication M (the self-sputtered atoms per atom sputtered,
 	* from any source, that are followed) is T / (S + T), with S the D+
@@ -3337,38 +3452,48 @@ namespace Sputtering
 	* chain that sputters the same way each generation. It is printed with
 	* the chain estimate (chain_multiplication).
 	*
-	* @param os Stream to print to.
 	* @param source_rate The D+ sputtered source (atoms/s).
 	*/
-	void SelfSource::print_summary(std::ostream& os,
-		const double source_rate) const
+	void SelfSource::print_summary(const double source_rate) const
 	{
+		using Output::field;
+		using Output::num;
+		using Output::together;
 		const double total {self_total()};
 		if (m_self_on)
 		{
-			os << "Self-sputtering: " << total << " atoms/s";
+			std::string text {num(total, "atoms/s")};
 			if (source_rate > 0.0)
 			{
-				os << ", " << total / source_rate << " times the D+ "
-					"source\n  Multiplication " << total / (source_rate
-					+ total) << " (along the chains "
-					<< chain_multiplication() << ")";
+				text += ", " + together(num(total / source_rate)
+					+ " times the D+ source");
 			}
-			os << "\n";
+			field("Self-sputter", text);
+			if (source_rate > 0.0)
+			{
+				field("", together("multiplication " + num(total
+					/ (source_rate + total))) + " (" + together(num(
+					chain_multiplication()) + " along the chains") + ")");
+			}
 		}
 		if (m_reflect_on)
 		{
-			os << "Reflection: " << reflected_total() << " atoms/s, mean "
-				"reflection coefficient " << mean_reflection() << "\n  "
-				"Carried on as reflected atoms " << reflected_carried()
-				<< " atoms/s, leaving with a mean energy of "
-				<< reflected_mean_energy() << " eV at "
-				<< reflected_mean_angle() << " degrees from the normal\n";
+			field("Reflection", num(reflected_total(), "atoms/s") + ", "
+				+ together("mean coefficient " + num(mean_reflection())));
+			field("", together("carried on " + num(reflected_carried(),
+				"atoms/s")) + ", leaving at " + num(reflected_mean_energy(),
+				"eV") + " and " + num(reflected_mean_angle(), "degrees")
+				+ " from the normal");
 		}
-		os << "  Landing on elements " << landed() << " atoms/s, mean "
-			"yield " << mean_yield() << ", impact energy " << mean_energy()
-			<< " eV, angle from the normal " << mean_angle() << " degrees"
-			<< (m_sheath_on ? "" : " (with the sheath drop added)") << "\n";
+		// The impact energy and angle are the redeposited atoms' (in the
+		// Redeposition field) unless the sheath drop is added here
+		field("Landing", num(landed(), "atoms/s") + " on elements, "
+			+ together("mean yield " + num(mean_yield())));
+		field("", num(mean_energy(), "eV") + ", " + num(mean_angle(),
+			"degrees") + " from the normal on impact" + (m_sheath_on ? ""
+			: " (with the sheath drop added)"), m_sheath_on
+			? Output::Level::verbose : Output::Level::normal);
+
 		double carried {};
 		int deepest {};
 		for (std::size_t g {1}; g < m_gen_weight.size(); ++g)
@@ -3376,14 +3501,17 @@ namespace Sputtering
 			carried += m_gen_weight[g];
 			if (m_gen_weight[g] > 0.0) deepest = static_cast<int>(g);
 		}
-		os << "  Carried on " << carried << " atoms/s, down to generation "
-			<< deepest << "; " << roulette_lost() << " atoms/s ended by "
-			"roulette\n";
+		field("Chains", num(carried, "atoms/s") + " carried on, "
+			+ together("to generation " + std::to_string(deepest)));
+		if (roulette_lost() > 0.0)
+			field("", num(roulette_lost(), "atoms/s") + " ended by roulette");
+
 		if (num_above_table() > 0)
 		{
-			os << "  Warning! " << num_above_table() << " landings were past the "
-				"self-sputtering table's highest energy (" << m_table
-				.energy_max() << " eV), where its yield there was used.\n";
+			Output::warn(Output::count(num_above_table()) + " landings were "
+				"past the self-sputtering table's highest energy ("
+				+ num(m_table.energy_max(), "eV") + "), where the yield "
+				"there was used.");
 		}
 	}
 

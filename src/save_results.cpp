@@ -41,6 +41,7 @@
 #include "flan_types.h"
 #include "netcdf"
 #include "options.h"
+#include "output.h"
 #include "save_results.h"
 #include "sheath.h"
 #include "sputtering.h"
@@ -49,6 +50,14 @@
 
 namespace SaveResults
 {
+	/// The arrays left out of the file because they are empty, listed at
+	/// debug at the end of save_netcdf
+	std::vector<std::string>& skipped_empty()
+	{
+		static std::vector<std::string> names {};
+		return names;
+	}
+
 	/**
 	* Saves the results of a simulation.
 	*
@@ -67,8 +76,9 @@ namespace SaveResults
 	* @param skew_counts How the thermal force's skewed sampling went for
 	*        ions [0] and electrons [1], saved as attributes of a
 	*        thermal_force group if given (imp_thermal_force = "on").
+	* @return The file written.
 	*/
-	void save_results(const Background::Background& bkg, 
+	std::string save_results(const Background::Background& bkg, 
 		Impurity::Statistics& imp_stats, const Options::Options& opts,
 		const Sputtering::Source* source,
 		const Sputtering::Deposition* deposition,
@@ -77,7 +87,7 @@ namespace SaveResults
 	{
 		// Right now this is just a redirect to the netcdf option. I built 
 		// it this way to allow other save options in the future if desired.
-		save_netcdf(bkg, imp_stats, opts, source, deposition, fates,
+		return save_netcdf(bkg, imp_stats, opts, source, deposition, fates,
 			skew_counts);
 	
 	}
@@ -208,8 +218,9 @@ namespace SaveResults
 		// Vector cannot be zero-length.
 		if (vec.size() == 0)
 		{
-			std::cerr << "Warning! " << var_name << " is zero-length."
-				<< " Skipping.\n";
+			// Expected for a background without this array; listed at
+			// debug once the file is written
+			skipped_empty().push_back(var_name);
 		}
 		else
 		{
@@ -270,8 +281,9 @@ namespace SaveResults
 
 		if (vec.get_data().size() == 0)
 		{
-			std::cerr << "Warning! " << var_name << " is zero-length."
-				<< " Skipping.\n";
+			// Expected for a background without this array; listed at
+			// debug once the file is written
+			skipped_empty().push_back(var_name);
 		}
 		else
 		{
@@ -340,8 +352,9 @@ namespace SaveResults
 
 		if (vec.get_data().size() == 0)
 		{
-			std::cerr << "Warning! " << var_name << " is zero-length."
-				<< " Skipping.\n";
+			// Expected for a background without this array; listed at
+			// debug once the file is written
+			skipped_empty().push_back(var_name);
 		}
 		else
 		{
@@ -409,6 +422,8 @@ namespace SaveResults
 			"maximum number of particle slots", "");
 		save_scalar(input_group, opts.print_interval(), "print_interval", 
 			dim_scalar, "number of progress updates printed", "");
+		save_string(input_group, opts.verbosity(), "verbosity", dim_str,
+			"how much is printed while running");
 
 		// Background plasma
 		save_string(input_group, opts.bkg_source(), "bkg_source", dim_str, 
@@ -1895,16 +1910,15 @@ namespace SaveResults
 	* @param skew_counts How the thermal force's skewed sampling went for
 	*        ions [0] and electrons [1], saved as attributes of a
 	*        thermal_force group if given.
+	* @return The file written, case_name.nc.
 	*/
-	void save_netcdf(const Background::Background& bkg, 
+	std::string save_netcdf(const Background::Background& bkg, 
 		Impurity::Statistics& imp_stats, const Options::Options& opts,
 		const Sputtering::Source* source,
 		const Sputtering::Deposition* deposition,
 		const Boundary::Fates* fates,
 		const std::array<Collisions::SkewCounts, 2>* skew_counts)
 	{
-		std::cout << "Saving netCDF file...\n";
-
 		// Reusable string to pass in descriptions
 		std::string desc {};
 
@@ -2009,7 +2023,16 @@ namespace SaveResults
 			}
 		}
 
-		std::cout << "Saved as " << nc_filename << '\n';
+		std::vector<std::string>& skipped {skipped_empty()};
+		if (!skipped.empty())
+		{
+			std::string list {};
+			for (const std::string& name : skipped)
+				list += (list.empty() ? "" : ", ") + name;
+			Output::debug("Empty, so not saved: " + list + ".");
+			skipped.clear();
+		}
+		return nc_filename;
 	}
 
 }  // namespace SaveResults

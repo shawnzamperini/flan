@@ -4,6 +4,7 @@
 * @brief Entry point for loading the plasma background, which dispatches to
 *        the reader for the requested background source.
 */
+#include <cstdint>
 #include <string>
 #include <utility>
 #include <vector>
@@ -12,6 +13,7 @@
 #include "flan_types.h"
 #include "errors.h"
 #include "options.h"
+#include "output.h"
 #include "read_gkyl.h"
 #include "read_hermes.h"
 #include "read_s3xe.h"
@@ -20,6 +22,52 @@
 
 namespace Background
 {
+	namespace
+	{
+		/**
+		* Prints the size of the background read: its grid (or zones and
+		* cells) and its frames, for the Background section.
+		*
+		* @param bkg The background.
+		*/
+		void print_summary(const Background& bkg)
+		{
+			const Zones::Zones& zones {bkg.get_zones()};
+			const int nzones {zones.get_nzones()};
+			std::int64_t cells {};
+			for (int z {}; z < nzones; ++z)
+			{
+				cells += static_cast<std::int64_t>(zones.get_n(z, 0))
+					* zones.get_n(z, 1) * zones.get_n(z, 2);
+			}
+			if (nzones == 1)
+			{
+				Output::field("Grid", std::to_string(zones.get_n(0, 0))
+					+ " x " + std::to_string(zones.get_n(0, 1)) + " x "
+					+ std::to_string(zones.get_n(0, 2)) + " cells");
+			}
+			else
+			{
+				Output::field("Zones", Output::count(nzones) + ", "
+					+ Output::count(cells) + " cells");
+			}
+
+			const std::vector<double>& times {bkg.get_times()};
+			if (times.size() <= 1) Output::field("Frames", "1 (steady)");
+			else
+			{
+				// The span, since frames can be close together late in a
+				// run (0.5 us apart at t = 0.17 s), where the start and end
+				// times would print the same
+				Output::field("Frames", Output::count(static_cast<
+					std::int64_t>(times.size())) + " over "
+					+ Output::num(times.back() - times.front(), "s")
+					+ ", from " + Output::together("t = " + Output::num(
+					times.front(), "s")));
+			}
+		}
+	}
+
 	/**
 	* Reads in the plasma background from the source chosen by the
 	* bkg_source option.
@@ -32,6 +80,9 @@ namespace Background
 	* source is not recognized, the run is stopped with Errors::fatal_error.
 	* Options::set_bkg_source already rejects any other value, so this is
 	* only a safeguard.
+	*
+	* What was read is summarized in the Background section of the output
+	* (print_summary), after anything the reader printed.
 	*
 	* The zone particles start in (imp_zone_start_val, numbered from 1) must
 	* be one of the background's zones, otherwise the run is stopped.
@@ -77,6 +128,8 @@ namespace Background
 		}
 
 		// Particles start in a zone that exists
+		print_summary(bkg);
+
 		const int start_zone {opts.imp_zone_start_val()};
 		if (start_zone < 1 || start_zone > bkg.get_nzones())
 		{

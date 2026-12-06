@@ -8,6 +8,7 @@
 
 #include "gpu_real.h"
 #include "host_device.h"
+#include "lifetimes.h"
 
 namespace Slots
 {
@@ -117,6 +118,15 @@ namespace Slots
 							///< no list
 		int resident_warps;	///< Warps of the heavy kernels this GPU runs
 							///< at once (set by the first fill)
+
+		// The particles' lifetimes, for the progress estimate (see
+		// lifetimes.h and enable_lifetimes_gpu). nullptr when not kept.
+		Lifetimes::Binning life_bins;	///< Bins of age
+		double* life_tally;	///< 4 x life_bins.n: per bin, the particles
+							///< that died, the sum of their ages (steps),
+							///< and the same for the live ones at a scan
+		unsigned long long* life_oldest;	///< Oldest live pt at a scan,
+											///< as the bits of a double
 	};
 
 	/// Threads in a warp
