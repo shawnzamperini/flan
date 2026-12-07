@@ -89,6 +89,10 @@ add_test(NAME ThermalForceKickCPUTest COMMAND test_thermal_force_cpu
 add_test(NAME ThermalForceCPUTest COMMAND test_thermal_force_cpu
 	--gtest_filter=-ThermalForce.SkewedSampler:ThermalForce.NanbuKick:ThermalForce.SubCycledKick)
 
+add_executable(test_gkyl_heat_flux_cpu test_gkyl_heat_flux_cpu.cpp)
+target_link_libraries(test_gkyl_heat_flux_cpu PRIVATE flan gtest_main)
+add_test(NAME GkylHeatFluxCPUTest COMMAND test_gkyl_heat_flux_cpu)
+
 add_executable(test_read_s3xe_cpu test_read_s3xe_cpu.cpp)
 target_link_libraries(test_read_s3xe_cpu PRIVATE flan gtest_main hdf5)
 add_test(NAME ReadS3XECPUTest COMMAND test_read_s3xe_cpu)

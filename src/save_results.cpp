@@ -489,6 +489,18 @@ namespace SaveResults
 			dim_str, "file format of the Gkeyll output");
 		save_string(input_group, opts.gkyl_moment_type(), "gkyl_moment_type", 
 			dim_str, "type of moment files in the Gkeyll output");
+		save_string(input_group, opts.gkyl_heat_flux(), "gkyl_heat_flux",
+			dim_str, "source of the Gkeyll parallel heat fluxes");
+		save_scalar(input_group, opts.gkyl_kappa_coef_e(), "gkyl_kappa_coef_e",
+			dim_scalar, "Gkeyll electron parallel conduction coefficient", "");
+		save_scalar(input_group, opts.gkyl_kappa_coef_i(), "gkyl_kappa_coef_i",
+			dim_scalar, "Gkeyll ion parallel conduction coefficient", "");
+		save_scalar(input_group, opts.gkyl_kappa_limit_e(), "gkyl_kappa_limit_e",
+			dim_scalar, "Gkeyll electron conduction flux limiter (<= 0 none)", "");
+		save_scalar(input_group, opts.gkyl_kappa_limit_i(), "gkyl_kappa_limit_i",
+			dim_scalar, "Gkeyll ion conduction flux limiter (<= 0 none)", "");
+		save_scalar(input_group, opts.gkyl_nu_frac(), "gkyl_nu_frac",
+			dim_scalar, "Gkeyll collision frequency factor for the conduction", "");
 		save_string(input_group, opts.calc_grad_elec(), "calc_grad_elec", 
 			dim_str, "calculate the electric field gradient option");
 
@@ -918,9 +930,9 @@ namespace SaveResults
 	/**
 	* Saves the background plasma into the "background" group.
 	*
-	* This is the density, temperatures, plasma potential, electric field,
-	* ion flow, magnetic field and its gradient, all with dimensions (time,
-	* x, y, z). The electric field gradient is only saved if it was
+	* This is the density, temperatures, parallel heat fluxes (if any),
+	* plasma potential, electric field, ion flow, magnetic field and its
+	* gradient, all with dimensions (time, x, y, z). The electric field gradient is only saved if it was
 	* calculated (calc_grad_elec).
 	*
 	* @param nc_file File to save into. The time, x, y and z dimensions
@@ -947,8 +959,17 @@ namespace SaveResults
 			dim1, dim2, dim3, dim4, "electron temperature", "(eV)");
 
 		// Ion temperature
-		save_vector_4d(bkg_group, bkg.get_ti(), "Ti", 
+		save_vector_4d(bkg_group, bkg.get_ti(), "Ti",
 			dim1, dim2, dim3, dim4, "ion temperature", "(eV)");
+
+		// Parallel conductive heat fluxes, for the thermal force (skipped
+		// when the background has none)
+		save_vector_4d(bkg_group, bkg.get_q_par_i(), "q_par_i", dim1, dim2,
+			dim3, dim4, "ion parallel conductive heat flux, positive along "
+			"B", "(W/m2)");
+		save_vector_4d(bkg_group, bkg.get_q_par_e(), "q_par_e", dim1, dim2,
+			dim3, dim4, "electron parallel conductive heat flux, positive "
+			"along B", "(W/m2)");
 
 		// Plasma potential
 		save_vector_4d(bkg_group, bkg.get_vp(), "Vp", 

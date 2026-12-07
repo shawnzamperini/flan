@@ -7,6 +7,7 @@
 #ifndef READ_GKYL_H
 #define READ_GKYL_H
 
+#include <cstdint>
 #include <string>
 #include <vector>
 
@@ -198,8 +199,82 @@ namespace Gkyl
 		Vectors::Vector4D<double>& gkyl_viperp_sq, 
 		const Options::Options& opts);
 
-	void check_tdim(Vectors::Vector4D<double>& gkyl_arr, 
+	void check_tdim(Vectors::Vector4D<double>& gkyl_arr,
 		const Options::Options& opts);
+
+	bool is_species_data(const std::string& data_type);
+
+	/**
+	* Where the parallel conductive heat fluxes of a Gkeyll background
+	* come from, once gkyl_heat_flux = "auto" is resolved.
+	*/
+	enum class HeatFluxSource {off, moments, conduction};
+
+	HeatFluxSource heat_flux_source(const Options::Options& opts);
+
+	bool has_third_moments(const Options::Options& opts, const int frame);
+
+	/**
+	* The moments of one species its parallel conductive heat flux is
+	* calculated from, each (t, x, y, z) on the same points as the rest of
+	* the background. All in SI units, as Gkeyll saves them.
+	*/
+	struct HeatFluxMoments
+	{
+		/// Density (m^-3)
+		Vectors::Vector4D<double> n {};
+		/// Flow along the magnetic field (m/s)
+		Vectors::Vector4D<double> u_par {};
+		/// T_par / m (m^2/s^2)
+		Vectors::Vector4D<double> vpar_sq {};
+		/// T_perp / m (m^2/s^2)
+		Vectors::Vector4D<double> vperp_sq {};
+		/// M3par = int v_par^3 f d^3v (m^-3 (m/s)^3)
+		Vectors::Vector4D<double> m3par {};
+		/// M3perp = int v_par v_perp^2 f d^3v (m^-3 (m/s)^3)
+		Vectors::Vector4D<double> m3perp {};
+	};
+
+	HeatFluxMoments read_heat_flux_moments(grid_data_t& grid_data,
+		const std::string& species, const Options::Options& opts);
+
+	double conductive_q_par(const double mass, const double n,
+		const double u_par, const double vpar_sq, const double vperp_sq,
+		const double m3par, const double m3perp);
+
+	std::int64_t calc_q_par(const HeatFluxMoments& moms,
+		const double mass, Vectors::Vector4D<double>& q_par);
+
+	/**
+	* Settings of the conduction fallback (gkyl_heat_flux =
+	* "conduction"), from the gkyl_kappa_* options and gkyl_nu_frac.
+	*/
+	struct Conduction
+	{
+		double coef_e {3.16};		///< Electron kappa coefficient
+		double coef_i {3.9};		///< Ion kappa coefficient
+		double limit_alpha_e {-1.0};	///< Electron flux limiter, <= 0 none
+		double limit_alpha_i {-1.0};	///< Ion flux limiter, <= 0 none
+		double nu_frac {1.0};		///< Factor on the collision frequencies
+		double ion_aa {2.014};		///< Ion mass (amu)
+	};
+
+	double dfdz(const Vectors::Vector4D<double>& f,
+		const std::vector<double>& z, const int t, const int i, const int j,
+		const int k);
+
+	void calc_conduction(const Conduction& c, const std::vector<double>& z,
+		const Vectors::Vector4D<double>& ne,
+		const Vectors::Vector4D<double>& te,
+		const Vectors::Vector4D<double>& ti,
+		const Vectors::Vector4D<double>& bX,
+		const Vectors::Vector4D<double>& bY,
+		const Vectors::Vector4D<double>& bZ,
+		const Vectors::Vector4D<double>& dXdz,
+		const Vectors::Vector4D<double>& dYdz,
+		const Vectors::Vector4D<double>& dZdz,
+		Vectors::Vector4D<double>& q_par_e,
+		Vectors::Vector4D<double>& q_par_i);
 }
 
 #endif

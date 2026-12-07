@@ -82,6 +82,7 @@ namespace Options
 		set_max_zbound_type(m_max_zbound_type);
 		set_calc_grad_elec(m_calc_grad_elec);
 		set_s3x_chi_absorb(m_s3x_chi_absorb);
+		set_gkyl_heat_flux(m_gkyl_heat_flux);
 		set_s3x_heat_flux(m_s3x_heat_flux);
 		set_hermes_format(m_hermes_format);
 		set_hermes_heat_flux(m_hermes_heat_flux);
@@ -419,6 +420,100 @@ namespace Options
 			m_gkyl_moment_type = gkyl_moment_type;
 		}
 	}
+
+	/**
+	* Sets the gkyl_heat_flux option.
+	*
+	* Where a Gkeyll background's parallel conductive heat fluxes (for the
+	* thermal force) come from. "moments" calculates them from the third
+	* moments Gkeyll saves when asked to (M3par and M3perp, with the
+	* BiMaxwellian moments), with no conductivity assumed. "conduction"
+	* calculates them as -kappa_par grad_par T, for runs without the third
+	* moments. "auto" uses the moments if the first frame has them and the
+	* conduction otherwise, and "off" leaves them out (no thermal force).
+	* Also sets the control integer returned by gkyl_heat_flux_int() to 0
+	* for "off", 1 for "moments", 2 for "conduction", 3 for "auto".
+	*
+	* @param gkyl_heat_flux New value of the gkyl_heat_flux option.
+	*/
+	void Options::set_gkyl_heat_flux(std::string gkyl_heat_flux)
+	{
+		if (check_input<std::string>("gkyl_heat_flux", gkyl_heat_flux,
+			{"off", "moments", "conduction", "auto"}))
+		{
+			m_gkyl_heat_flux = gkyl_heat_flux;
+		}
+
+		// Assign control integers
+		if (gkyl_heat_flux == "off") m_gkyl_heat_flux_int = 0;
+		else if (gkyl_heat_flux == "moments") m_gkyl_heat_flux_int = 1;
+		else if (gkyl_heat_flux == "conduction") m_gkyl_heat_flux_int = 2;
+		else if (gkyl_heat_flux == "auto") m_gkyl_heat_flux_int = 3;
+	}
+
+	/**
+	* Sets the gkyl_kappa_coef_e option.
+	*
+	* Electron coefficient of the parallel conductivity used with
+	* gkyl_heat_flux = "conduction", kappa = coef n T e^2 / (m_e nu_ei),
+	* with Braginskii's electron-ion collision time (times gkyl_nu_frac).
+	* The default, 3.16, is Braginskii's.
+	*
+	* @param gkyl_kappa_coef_e New value of the gkyl_kappa_coef_e option.
+	*/
+	void Options::set_gkyl_kappa_coef_e(double gkyl_kappa_coef_e)
+		{m_gkyl_kappa_coef_e = gkyl_kappa_coef_e;}
+
+	/**
+	* Sets the gkyl_kappa_coef_i option.
+	*
+	* Ion coefficient of the parallel conductivity used with
+	* gkyl_heat_flux = "conduction", kappa = coef n T e^2 / (m_i nu_ii),
+	* with Braginskii's ion-ion collision time (times gkyl_nu_frac). The
+	* default, 3.9, is Braginskii's.
+	*
+	* @param gkyl_kappa_coef_i New value of the gkyl_kappa_coef_i option.
+	*/
+	void Options::set_gkyl_kappa_coef_i(double gkyl_kappa_coef_i)
+		{m_gkyl_kappa_coef_i = gkyl_kappa_coef_i;}
+
+	/**
+	* Sets the gkyl_kappa_limit_e option.
+	*
+	* Electron flux limiter of the conduction with gkyl_heat_flux =
+	* "conduction": kappa is divided by 1 + |q_SH / q_fl|, with q_fl =
+	* alpha n T sqrt(T / m). Zero or negative (the default) is no limit.
+	*
+	* @param gkyl_kappa_limit_e New value of the gkyl_kappa_limit_e option.
+	*/
+	void Options::set_gkyl_kappa_limit_e(double gkyl_kappa_limit_e)
+		{m_gkyl_kappa_limit_e = gkyl_kappa_limit_e;}
+
+	/**
+	* Sets the gkyl_kappa_limit_i option.
+	*
+	* Ion flux limiter of the conduction with gkyl_heat_flux =
+	* "conduction", as gkyl_kappa_limit_e. Zero or negative (the default)
+	* is no limit.
+	*
+	* @param gkyl_kappa_limit_i New value of the gkyl_kappa_limit_i option.
+	*/
+	void Options::set_gkyl_kappa_limit_i(double gkyl_kappa_limit_i)
+		{m_gkyl_kappa_limit_i = gkyl_kappa_limit_i;}
+
+	/**
+	* Sets the gkyl_nu_frac option.
+	*
+	* Factor on the collision frequencies in the conductivities with
+	* gkyl_heat_flux = "conduction". Gkeyll runs often scale their
+	* collision frequency by nu_frac to save time; the plasma they produce
+	* is then less collisional, and its conductivity goes as 1 / nu. Set
+	* this to the run's nu_frac. Must be above 0.
+	*
+	* @param gkyl_nu_frac New value of the gkyl_nu_frac option.
+	*/
+	void Options::set_gkyl_nu_frac(double gkyl_nu_frac)
+		{m_gkyl_nu_frac = gkyl_nu_frac;}
 
 	/**
 	* Sets the calc_grad_elec option.
@@ -2641,6 +2736,55 @@ namespace Options
 		{return m_gkyl_moment_type;}
 
 	/**
+	* Returns the gkyl_heat_flux option ("auto", "moments", "conduction"
+	* or "off"), where a Gkeyll background's parallel heat fluxes come from.
+	*
+	* @return Value of the gkyl_heat_flux option.
+	*/
+	const std::string& Options::gkyl_heat_flux() const
+		{return m_gkyl_heat_flux;}
+
+	/**
+	* Returns the gkyl_kappa_coef_e option.
+	*
+	* @return Electron parallel conduction coefficient (Gkeyll).
+	*/
+	double Options::gkyl_kappa_coef_e() const
+		{return m_gkyl_kappa_coef_e;}
+
+	/**
+	* Returns the gkyl_kappa_coef_i option.
+	*
+	* @return Ion parallel conduction coefficient (Gkeyll).
+	*/
+	double Options::gkyl_kappa_coef_i() const
+		{return m_gkyl_kappa_coef_i;}
+
+	/**
+	* Returns the gkyl_kappa_limit_e option.
+	*
+	* @return Electron flux limiter of the Gkeyll conduction (<= 0: none).
+	*/
+	double Options::gkyl_kappa_limit_e() const
+		{return m_gkyl_kappa_limit_e;}
+
+	/**
+	* Returns the gkyl_kappa_limit_i option.
+	*
+	* @return Ion flux limiter of the Gkeyll conduction (<= 0: none).
+	*/
+	double Options::gkyl_kappa_limit_i() const
+		{return m_gkyl_kappa_limit_i;}
+
+	/**
+	* Returns the gkyl_nu_frac option.
+	*
+	* @return Factor on the collision frequencies of the Gkeyll conduction.
+	*/
+	double Options::gkyl_nu_frac() const
+		{return m_gkyl_nu_frac;}
+
+	/**
 	* Returns the calc_grad_elec option.
 	*
 	* Whether to calculate the electric field gradient.
@@ -4511,6 +4655,9 @@ namespace Options
 
 	int Options::s3x_chi_absorb_int() const
 		{return get_control_int("s3x_chi_absorb", m_s3x_chi_absorb_int);}
+
+	int Options::gkyl_heat_flux_int() const
+		{return get_control_int("gkyl_heat_flux", m_gkyl_heat_flux_int);}
 
 	int Options::s3x_heat_flux_int() const
 		{return get_control_int("s3x_heat_flux", m_s3x_heat_flux_int);}

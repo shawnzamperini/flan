@@ -196,6 +196,48 @@ namespace Options
 				assign_option<std::string>(set_func, var, key);
 			}
 
+			else if (key == "gkyl_heat_flux")
+			{
+				auto set_func = std::bind(&Options::set_gkyl_heat_flux, &opts,
+					std::placeholders::_1);
+				assign_option<std::string>(set_func, var, key);
+			}
+
+			else if (key == "gkyl_kappa_coef_e")
+			{
+				auto set_func = std::bind(&Options::set_gkyl_kappa_coef_e,
+					&opts, std::placeholders::_1);
+				assign_option<double>(set_func, var, key);
+			}
+
+			else if (key == "gkyl_kappa_coef_i")
+			{
+				auto set_func = std::bind(&Options::set_gkyl_kappa_coef_i,
+					&opts, std::placeholders::_1);
+				assign_option<double>(set_func, var, key);
+			}
+
+			else if (key == "gkyl_kappa_limit_e")
+			{
+				auto set_func = std::bind(&Options::set_gkyl_kappa_limit_e,
+					&opts, std::placeholders::_1);
+				assign_option<double>(set_func, var, key);
+			}
+
+			else if (key == "gkyl_kappa_limit_i")
+			{
+				auto set_func = std::bind(&Options::set_gkyl_kappa_limit_i,
+					&opts, std::placeholders::_1);
+				assign_option<double>(set_func, var, key);
+			}
+
+			else if (key == "gkyl_nu_frac")
+			{
+				auto set_func = std::bind(&Options::set_gkyl_nu_frac,
+					&opts, std::placeholders::_1);
+				assign_option<double>(set_func, var, key);
+			}
+
 			else if (key == "calc_grad_elec")
 			{
 				auto set_func = std::bind(&Options::set_calc_grad_elec, &opts,

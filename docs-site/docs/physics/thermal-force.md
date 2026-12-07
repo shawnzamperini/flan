@@ -24,7 +24,9 @@ it works.
     Flan gets them from SOLEDGE3X backgrounds (from the fluxes on the phi
     faces, or calculated from the conduction for files without them, such
     as 2D runs; `s3x_heat_flux`), from HERMES backgrounds (calculated from
-    the conduction, `hermes_heat_flux = "conduction"`) and from the slab
+    the conduction, `hermes_heat_flux = "conduction"`), from Gkeyll
+    backgrounds (from the third moments, or calculated from the conduction
+    for runs without them; `gkyl_heat_flux`) and from the slab
     (`slab_heat_flux_i` and `_e`). It runs on the CPU and the GPU, with the
     same sampler. For other backgrounds a warning at the start of the run
     says the thermal force isn't included.
@@ -125,6 +127,11 @@ the electron one is for a hydrogenic plasma ($Z_\text{eff} = 1$).
 
 ## Where the heat fluxes come from
 
+$q_\parallel$ of each species is saved with the background in the output
+file (`q_par_i` and `q_par_e`, in W/m²).
+
+### SOLEDGE3X and HERMES
+
 For a SOLEDGE3X background whose plasma files have the fluxes on the cell
 faces (`fluxn` and `fluxE`, saved by 3D runs with `saveFluxes`), Flan
 computes $q_\parallel$ for the ions and electrons from them. These are the
@@ -162,8 +169,50 @@ for how the conduction is calculated and how well it agrees with the face
 fluxes. HERMES backgrounds are calculated from the conduction in the same
 way (see [HERMES](../running/hermes.md)).
 
-$q_\parallel$ of each species is saved with the background in the output
-file (`q_par_i` and `q_par_e`, in W/m²).
+### Gkeyll
+
+A Gkeyll run can save the third moments of each species' distribution,
+$M_{3\parallel} = \int v_\parallel^3 f\,d^3v$ and
+$M_{3\perp} = \int v_\parallel v_\perp^2 f\,d^3v$ (the `M3par` and `M3perp`
+files). Half the mass times their sum is the parallel flux of kinetic
+energy. Subtracting the part carried by the flow, as for SOLEDGE3X, leaves
+the conductive heat flux:
+
+$$
+q_\parallel = \tfrac{m}{2}\left(M_{3\parallel} + M_{3\perp}\right)
+  - \tfrac{1}{2} m n u_\parallel^3
+  - u_\parallel\left(\tfrac{3}{2} n T_\parallel + n T_\perp\right),
+$$
+
+with $n$, $u_\parallel$, $T_\parallel$ and $T_\perp$ from the
+BiMaxwellian moments. This is the heat flux of Gkeyll's own distribution,
+so no conductivity is assumed, and it holds whether or not the plasma is
+collisional. Gkeyll's $v_\parallel$ is along $\mathbf{b}$, so
+$q_\parallel$ is positive along B as Flan's is. Every frame must have the
+third moments of both species, or the run stops. At the few points where
+$n$ or $T$ comes out zero or negative, $q_\parallel$ is set to 0 and the
+number of such points is reported.
+
+Runs without the third moments get
+$q_\parallel = -\kappa_\parallel \nabla_\parallel T$ instead, with
+Braginskii's conductivity. The gradient is taken along the grid's $z$, which
+follows the field line. Gkeyll runs often scale their collision
+frequencies down (`nu_frac`), and the conductivity, inversely proportional
+to the collision frequency, should use the same scaling: set
+`gkyl_nu_frac` to the run's value. Gkeyll runs are kinetic because they
+are not very collisional, and there Braginskii's conduction can be several
+times the heat flux of the distribution itself. No flux limiter is applied
+unless `gkyl_kappa_limit_e` and `_i` are set; when they are compared with
+the third moments, values well below the usual fluid ones (0.2 to 0.5) may
+be needed. Saving the third moments is better than either. `gkyl_heat_flux`
+chooses between the two; by default the moments are used when the first
+frame has them. See [Gkeyll files](../running/running-flan.md#gkeyll-files)
+for how to ask Gkeyll for them.
+
+From the moments, the ion skew is usually small in the interior but can
+exceed 1, and is then capped (see [Sampling](#sampling)), at the points
+next to the sheaths and where the density is low. Impurities started at
+the targets see more capped samples than those in the interior.
 
 ## Sampling
 
@@ -350,10 +399,10 @@ and on the CPU and the GPU.
 
 ## Using it
 
-The thermal force is on by default, so with a SOLEDGE3X background
-nothing needs to be set, on the CPU or the GPU: the heat fluxes come from
-the face fluxes if the files have them, and from the conduction
-otherwise. To compare with a run without it:
+The thermal force is on by default, so with a SOLEDGE3X or Gkeyll
+background nothing needs to be set, on the CPU or the GPU: the heat fluxes
+come from the face fluxes (SOLEDGE3X) or the third moments (Gkeyll) if the
+files have them, and from the conduction otherwise. To compare with a run without it:
 
 ```cpp
 inpts["imp_thermal_force"] = "off";
@@ -364,7 +413,7 @@ What Flan does in each situation:
 | Situation | Result |
 |---|---|
 | Heat fluxes available | Thermal force included (CPU and GPU) |
-| No heat fluxes (Gkeyll backgrounds, `s3x_heat_flux = "off"`, or HERMES with `hermes_heat_flux = "off"`) | Warning, run goes ahead without it |
+| No heat fluxes (`s3x_heat_flux`, `gkyl_heat_flux` or `hermes_heat_flux` set to `"off"`) | Warning, run goes ahead without it |
 | Only one species has a heat flux | Run stops |
 | Option off, collisions on | Warning that the thermal force is left out |
 
@@ -382,8 +431,9 @@ What Flan does in each situation:
 - **Fitted to a collisional plasma.** The push values are those of a
   fluid closure. Where the plasma is not collisional the heat flux read
   from the background is still used as is, but the shape of the real
-  distribution may differ. A kinetic background could supply both the
-  heat flux and the push from its own distribution.
+  distribution may differ. With a Gkeyll background the heat flux comes
+  from the kinetic distribution (its third moments), but the push values
+  are still the fluid ones.
 - **Hydrogenic electron coefficient.** The electron push is for
   $Z_\text{eff} = 1$.
 - **Large skews are approximate.** See [Sampling](#sampling).

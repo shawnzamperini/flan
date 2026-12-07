@@ -17,7 +17,11 @@ time_independent_data = ["jacobian", "metric_coeff00", "metric_coeff01",
 	"reciprocal_basis_xX", "reciprocal_basis_xY", "reciprocal_basis_xZ",
 	"reciprocal_basis_yX", "reciprocal_basis_yY", "reciprocal_basis_yZ",
 	"reciprocal_basis_zX", "reciprocal_basis_zY", "reciprocal_basis_zZ"]
-			
+
+# Data for one species, whose files have the species name in them
+species_data = ["density", "temperature", "par_flow", "vperp_sq", "vpar_sq",
+	"m3par", "m3perp"]
+
 def load_binary_wrapper(args):
 	"""
 	Wrapper for loading binary (.gkyl) data with postgkyl
@@ -156,6 +160,31 @@ def load_binary_params(args):
 			value_scale = 1.0
 		else:
 			print("Error! vperp_sq is only available with BiMaxwellian files")
+
+	# Parallel thermal velocity squared (T_par / m), the same way. Used with
+	# vperp_sq and the third moments for the parallel heat flux.
+	elif (args.gkyl_data_type == "vpar_sq"):
+		if (args.gkyl_moment_file_type == "bimaxwellian"):
+			data_dname = "BiMaxwellianMoments"
+			comp = 2
+			value_scale = 1.0
+		else:
+			print("Error! vpar_sq is only available with BiMaxwellian files")
+
+	# Third moments, for the parallel heat flux. Gkeyll saves them when
+	# GKYL_F_MOMENT_M3PAR and GKYL_F_MOMENT_M3PERP are in a species'
+	# diag_moments. M3par = int v_par^3 f d^3v and M3perp = int v_par
+	# v_perp^2 f d^3v (= 2 mu B / m, the same factor 2 as M2perp), in SI
+	# units and divided by the Jacobian like the other moments.
+	elif (args.gkyl_data_type == "m3par"):
+		data_dname = "M3par"
+		comp = 0
+		value_scale = 1.0
+
+	elif (args.gkyl_data_type == "m3perp"):
+		data_dname = "M3perp"
+		comp = 0
+		value_scale = 1.0
 
 	elif (args.gkyl_data_type == "par_flow"):
 		if (args.gkyl_moment_file_type == "m0m1m2"):
@@ -298,8 +327,7 @@ def load_binary_path(args, data_dname, frame):
 	"""
 
 	# Some different ways each file name is constructed
-	if (args.gkyl_data_type in ["density", "temperature", "par_flow", 
-		"vperp_sq"]):
+	if (args.gkyl_data_type in species_data):
 		path = args.gkyl_dir + "/" + args.gkyl_case_name + "-" + \
 			args.gkyl_species + "_" + data_dname + "_" + str(frame) \
 			+ ".gkyl"
@@ -478,8 +506,7 @@ def save_csv(args, times, grid, values, values_ftype="csv"):
 
 	# Data like density and temperature could be ion or electron (or some other
 	# species), so we need to add that extra qualifier.
-	if args.gkyl_data_type in ["density", "temperature", "par_flow", 
-		"vperp_sq"]:
+	if args.gkyl_data_type in species_data:
 		fname = fname_base + args.gkyl_species + "_" + \
 			args.gkyl_data_type
 	else:
@@ -558,6 +585,7 @@ def main():
 		"magnetic_unit_Y", "magnetic_unit_Z", "jacobian", "magnetic_magnitude", 
 		"metric_coeff00", "metric_coeff01", "metric_coeff02", "metric_coeff11",
 		"metric_coeff12", "metric_coeff22", "par_flow", "vperp_sq",
+		"vpar_sq", "m3par", "m3perp",
 		"tangent_basis_Xx", "tangent_basis_Yx", "tangent_basis_Zx", 
 		"tangent_basis_Xy", "tangent_basis_Yy", "tangent_basis_Zy", 
 		"tangent_basis_Xz", "tangent_basis_Yz", "tangent_basis_Zz",

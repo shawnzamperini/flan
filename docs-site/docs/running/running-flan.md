@@ -204,6 +204,23 @@ depends on `gkyl_moment_type`:
 The potential, `<case>-field_<n>.gkyl`, is needed for every frame,
 whatever the moment type.
 
+For the thermal force (on by default with Nanbu collisions), Flan
+calculates the parallel heat fluxes from the third moments when the run
+saved them (`gkyl_heat_flux`, see
+[Thermal force](../physics/thermal-force.md#gkeyll)). These files are then
+needed for every frame:
+
+| Files for each frame | What Flan uses them for |
+|---|---|
+| `<case>-<elc>_M3par_<n>.gkyl`<br>`<case>-<ion>_M3par_<n>.gkyl` | $\int v_\parallel^3 f$, for the parallel heat flux |
+| `<case>-<elc>_M3perp_<n>.gkyl`<br>`<case>-<ion>_M3perp_<n>.gkyl` | $\int v_\parallel v_\perp^2 f$, for the parallel heat flux |
+
+Gkeyll saves them when `GKYL_F_MOMENT_M3PAR` and `GKYL_F_MOMENT_M3PERP`
+are in each species' `diag_moments`, next to `GKYL_F_MOMENT_BIMAXWELLIAN`.
+They also need the `"bimaxwellian"` moment type. Without them, the heat
+fluxes are calculated from the conduction instead, which needs no more
+files but is only an estimate (see the link above).
+
 The geometry files are read once. They have no frame number:
 
 | File | What Flan uses it for |

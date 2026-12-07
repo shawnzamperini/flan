@@ -69,6 +69,12 @@ namespace Options
 		double m_gkyl_ion_mass_amu                 {2.014};
 		std::string m_gkyl_file_type            {"binary"};
 		std::string m_gkyl_moment_type    {"bimaxwellian"};
+		std::string m_gkyl_heat_flux              {"auto"};
+		double m_gkyl_kappa_coef_e {3.16};
+		double m_gkyl_kappa_coef_i {3.9};
+		double m_gkyl_kappa_limit_e {-1.0};
+		double m_gkyl_kappa_limit_i {-1.0};
+		double m_gkyl_nu_frac {1.0};
 		std::string m_calc_grad_elec               {"off"};
 
 		// Options related to reading in SOLEDGE3X files
@@ -254,6 +260,7 @@ namespace Options
 		int m_max_zbound_type_int		{-1};
 		int m_calc_grad_elec_int		{-1};
 		int m_s3x_chi_absorb_int                      {-1};
+		int m_gkyl_heat_flux_int                      {-1};
 		int m_s3x_heat_flux_int                       {-1};
 		int m_hermes_format_int                       {-1};
 		int m_hermes_heat_flux_int                    {-1};
@@ -296,6 +303,12 @@ namespace Options
 		void set_gkyl_ion_mass_amu(double gkyl_ion_mass_amu);
 		void set_gkyl_file_type(std::string gkyl_file_type);
 		void set_gkyl_moment_type(std::string gkyl_moment_type);
+		void set_gkyl_heat_flux(std::string gkyl_heat_flux);
+		void set_gkyl_kappa_coef_e(double gkyl_kappa_coef_e);
+		void set_gkyl_kappa_coef_i(double gkyl_kappa_coef_i);
+		void set_gkyl_kappa_limit_e(double gkyl_kappa_limit_e);
+		void set_gkyl_kappa_limit_i(double gkyl_kappa_limit_i);
+		void set_gkyl_nu_frac(double gkyl_nu_frac);
 		void set_calc_grad_elec(std::string calc_grad_elec);
 		void set_s3x_dir(std::string s3x_dir);
 		void set_s3x_mesh_file(std::string s3x_mesh_file);
@@ -449,6 +462,12 @@ namespace Options
 		double gkyl_ion_mass_amu() const;
 		const std::string& gkyl_file_type() const;
 		const std::string& gkyl_moment_type() const;
+		const std::string& gkyl_heat_flux() const;
+		double gkyl_kappa_coef_e() const;
+		double gkyl_kappa_coef_i() const;
+		double gkyl_kappa_limit_e() const;
+		double gkyl_kappa_limit_i() const;
+		double gkyl_nu_frac() const;
 		const std::string& calc_grad_elec() const;
 		const std::string& s3x_dir() const;
 		const std::string& s3x_mesh_file() const;
@@ -616,6 +635,7 @@ namespace Options
 		int max_zbound_type_int() const;
 		int calc_grad_elec_int() const;
 		int s3x_chi_absorb_int() const;
+		int gkyl_heat_flux_int() const;
 		int s3x_heat_flux_int() const;
 		int hermes_format_int() const;
 		int hermes_heat_flux_int() const;

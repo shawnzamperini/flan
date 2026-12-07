@@ -395,8 +395,13 @@ TEST(ThermalForce, Checks)
 
 	testing::internal::CaptureStdout();
 	Collisions::check_thermal_force(bkg, opts);
-	EXPECT_NE(testing::internal::GetCapturedStdout().find("no parallel heat "
-		"fluxes, so there"), std::string::npos);
+	{
+		// The warning names where each background's heat fluxes come from
+		const std::string out {testing::internal::GetCapturedStdout()};
+		EXPECT_NE(out.find("no parallel heat fluxes, so there"),
+			std::string::npos);
+		EXPECT_NE(out.find("gkyl_heat_flux"), std::string::npos);
+	}
 	opts.set_use_gpu("cuda");
 	testing::internal::CaptureStdout();
 	Collisions::check_thermal_force(bkg, opts);

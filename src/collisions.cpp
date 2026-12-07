@@ -161,10 +161,11 @@ namespace Collisions
 	/**
 	* Checks what the thermal force (imp_thermal_force = "on", the default)
 	* can do with this background and these options:
-	*   - A background with neither heat flux (Gkeyll, a slab without heat
-	*     fluxes, SOLEDGE3X files without face fluxes) has no skew to sample, so the
-	*     collisions use Maxwellians and a warning says the thermal force
-	*     isn't included. This keeps "on" a safe default.
+	*   - A background with neither heat flux (a slab without heat
+	*     fluxes, or any background with its heat flux option "off") has
+	*     no skew to sample, so the collisions use Maxwellians and a
+	*     warning says the thermal force isn't included. This keeps "on"
+	*     a safe default.
 	*   - With only one of q_par_i and q_par_e, the run stops: half a
 	*     thermal force would be easy to mistake for the whole one.
 	*   - With the collisions off, there's nothing for the skew to act
@@ -189,9 +190,8 @@ namespace Collisions
 			warn("The background has no parallel heat fluxes, so there "
 				"is no thermal force: the collisions use Maxwellians. Heat "
 				"fluxes come from SOLEDGE3X (s3x_heat_flux), HERMES "
-				"(" + Output::together("hermes_heat_flux = \"conduction\"")
-				+ ") or the slab "
-				"(slab_heat_flux_i and _e).");
+				"(hermes_heat_flux), Gkeyll (gkyl_heat_flux) or the "
+				"slab (slab_heat_flux_i and _e).");
 			return;
 		}
 		if (have_i != have_e)

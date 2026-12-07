@@ -24,6 +24,7 @@
 #include <tuple>
 
 #include "background.h"
+#include "braginskii.h"
 #include "constants.h"
 #include "errors.h"
 #include "flan_types.h"
@@ -184,7 +185,51 @@ namespace Gkyl
 		// Progress through the quantities read, which takes a while when
 		// pgkyl has to convert the files first
 		const bool bimax {opts.gkyl_moment_type() == "bimaxwellian"};
-		Output::Progress progress(bimax ? 14 : 11, false);
+
+		// Where the parallel heat fluxes (for the thermal force) come from
+		const HeatFluxSource heat {heat_flux_source(opts)};
+		{
+			std::string heat_text {heat == HeatFluxSource::off
+				? "off, so no thermal force"
+				: heat == HeatFluxSource::moments
+				? "from the third moments" : "from the conduction"};
+			if (heat != HeatFluxSource::off
+				&& opts.gkyl_heat_flux() == "auto")
+			{
+				heat_text += " (auto)";
+			}
+			Output::field("Heat fluxes", heat_text);
+		}
+
+		// The conduction's settings, checked before anything is read
+		const bool moments {heat == HeatFluxSource::moments};
+		const bool conduction {heat == HeatFluxSource::conduction};
+		const Conduction cond {opts.gkyl_kappa_coef_e(),
+			opts.gkyl_kappa_coef_i(), opts.gkyl_kappa_limit_e(),
+			opts.gkyl_kappa_limit_i(), opts.gkyl_nu_frac(),
+			opts.gkyl_ion_mass_amu()};
+		if (conduction)
+		{
+			if (!(cond.coef_e > 0.0) || !(cond.coef_i > 0.0)
+				|| !(cond.nu_frac > 0.0))
+			{
+				Errors::fatal_error("gkyl_kappa_coef_e, gkyl_kappa_coef_i "
+					"and gkyl_nu_frac must be above 0.");
+			}
+			auto limit = [](const double alpha)
+			{
+				return alpha > 0.0 ? Output::num(alpha) : std::string("none");
+			};
+			Output::field("Conduction", "Braginskii, coefficients "
+				+ Output::num(cond.coef_e) + " (e) and "
+				+ Output::num(cond.coef_i) + " (i), collisions x "
+				+ Output::num(cond.nu_frac) + " (gkyl_nu_frac), flux "
+				"limits " + limit(cond.limit_alpha_e) + " (e) and "
+				+ limit(cond.limit_alpha_i) + " (i)");
+		}
+
+		Output::Progress progress((bimax ? 14 : 11) + (moments ? 2 : 0)
+			+ (conduction ? 1 : 0), false);
 		progress.step("electron density");
 		read_elec_density(grid_data, gkyl_ne, opts);
 
@@ -327,6 +372,35 @@ namespace Gkyl
 		}
 
 		// --------------------
+		// Heat fluxes
+		// --------------------
+
+		// The moments each species' parallel conductive heat flux is
+		// calculated from, when Gkeyll saved its third moments
+		Vectors::Vector4D<double> gkyl_q_par_e {};
+		Vectors::Vector4D<double> gkyl_q_par_i {};
+		std::int64_t q_zeroed {};
+		if (moments)
+		{
+			// One species at a time, so only its moments are in memory
+			progress.step("electron heat flux moments");
+			q_zeroed += calc_q_par(read_heat_flux_moments(grid_data,
+				opts.gkyl_elec_name(), opts), opts.gkyl_elec_mass_amu()
+				* Constants::amu_to_kg, gkyl_q_par_e);
+			progress.step("ion heat flux moments");
+			q_zeroed += calc_q_par(read_heat_flux_moments(grid_data,
+				opts.gkyl_ion_name(), opts), opts.gkyl_ion_mass_amu()
+				* Constants::amu_to_kg, gkyl_q_par_i);
+		}
+		else if (conduction)
+		{
+			progress.step("heat fluxes from the conduction");
+			calc_conduction(cond, std::get<3>(grid_data), gkyl_ne, gkyl_te,
+				gkyl_ti, gkyl_bX, gkyl_bY, gkyl_bZ, gkyl_dXdz, gkyl_dYdz,
+				gkyl_dZdz, gkyl_q_par_e, gkyl_q_par_i);
+		}
+
+		// --------------------
 		// Assemble Background
 		// --------------------
 
@@ -347,6 +421,17 @@ namespace Gkyl
 		bkg.move_into_ne(gkyl_ne);
 		bkg.move_into_te(gkyl_te);
 		bkg.move_into_ti(gkyl_ti);
+		if (moments || conduction)
+		{
+			bkg.move_into_q_par_e(gkyl_q_par_e);
+			bkg.move_into_q_par_i(gkyl_q_par_i);
+			if (q_zeroed > 0)
+			{
+				Output::detail("Heat fluxes: set to 0 at "
+					+ Output::count(q_zeroed) + " points where n or T "
+					"<= 0.");
+			}
+		}
 		bkg.move_into_vp(gkyl_vp);
 		bkg.move_into_bX(gkyl_bX);
 		bkg.move_into_bY(gkyl_bY);
@@ -829,12 +914,30 @@ namespace Gkyl
 
 
 	/**
+	* Whether a dataset belongs to one species, so that its file names
+	* (Gkeyll's and the saved bkg_from_pgkyl_*.bin) include the species
+	* name. Must match species_data in read_gkyl.py.
+	*
+	* @param data_type Name of the dataset, as passed to read_gkyl.py.
+	* @return True for density, temperature, par_flow, vperp_sq, vpar_sq,
+	*         m3par and m3perp.
+	*/
+	bool is_species_data(const std::string& data_type)
+	{
+		return data_type == "density" || data_type == "temperature"
+			|| data_type == "par_flow" || data_type == "vperp_sq"
+			|| data_type == "vpar_sq" || data_type == "m3par"
+			|| data_type == "m3perp";
+	}
+
+
+	/**
 	* Reads in a Gkeyll dataset using a python interface to postgkyl,
 	* read_gkyl.py.
 	*
-	* Species-specific data (density, temperature, par_flow and vperp_sq)
-	* is saved to bkg_from_pgkyl_[species]_[data_type].bin, and everything
-	* else to bkg_from_pgkyl_[data_type].bin. If that file already exists it
+	* Species-specific data (see is_species_data) is saved to
+	* bkg_from_pgkyl_[species]_[data_type].bin, and everything else to
+	* bkg_from_pgkyl_[data_type].bin. If that file already exists it
 	* is loaded directly, unless force_load is true. Otherwise read_gkyl.py
 	* is called to create it. The magnetic field and geometry files don't
 	* include the DG interpolation settings, so for those the settings saved
@@ -867,8 +970,7 @@ namespace Gkyl
 		// loading if we want to circumvent this. Account for the fact that
 		// some files have the species name in them.
 		std::string filename {};
-		if (data_type == "density" || data_type == "temperature"
-			|| data_type == "par_flow" || data_type == "vperp_sq")
+		if (is_species_data(data_type))
 		{
 			//filename = "bkg_from_pgkyl_" + species + "_" + data_type + ".csv";
 			filename = "bkg_from_pgkyl_" + species + "_" + data_type + ".bin";
@@ -881,8 +983,7 @@ namespace Gkyl
 
 		if (std::filesystem::exists(filename) && !force_load)
 		{
-			if (data_type == "density" || data_type == "temperature"
-				|| data_type == "par_flow" || data_type == "vperp_sq")
+			if (is_species_data(data_type))
 			{
 				Vectors::Vector4D<T> tmp_data {
 					load_values<T>(species + "_" + data_type)};
@@ -993,8 +1094,7 @@ namespace Gkyl
 		// cannot be used on a const lvalue reference. So we create
 		// the tmp rvalue and then pass it in, where the data is then
 		// moved from tmp into gkyl_data.
-		if (data_type == "density" || data_type == "temperature"
-			|| data_type == "par_flow" || data_type == "vperp_sq")
+		if (is_species_data(data_type))
 		{
 			// Some data is for specific species, which is going to be saved
 			// as [species]_[data_type].
@@ -2131,6 +2231,360 @@ namespace Gkyl
 		// BiMaxwellian moments and thus will fail if they are not there.
 		read_data_pgkyl(opts.gkyl_ion_name(), "vperp_sq", grid_data,
 			gkyl_viperp_sq, opts);
+	}
+
+
+	/**
+	* Whether Gkeyll saved the third moments (M3par and M3perp) of both
+	* species for a frame, as it does when GKYL_F_MOMENT_M3PAR and
+	* GKYL_F_MOMENT_M3PERP are in each species' diag_moments.
+	*
+	* @param opts Simulation options (directory, case and species names).
+	* @param frame Gkeyll frame number.
+	* @return True if all four files exist.
+	*/
+	bool has_third_moments(const Options::Options& opts, const int frame)
+	{
+		for (const std::string& species
+			: {opts.gkyl_elec_name(), opts.gkyl_ion_name()})
+		{
+			for (const std::string moment : {"M3par", "M3perp"})
+			{
+				const std::filesystem::path path {opts.gkyl_dir() + "/"
+					+ opts.gkyl_casename() + "-" + species + "_" + moment
+					+ "_" + std::to_string(frame) + ".gkyl"};
+				if (!std::filesystem::exists(path)) return false;
+			}
+		}
+		return true;
+	}
+
+
+	/**
+	* Where the parallel conductive heat fluxes come from, with
+	* gkyl_heat_flux = "auto" resolved: the third moments if the first
+	* frame has them, the conduction otherwise.
+	*
+	* Only the thermal force uses the heat fluxes, so with it off (or
+	* without Nanbu collisions, which it is part of) the answer is off and
+	* nothing extra is read. With "moments", every frame must have the
+	* third moments of both species, or the run stops: a background with
+	* heat fluxes in some frames only would switch the thermal force on
+	* and off in time.
+	*
+	* @param opts Simulation options.
+	* @return The source of the heat fluxes.
+	*/
+	HeatFluxSource heat_flux_source(const Options::Options& opts)
+	{
+		if (opts.imp_thermal_force_int() != 1
+			|| opts.imp_collisions() != "nanbu")
+		{
+			return HeatFluxSource::off;
+		}
+
+		const int choice {opts.gkyl_heat_flux_int()};
+		if (choice == 0) return HeatFluxSource::off;
+		if (choice == 2) return HeatFluxSource::conduction;
+		if (choice == 3 && !has_third_moments(opts, opts.gkyl_frame_start()))
+		{
+			return HeatFluxSource::conduction;
+		}
+
+		// The moments, from every frame
+		for (int frame {opts.gkyl_frame_start()};
+			frame <= opts.gkyl_frame_end(); ++frame)
+		{
+			if (!has_third_moments(opts, frame))
+			{
+				Errors::fatal_error("Frame " + std::to_string(frame)
+					+ " doesn't have the third moments (M3par and M3perp "
+					"of " + opts.gkyl_elec_name() + " and "
+					+ opts.gkyl_ion_name() + ") that the heat fluxes "
+					"are calculated from. Ask Gkeyll for them with "
+					"GKYL_F_MOMENT_M3PAR and GKYL_F_MOMENT_M3PERP in "
+					"diag_moments, or use gkyl_heat_flux = "
+					"\"conduction\".");
+			}
+		}
+		return HeatFluxSource::moments;
+	}
+
+
+	/**
+	* Reads the moments of one species that its parallel conductive heat
+	* flux is calculated from: the density, parallel flow and parallel and
+	* perpendicular temperatures (over the mass) from the BiMaxwellian
+	* moments, and the third moments M3par and M3perp.
+	*
+	* The values are as saved, with no floors applied (unlike the density
+	* and temperatures of the background), so that the flow part
+	* subtracted from the third moments matches them.
+	*
+	* @param grid_data Tuple of the time and grid vectors (see read_gkyl).
+	* @param species Gkeyll name of the species (gkyl_elec_name or
+	*        gkyl_ion_name).
+	* @param opts Simulation options.
+	* @return The six moments, each (t, x, y, z).
+	*/
+	HeatFluxMoments read_heat_flux_moments(grid_data_t& grid_data,
+		const std::string& species, const Options::Options& opts)
+	{
+		HeatFluxMoments moms {};
+		read_data_pgkyl(species, "density", grid_data, moms.n, opts);
+		read_data_pgkyl(species, "par_flow", grid_data, moms.u_par, opts);
+		read_data_pgkyl(species, "vpar_sq", grid_data, moms.vpar_sq, opts);
+		read_data_pgkyl(species, "vperp_sq", grid_data, moms.vperp_sq, opts);
+		read_data_pgkyl(species, "m3par", grid_data, moms.m3par, opts);
+		read_data_pgkyl(species, "m3perp", grid_data, moms.m3perp, opts);
+		return moms;
+	}
+
+
+	/**
+	* The parallel conductive heat flux of one species at one point, from
+	* its moments.
+	*
+	* The total parallel energy flux is Q = m/2 int v_par v^2 f d^3v =
+	* m/2 (M3par + M3perp), since M3par = int v_par^3 f and M3perp = int
+	* v_par v_perp^2 f (Gkeyll's M3perp, like its M2perp, is in v_perp^2 =
+	* 2 mu B / m). Writing v_par = u_par + c_par, the part carried by the
+	* flow is
+	*
+	*   1/2 m n u^3 + u (3/2 n T_par + n T_perp),
+	*
+	* the kinetic energy of the flow plus the thermal energy it carries
+	* (1/2 n T_par + n T_perp) and the work of the parallel pressure (n
+	* T_par). What is left is the conductive heat flux, the one that goes
+	* with the skew of the distribution; the flow is already in the
+	* Maxwellian the thermal force sampler skews. With T_par = T_perp the
+	* flow part is the familiar (5/2 T + 1/2 m u^2) n u.
+	*
+	* v_par is along the magnetic field, so the result is positive along B,
+	* as the thermal force expects.
+	*
+	* @param mass Species mass (kg).
+	* @param n Density (m^-3).
+	* @param u_par Flow along B (m/s).
+	* @param vpar_sq T_par / m (m^2/s^2).
+	* @param vperp_sq T_perp / m (m^2/s^2).
+	* @param m3par int v_par^3 f d^3v (m^-3 (m/s)^3).
+	* @param m3perp int v_par v_perp^2 f d^3v (m^-3 (m/s)^3).
+	* @return The parallel conductive heat flux (W/m^2).
+	*/
+	double conductive_q_par(const double mass, const double n,
+		const double u_par, const double vpar_sq, const double vperp_sq,
+		const double m3par, const double m3perp)
+	{
+		const double total {0.5 * mass * (m3par + m3perp)};
+		const double flow {0.5 * mass * n * u_par * u_par * u_par
+			+ u_par * mass * n * (1.5 * vpar_sq + vperp_sq)};
+		return total - flow;
+	}
+
+
+	/**
+	* The parallel conductive heat flux of one species at every point and
+	* time, from its moments (see conductive_q_par).
+	*
+	* The moments are evaluated at the nodes of Gkeyll's DG polynomials,
+	* and at a few nodes in low-density regions the density or a
+	* temperature comes out zero or negative. The heat flux means nothing
+	* there (and divided by n T, as the skew is, it would be enormous), so
+	* it is set to 0: the sampler then uses a Maxwellian, as without the
+	* thermal force.
+	*
+	* @param moms The species' moments, each (t, x, y, z).
+	* @param mass Species mass (kg).
+	* @param q_par Where the heat flux (W/m^2) goes; resized to match.
+	* @return The number of points set to 0.
+	*/
+	std::int64_t calc_q_par(const HeatFluxMoments& moms,
+		const double mass, Vectors::Vector4D<double>& q_par)
+	{
+		const int nt {moms.n.get_dim1()};
+		const int nx {moms.n.get_dim2()};
+		const int ny {moms.n.get_dim3()};
+		const int nz {moms.n.get_dim4()};
+		q_par.resize(nt, nx, ny, nz);
+
+		std::int64_t zeroed {};
+		#pragma omp parallel for collapse(2) reduction(+:zeroed)
+		for (int t = 0; t < nt; ++t)
+		{
+		for (int i = 0; i < nx; ++i)
+		{
+		for (int j {}; j < ny; ++j)
+		{
+		for (int k {}; k < nz; ++k)
+		{
+			const double n {moms.n(t,i,j,k)};
+			const double vpar_sq {moms.vpar_sq(t,i,j,k)};
+			const double vperp_sq {moms.vperp_sq(t,i,j,k)};
+			if (n <= 0.0 || vpar_sq <= 0.0 || vperp_sq <= 0.0)
+			{
+				q_par(t,i,j,k) = 0.0;
+				++zeroed;
+				continue;
+			}
+			q_par(t,i,j,k) = conductive_q_par(mass, n,
+				moms.u_par(t,i,j,k), vpar_sq, vperp_sq,
+				moms.m3par(t,i,j,k), moms.m3perp(t,i,j,k));
+		}
+		}
+		}
+		}
+		return zeroed;
+	}
+
+
+	/**
+	* Derivative of f along Gkeyll's z coordinate (the field-line
+	* coordinate) at one point: a centered difference inside, one-sided at
+	* the two ends of z. z needn't be uniform; the points are the nodes
+	* Flan reads the background at, two per Gkeyll cell.
+	*
+	* At the ends of z (the targets of an open field line) the one-sided
+	* difference is the gradient between the last two points, so the
+	* conduction there follows the temperature drop into the sheath
+	* entrance; Gkeyll's kinetic sheath does carry heat to the target.
+	*
+	* @param f Values, (t, x, y, z).
+	* @param z z coordinate of each point along the last index.
+	* @param t Time index.
+	* @param i x index.
+	* @param j y index.
+	* @param k z index.
+	* @return df/dz, or 0 with fewer than two points in z.
+	*/
+	double dfdz(const Vectors::Vector4D<double>& f,
+		const std::vector<double>& z, const int t, const int i, const int j,
+		const int k)
+	{
+		const int nz {static_cast<int>(z.size())};
+		if (nz < 2) return 0.0;
+		const int lo {k > 0 ? k - 1 : 0};
+		const int hi {k < nz - 1 ? k + 1 : nz - 1};
+		return (f(t,i,j,hi) - f(t,i,j,lo)) / (z[hi] - z[lo]);
+	}
+
+
+	/**
+	* The parallel conductive heat fluxes of the electrons and ions from
+	* the conduction, q_par = -kappa_par grad_par T, for Gkeyll runs that
+	* didn't save their third moments (gkyl_heat_flux = "conduction").
+	*
+	* The parallel gradient. Gkeyll's coordinates are field aligned: x and
+	* y label field lines (B = grad psi x grad alpha), so b . grad x =
+	* b . grad y = 0 and the parallel derivative is (b . grad z) dT/dz,
+	* the same one Gkeyll's streaming term uses. Leaving out the x and y
+	* terms keeps the much larger gradient across the field out of it.
+	* Since b lies along the tangent vector e_z = dr/dz and e_z . grad z
+	* = 1, b . grad z = (b . e_z) / |e_z|^2: from the tangent basis and B
+	* only, not the reciprocal basis (dz/dX, ...), which in some Gkeyll
+	* geometry files isn't the dual of the tangent one. The sign of
+	* b . e_z carries the direction of B, so q_par is positive along B,
+	* as the thermal force expects.
+	*
+	* The conductivities are Braginskii's, as for SOLEDGE3X: kappa_e =
+	* coef_e n T e^2 / (m_e nu_ei) and kappa_i = coef_i n T e^2 / (m_i
+	* nu_ii), with his electron-ion and ion-ion collision times
+	* (Braginskii::nu_ei and nu_ii, singly charged ions with n_i = n_e),
+	* each frequency multiplied by nu_frac. Gkeyll runs often scale their
+	* collision frequency down to save time, and the plasma they produce
+	* is then less collisional, with a conductivity larger by 1 / nu_frac.
+	* An optional flux limiter for each species (Braginskii::limit_kappa)
+	* caps the heat flux at a multiple of the free-streaming one.
+	*
+	* Gkeyll's collision operator (LBO) isn't Coulomb's, so even with
+	* nu_frac set this is an estimate. The third moments, where Gkeyll
+	* saves them, are the run's own heat fluxes.
+	*
+	* @param c Coefficients, flux limiters, nu_frac and the ion mass.
+	* @param z z coordinate of each point along the last index.
+	* @param ne Electron density (m^-3), (t, x, y, z); also the ion one.
+	* @param te Electron temperature (eV).
+	* @param ti Ion temperature (eV).
+	* @param bX Magnetic field X component (T); one frame or as many as ne.
+	* @param bY Magnetic field Y component (T).
+	* @param bZ Magnetic field Z component (T).
+	* @param dXdz X component of e_z = dr/dz, time independent (first
+	*        frame used).
+	* @param dYdz Y component of e_z.
+	* @param dZdz Z component of e_z.
+	* @param q_par_e Where the electron heat flux (W/m^2) goes; resized.
+	* @param q_par_i Where the ion heat flux (W/m^2) goes; resized.
+	*/
+	void calc_conduction(const Conduction& c, const std::vector<double>& z,
+		const Vectors::Vector4D<double>& ne,
+		const Vectors::Vector4D<double>& te,
+		const Vectors::Vector4D<double>& ti,
+		const Vectors::Vector4D<double>& bX,
+		const Vectors::Vector4D<double>& bY,
+		const Vectors::Vector4D<double>& bZ,
+		const Vectors::Vector4D<double>& dXdz,
+		const Vectors::Vector4D<double>& dYdz,
+		const Vectors::Vector4D<double>& dZdz,
+		Vectors::Vector4D<double>& q_par_e,
+		Vectors::Vector4D<double>& q_par_i)
+	{
+		const int nt {ne.get_dim1()};
+		const int nx {ne.get_dim2()};
+		const int ny {ne.get_dim3()};
+		const int nz {ne.get_dim4()};
+		const int ntb {bX.get_dim1()};
+		q_par_e.resize(nt, nx, ny, nz);
+		q_par_i.resize(nt, nx, ny, nz);
+
+		const double me {Braginskii::me};
+		const double mi {Braginskii::mp * c.ion_aa};
+
+		#pragma omp parallel for collapse(2)
+		for (int t = 0; t < nt; ++t)
+		{
+		for (int i = 0; i < nx; ++i)
+		{
+		for (int j {}; j < ny; ++j)
+		{
+		for (int k {}; k < nz; ++k)
+		{
+			// b . grad z = (b . e_z) / |e_z|^2, with b the unit vector
+			// along B
+			const int tb {std::min(t, ntb - 1)};
+			const double BX {bX(tb,i,j,k)};
+			const double BY {bY(tb,i,j,k)};
+			const double BZ {bZ(tb,i,j,k)};
+			const double B {std::sqrt(BX * BX + BY * BY + BZ * BZ)};
+			const double eX {dXdz(0,i,j,k)};
+			const double eY {dYdz(0,i,j,k)};
+			const double eZ {dZdz(0,i,j,k)};
+			const double ez_sq {eX * eX + eY * eY + eZ * eZ};
+			const double b_grad_z {B > 0.0 && ez_sq > 0.0
+				? (BX * eX + BY * eY + BZ * eZ) / (B * ez_sq) : 0.0};
+
+			const double n {ne(t,i,j,k)};
+			const double t_e {te(t,i,j,k)};
+			const double t_i {ti(t,i,j,k)};
+			const double g_e {b_grad_z * dfdz(te, z, t, i, j, k)};
+			const double g_i {b_grad_z * dfdz(ti, z, t, i, j, k)};
+
+			const double nu_e {c.nu_frac * Braginskii::nu_ei(n, n, t_e,
+				t_i, 1.0, c.ion_aa)};
+			const double nu_i {c.nu_frac * Braginskii::nu_ii(n, t_i, 1.0,
+				c.ion_aa, n, t_i, 1.0, c.ion_aa)};
+			const double k_e {Braginskii::limit_kappa(
+				Braginskii::kappa_par(c.coef_e, n, t_e, nu_e, me), g_e, n,
+				t_e, me, c.limit_alpha_e)};
+			const double k_i {Braginskii::limit_kappa(
+				Braginskii::kappa_par(c.coef_i, n, t_i, nu_i, mi), g_i, n,
+				t_i, mi, c.limit_alpha_i)};
+
+			q_par_e(t,i,j,k) = -k_e * g_e;
+			q_par_i(t,i,j,k) = -k_i * g_i;
+		}
+		}
+		}
+		}
 	}
 
 
