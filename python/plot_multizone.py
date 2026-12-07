@@ -46,6 +46,12 @@ from matplotlib.figure import Figure
 import netCDF4
 import numpy as np
 from matplotlib.colors import LogNorm, Normalize
+from mpl_toolkits.axes_grid1 import make_axes_locatable
+
+# Font sizes, large enough to read on a slide
+LABEL_SIZE = 18
+TICK_SIZE = 15
+TITLE_SIZE = 15
 
 
 def find_var(group, var):
@@ -202,6 +208,34 @@ def label(var, units):
 	return "{} {}".format(names.get(var, var), units).strip()
 
 
+def decorate(fig, ax, mesh, var, units):
+	"""
+	Adds the colorbar, axis labels and tick sizes to a plot.
+
+	The colorbar goes in an axis split off the right side of ax with
+	make_axes_locatable, so it is exactly as tall as the plot. (With
+	fig.colorbar(ax=ax), the colorbar takes the height of the space ax was
+	given, which is much taller than the plot itself once the aspect ratio
+	is set to equal.)
+
+	Inputs
+	 - fig, ax              : Matplotlib figure and axis.
+	 - mesh                 : The mesh the colorbar describes.
+	 - var, units (str)     : Variable name and units, for the label.
+
+	Returns the colorbar.
+	"""
+	ax.set_aspect("equal")
+	cax = make_axes_locatable(ax).append_axes("right", size="5%", pad=0.15)
+	cbar = fig.colorbar(mesh, cax=cax)
+	cbar.set_label(label(var, units), fontsize=LABEL_SIZE)
+	cbar.ax.tick_params(labelsize=TICK_SIZE)
+	ax.set_xlabel("R (m)", fontsize=LABEL_SIZE)
+	ax.set_ylabel("Z (m)", fontsize=LABEL_SIZE)
+	ax.tick_params(labelsize=TICK_SIZE)
+	return cbar
+
+
 def pick_log(arrays, log, var):
 	"""A log scale unless log is False or the values go negative."""
 	if log and min(np.min(a) for a in arrays) < 0:
@@ -259,27 +293,22 @@ def plot_multizone(nc_path, frame=None, phi=None, var="nz", log=True,
 	norm = make_norm([z["nz"] for z in zones], log, vmin, vmax)
 	norm, cmap = signed_scale(norm, cmap, vmin, vmax)
 
-	fig, ax = plt.subplots(figsize=(6, 8))
+	fig, ax = plt.subplots(figsize=(7, 7))
 	mesh = draw_zones(ax, zones, [z["nz"] for z in zones], norm, cmap,
 		show_zones, show_wall)[-1]
-
-	cbar = fig.colorbar(mesh, ax=ax)
-	cbar.set_label(label(var, zones[0]["units"]), fontsize=14)
+	decorate(fig, ax, mesh, var, zones[0]["units"])
 
 	# What's being shown
-	when = "average of {} frames".format(len(times)) if frame is None \
+	when = "average of {} frame{}".format(len(times),
+		"" if len(times) == 1 else "s") if frame is None \
 		else "t = {:.6g} s".format(times[frame])
 	where = "toroidal average" if phi is None \
 		else "toroidal plane {}".format(phi)
-	ax.set_title("{}, {}".format(when, where), fontsize=12)
-
-	ax.set_aspect("equal")
-	ax.set_xlabel("R (m)", fontsize=14)
-	ax.set_ylabel("Z (m)", fontsize=14)
+	ax.set_title("{}, {}".format(when, where), fontsize=TITLE_SIZE)
 	fig.tight_layout()
 
 	if save is not None:
-		fig.savefig(save, dpi=200)
+		fig.savefig(save, dpi=200, bbox_inches="tight")
 	if showplot:
 		plt.show()
 
@@ -336,27 +365,29 @@ def movie_multizone(nc_path, out, phi=None, start=0, stop=None, step=1,
 
 	# Drawn off screen (no pyplot window), so it works without a display
 	# and doesn't change the backend of an interactive session
-	fig = Figure(figsize=(6, 8), layout="constrained")
+	fig = Figure(figsize=(8, 7))
 	FigureCanvasAgg(fig)
 	ax = fig.add_subplot()
 	meshes = draw_zones(ax, zones, [z["nz"][frames[0]] for z in zones],
 		norm, cmap, show_zones, show_wall)
-	cbar = fig.colorbar(meshes[-1], ax=ax)
-	cbar.set_label(label(var, zones[0]["units"]), fontsize=14)
+	decorate(fig, ax, meshes[-1], var, zones[0]["units"])
 	where = "toroidal average" if phi is None \
 		else "toroidal plane {}".format(phi)
-	title = ax.set_title("", fontsize=12)
-	ax.set_aspect("equal")
-	ax.set_xlabel("R (m)", fontsize=14)
-	ax.set_ylabel("Z (m)", fontsize=14)
+
+	def title_text(f):
+		return "t = {:.6g} s (frame {}), {}".format(times[f], f, where)
+
+	# Lay out with the first frame's title in place, so room is left for
+	# it (constrained layout doesn't handle the colorbar's divided axis)
+	title = ax.set_title(title_text(frames[0]), fontsize=TITLE_SIZE)
+	fig.tight_layout()
 
 	def update(i):
 		f = frames[i]
 		for mesh, z in zip(meshes, zones):
 			nz = z["nz"][f]
 			mesh.set_array(blank(nz, norm))
-		title.set_text("t = {:.6g} s (frame {}), {}".format(times[f], f,
-			where))
+		title.set_text(title_text(f))
 		return meshes + [title]
 
 	anim = animation.FuncAnimation(fig, update, frames=len(frames),
