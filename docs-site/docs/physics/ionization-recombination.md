@@ -5,7 +5,7 @@ electron-impact ionization and recombination. Flan models both as random events
 whose probabilities come from OpenADAS rate coefficients. They are turned on with
 `imp_iz_recomb = "on"`, and are applied once per time step, at the start of
 each pass through the main loop (see
-[Impurity Transport](impurity-transport.md#the-main-loop)).
+[Impurity Transport](orbits.md#the-main-loop)).
 
 ## Rate coefficients
 
@@ -41,7 +41,7 @@ when they are read in (`OpenADAS::read_rate_coefficients` in `src/openadas.cpp`)
 ### Interpolation
 
 For each particle, $n_e$ and $T_e$ are interpolated to the particle's position and
-time, the same way as in the [Boris push](impurity-transport.md#field-interpolation).
+time, the same way as in the [Boris push](orbits.md#field-interpolation).
 The rate coefficient for the particle's charge state is then bilinearly
 interpolated in $(T_e, n_e)$ from the table.
 
@@ -88,7 +88,7 @@ version is `ioniz_recomb_kernel` (`src/cuda/openadas.cu`).
     A neutral ($Z = 0$) can ionize to $Z = 1$ using the $Z = 0 \to 1$ SCD
     coefficient, but it can't recombine, so $P_\text{rec} = 0$. Once it's
     ionized, it is pushed by the fields and starts to undergo collisions. See
-    [Impurity Transport](impurity-transport.md#neutrals) and
+    [Impurity Transport](orbits.md#neutrals) and
     [Collisions](collisions.md#neutrals).
 
 ## Choosing the time step

@@ -96,8 +96,8 @@ Launch Flan with your system's MPI launcher, e.g.:
 OMP_NUM_THREADS=5 mpiexec -np 2 ./test_exb
 ```
 
-or `srun` on a cluster (see [Running Flan](../running/running-flan.md) and
-[Perlmutter](../running/running-perlmutter.md)). Each rank uses
+or `srun` on a cluster (see [Running Flan](../user-guide/running.md) and
+[Perlmutter](../user-guide/machines/perlmutter.md)). Each rank uses
 `OMP_NUM_THREADS` OpenMP threads, so the total number of cores used is the
 number of ranks times `OMP_NUM_THREADS`.
 

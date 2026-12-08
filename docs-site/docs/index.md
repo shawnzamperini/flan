@@ -61,7 +61,7 @@ and more, on the background's grid at every time frame.
 
 - **Full-orbit particle push** with the energy-conserving Boris algorithm.
   The fields are interpolated in space and time to each particle's position.
-  See [Impurity Transport](physics/impurity-transport.md).
+  See [Impurity Transport](physics/orbits.md).
 - **Coulomb collisions** with the background ions and electrons, using the
   Nanbu model, which is valid for any collisionality. See
   [Collisions](physics/collisions.md).
@@ -80,21 +80,21 @@ millions of particles:
 
 ## Getting started
 
-1. [Install Flan](installation/installation.md) on your machine, as a CPU or
+1. [Install Flan](user-guide/installation.md) on your machine, as a CPU or
    GPU build.
-2. [Set up and run a case](running/running-flan.md). The ExB drift test
+2. [Set up and run a case](user-guide/running.md). The ExB drift test
    there is a good first run.
-3. Choose your [input options](input-options.md).
+3. Choose your [input options](reference/input-options.md).
 
 ## Site layout
 
 | Section | What's there |
 |---|---|
-| [Installation](installation/installation.md) | Building Flan and its dependencies, on [Linux](installation/install-linux.md) and [Perlmutter](installation/install-perlmutter.md). |
-| [Running Flan](running/running-flan.md) | Setting up a case, the input file, running it and reading the output, plus job scripts for [Perlmutter](running/running-perlmutter.md) and [Omega](running/running-omega.md). |
-| [Input Options](input-options.md) | Every input option, with its type, default and description. |
-| Physics | How Flan models [impurity transport](physics/impurity-transport.md), [collisions](physics/collisions.md) and [ionization/recombination](physics/ionization-recombination.md). |
-| Developer | How the code is organized ([Code Structure](developer/code-structure.md)), parallelized ([MPI](developer/mpi-parallelism.md), [OpenMP](developer/openmp-layout.md)) and documented ([API Reference](api/namespaces.md)), and how to contribute. |
+| [Installation](user-guide/installation.md) | Building Flan and its dependencies, on [Linux](user-guide/installation.md) and [Perlmutter](user-guide/machines/perlmutter.md). |
+| [Running Flan](user-guide/running.md) | Setting up a case, the input file, running it and reading the output, plus job scripts for [Perlmutter](user-guide/machines/perlmutter.md) and [Omega](user-guide/machines/omega.md). |
+| [Input Options](reference/input-options.md) | Every input option, with its type, default and description. |
+| Physics | How Flan models [impurity transport](physics/orbits.md), [collisions](physics/collisions.md) and [ionization/recombination](physics/ionization-recombination.md). |
+| Developer | How the code is organized ([Code Structure](developer/architecture.md)), parallelized ([MPI](developer/mpi-parallelism.md), [OpenMP](developer/openmp-layout.md)) and documented ([API Reference](api/namespaces.md)), and how to contribute. |
 | [Publications/Presentations](publications.md) | Papers and talks that use Flan. |
 
 ## Citing Flan

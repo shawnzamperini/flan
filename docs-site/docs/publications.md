@@ -48,4 +48,3 @@ Presentation:
 ## Presentations
 
 - S. A. Zamperini, PSI Invited 2024
-

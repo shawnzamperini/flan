@@ -1,11 +1,11 @@
-# Running on Omega
+# Omega
 
 Omega is General Atomics' cluster. Flan runs on Omega's CPU nodes, set up and
 compiled the same as on any Linux machine, with a few differences.
 
 ## Installing on Omega
 
-Follow the [Linux](../installation/install-linux.md) instructions, but build
+Follow the [Linux](../installation.md) instructions, but build
 the dependencies with the Omega script:
 
 ```bash
@@ -30,7 +30,7 @@ module load gcc/13.x
 
 ## Job script
 
-Compile the case on a login node (see [Running Flan](running-flan.md)), then
+Compile the case on a login node (see [Running Flan](../running.md)), then
 submit the run as a Slurm job. This script runs one MPI rank with 16 OpenMP
 threads:
 
@@ -80,4 +80,4 @@ squeue -u $USER         # Check on it
 Flan's output goes to `slurm-<jobid>.out` in the directory the job was
 submitted from.
 
-See [Running Flan](running-flan.md#troubleshooting) for troubleshooting.
+See [Running Flan](../running.md#troubleshooting) for troubleshooting.

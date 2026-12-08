@@ -1,4 +1,4 @@
-# Reading the Output
+# Console Output
 
 Flan prints what a run is doing as it goes: the inputs it read, each stage
 of setting up, progress while the impurities are followed, and a summary of
@@ -8,7 +8,7 @@ example.
 
 How much is printed is set by the `verbosity` input option: `"quiet"`,
 `"normal"` (the default), `"verbose"` or `"debug"` (see
-[Input Options](../input-options.md)). The run below is at `"normal"`.
+[Input Options](../reference/input-options.md)). The run below is at `"normal"`.
 
 ## The layout
 

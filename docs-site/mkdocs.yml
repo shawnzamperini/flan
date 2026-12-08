@@ -22,36 +22,66 @@ extra_css:
 nav:
   - Home: index.md
   - Getting Started: getting-started.md
-  - Installation:
-      - Overview: installation/installation.md
-      - Linux: installation/install-linux.md
-      - Perlmutter: installation/install-perlmutter.md
-  - Running Flan:
-      - Overview: running/running-flan.md
-      - Reading the Output: running/reading-output.md
-      - SOLEDGE3X Backgrounds: running/soledge3x.md
-      - HERMES Backgrounds: running/hermes.md
-      - Perlmutter: running/running-perlmutter.md
-      - Omega: running/running-omega.md
-  - Input Options: input-options.md
+  - User Guide:
+      - Installation: user-guide/installation.md
+      - Running Flan: user-guide/running.md
+      - Backgrounds:
+          - Overview: user-guide/backgrounds/index.md
+          - Gkeyll: user-guide/backgrounds/gkeyll.md
+          - SOLEDGE3X: user-guide/backgrounds/soledge3x.md
+          - HERMES: user-guide/backgrounds/hermes.md
+          - Slab: user-guide/backgrounds/slab.md
+      - Impurity Sources: user-guide/sources.md
+      - Walls and Sputtering Runs: user-guide/walls.md
+      - Console Output: user-guide/console-output.md
+      - Machines:
+          - Perlmutter: user-guide/machines/perlmutter.md
+          - Omega: user-guide/machines/omega.md
   - Physics:
-      - Impurity Transport: physics/impurity-transport.md
+      - Orbits and the Push: physics/orbits.md
       - Collisions: physics/collisions.md
       - Thermal Force: physics/thermal-force.md
-      - Ionization/Recombination: physics/ionization-recombination.md
-      - Sputtering: physics/sputtering.md
-  - Developer:
-      - Code Structure: developer/code-structure.md
-      - MPI Parallelism: developer/mpi-parallelism.md
-      - OpenMP Layout: developer/openmp-layout.md
-      - Contributing: developer/contributing.md
-      - Gangster Spongebob: developer/gangster-spongebob.md
-      - API Reference:
+      - Ionization and Recombination: physics/ionization-recombination.md
+      - Anomalous Diffusion: physics/anomalous-diffusion.md
+      - Plasma-Wall Interaction:
+          - Wall Surfaces: physics/plasma-wall/wall-surfaces.md
+          - The Sheath: physics/plasma-wall/sheath.md
+          - Sputtering: physics/plasma-wall/sputtering.md
+          - Redeposition and Self-Sputtering: physics/plasma-wall/redeposition.md
+          - Reflection: physics/plasma-wall/reflection.md
+  - Verification:
+      - Overview: verification/index.md
+      - Orbits and Drifts: verification/drifts.md
+      - Collisions and the Thermal Force: verification/collisions.md
+      - Anomalous Diffusion: verification/diffusion.md
+      - Sputtering and the Sheath: verification/sputtering.md
+      - Self-Sputtering and Reflection: verification/self-sputtering.md
+  - Reference:
+      - Input Options: reference/input-options.md
+      - Output File: reference/output-file.md
+      - Yield and Reflection Tables: reference/tables.md
+      - API:
           - Namespaces: api/namespaces.md
           - Classes: api/annotated.md
           - Functions: api/namespace_member_functions.md
           - Files: api/files.md
-  - Publications/Presentations: publications.md
+  - Developer:
+      - Architecture: developer/architecture.md
+      - CPU and GPU Code: developer/cpu-gpu.md
+      - Parallelism:
+          - MPI: developer/mpi-parallelism.md
+          - OpenMP: developer/openmp-layout.md
+      - Conventions: developer/conventions.md
+      - Contributing: developer/contributing.md
+      - Docs Overhaul Plan: developer/docs-overhaul-plan.md
+      - Gangster Spongebob: developer/gangster-spongebob.md
+  - Publications: publications.md
+
+# Report broken links and anchors, so mkdocs build --strict fails on them
+validation:
+  links:
+    anchors: warn
+    unrecognized_links: warn
 
 markdown_extensions:
   - pymdownx.highlight

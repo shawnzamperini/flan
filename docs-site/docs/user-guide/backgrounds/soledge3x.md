@@ -4,7 +4,7 @@ Flan can follow impurities in a SOLEDGE3X plasma background, set with
 `bkg_source = "soledge3x"`. This page explains how SOLEDGE3X backgrounds
 work in Flan and what is different from Gkeyll backgrounds. An example
 input is `regression/s3x_example.cpp`, and the options are listed under
-[SOLEDGE3X](../input-options.md#soledge3x) on the Input Options page.
+[SOLEDGE3X](../../reference/input-options.md#soledge3x) on the Input Options page.
 
 !!! note "GPUs"
     SOLEDGE3X backgrounds run on GPUs (`use_gpu = "cuda"`) as well as the
@@ -72,7 +72,7 @@ another zone continues in that zone. Faces at a divertor target are wall
 faces, and faces at the outer psi boundary are absorbing faces. Both
 absorb the particle, but they are counted separately in the particle
 fates printed at the end of a run, and wall faces are material surfaces
-(e.g., for [sputtering](../physics/sputtering.md)).
+(e.g., for [sputtering](../../physics/plasma-wall/sputtering.md)).
 
 SOLEDGE3X's neighbor codes map to Flan's face codes as:
 
@@ -134,11 +134,11 @@ the fluxes the heat fluxes are usually taken from, even with
 A transport run averages out the turbulence that carries impurities
 across the field, so on a steady background that transport is usually
 added back with `imp_anom_diff_rad` (and `imp_anom_diff_binorm`); see
-[Anomalous diffusion](../physics/impurity-transport.md#anomalous-diffusion).
+[Anomalous diffusion](../../physics/anomalous-diffusion.md#anomalous-diffusion).
 
 ## Heat fluxes
 
-The thermal force (see [Thermal Force](../physics/thermal-force.md))
+The thermal force (see [Thermal Force](../../physics/thermal-force.md))
 needs the parallel conductive heat flux $q_\parallel$ of the ions and the
 electrons in every cell. `s3x_heat_flux` sets where it comes from:
 
@@ -158,7 +158,7 @@ fluxes through every cell face (`fluxn` and `fluxE`, with `saveFluxes`).
 These are the fluxes its own equations use, so no gradient is taken and
 no conductivity assumed. Flan uses the phi faces, removes the part carried
 by the flow, and divides out $b_\phi$ and the face area (details in
-[Where the heat fluxes come from](../physics/thermal-force.md#where-the-heat-fluxes-come-from)).
+[Where the heat fluxes come from](../../physics/thermal-force.md#where-the-heat-fluxes-come-from)).
 The constant that converts the saved fluxes to physical units is fitted
 against the parallel flow and printed for each species; it must be
 within 5% of $-2\pi c_0/a_0$. With `"faces"`, every plasma file must have
@@ -224,26 +224,3 @@ Compared with the face fluxes of a 3D turbulent run, averaged over phi
 
 Zhdanov's closure, which some runs use, and the heat flux carried by the
 current are not included; the conductivity is Braginskii's either way.
-
-## Output
-
-With more than one zone, the netCDF file is laid out differently from a
-Gkeyll one, since each zone has its own grid:
-
-- `input` and `geometry/time` are the same as usual.
-- `zones` has the number of cells in each zone (`nx`, `ny`, `nz`) and
-  `faces`, what is across each face of each zone: a zone number (from 1),
-  -1 for an absorbing face, -2 for a core face or -4 for a wall face. The
-  rows are the xmin, xmax, ymin, ymax, zmin and zmax faces.
-- `zone1`, `zone2`, ... each have their own x, y, z and grid dimensions,
-  and `geometry`, `background` and `output` groups with the usual
-  variables for that zone's cells. The geometry also has the wall mask
-  `chi` and `R_corners` and `Z_corners`, the (R, Z) cell corners in
-  meters, for plotting.
-- `sputtering`, with `imp_source_opt = "sputter"`, has the wall surfaces
-  and the rate the background sputters atoms off them. See
-  [Sputtering](../physics/sputtering.md).
-
-The output is large for a full SOLEDGE3X mesh, since every zone stores
-its background and output for every frame. It grows with the number of
-cells and frames.

@@ -472,7 +472,7 @@ namespace Collisions
 		// ions (Ti) if not.
 		// The velocity as GpuReal pairs (gpu_real.h) through the
 		// sub-steps: each change keeps double's precision (see Precision
-		// on the GPU, code-structure.md) without an FP64 instruction per
+		// on the GPU, cpu-gpu.md) without an FP64 instruction per
 		// sub-step
 		RealPair v[3] {RealPair::from(slots_d.vX[i]),
 			RealPair::from(slots_d.vY[i]), RealPair::from(slots_d.vZ[i])};

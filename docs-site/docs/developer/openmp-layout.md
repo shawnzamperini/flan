@@ -21,7 +21,7 @@ OMP_NUM_THREADS=8 mpiexec -n 4 ./my_case   # 4 ranks, 8 threads each
 Flan prints the number it's using at startup (`OMP Threads/Rank`). On a
 cluster, bind the threads to cores so they don't move around, e.g., with
 `OMP_PLACES=cores` and `OMP_PROC_BIND=spread` (see
-[Perlmutter](../running/running-perlmutter.md)).
+[Perlmutter](../user-guide/machines/perlmutter.md)).
 
 A run keeps the CPU affinity of the process that starts it, so check
 that it has all the cores it should. In particular, don't start Flan from
@@ -36,7 +36,7 @@ run then shares that core. Put the preload on the case itself
 ## The main loop
 
 Every CPU version of a main loop step (`*_cpu`, see
-[Code Structure](code-structure.md#the-main-loop)) has the same shape: a
+[Code Structure](architecture.md#the-main-loop)) has the same shape: a
 loop over the slots, split between the threads, that skips dead slots and
 updates each alive particle on its own:
 

@@ -253,7 +253,7 @@ namespace Boris
 		}
 
 		// The push in GpuReal, with the velocity kept in double (see
-		// Precision on the GPU, code-structure.md): each kick and the
+		// Precision on the GPU, cpu-gpu.md): each kick and the
 		// rotation's change are computed in GpuReal and added to the
 		// double velocity.
 		//

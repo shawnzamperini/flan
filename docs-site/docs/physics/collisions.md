@@ -3,7 +3,7 @@
 Impurity ions in Flan undergo Coulomb collisions with the background ions and
 electrons through the Nanbu collision model. Collisions are turned on with
 `imp_collisions = "nanbu"`, and are applied once per time step, just before the
-Boris push (see [Impurity Transport](impurity-transport.md#the-main-loop)).
+Boris push (see [Impurity Transport](orbits.md#the-main-loop)).
 
 ## The Nanbu model
 

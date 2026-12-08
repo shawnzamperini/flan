@@ -43,10 +43,10 @@ for ideas only: never copy their code.
 - Comment code well, Doxygen style (`/** ... */` with `@param`,
   `@return`), saying why as well as what.
 - An input option touches many files that don't check each other; follow
-  "Adding an input option" in `docs-site/docs/developer/code-structure.md`
+  "Adding an input option" in `docs-site/docs/developer/conventions.md`
   (options.h/.cpp, load_options.cpp, save_results.cpp, and for GPU use
   options_device.h and cuda/options.cu), and document it in
-  `docs-site/docs/input-options.md`.
+  `docs-site/docs/reference/input-options.md`.
 - New physics gets a regression case on the slab background (set entirely
   by `slab_*` input options, nothing hard-coded) with an analytic or fluid
   comparison in a checker script.
@@ -59,5 +59,5 @@ for ideas only: never copy their code.
   72 characters, each message at the right verbosity level, repeated
   warnings counted rather than printed each time. It must look good as a
   whole run; see "Printing output" in
-  `docs-site/docs/developer/code-structure.md`.
+  `docs-site/docs/developer/conventions.md`.
 - Plain, direct prose in docs and commit messages.

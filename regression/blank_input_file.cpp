@@ -7,7 +7,7 @@ Inputs create_inputs()
 	Inputs inpts;
 	
 	// Small selection of options to get started with. See documentation for 
-	// list of all options: https://shawnzamperini.github.io/flan/input-options/
+	// list of all options: https://shawnzamperini.github.io/flan/reference/input-options/
 	
 	// Meta options
 	inpts["use_gpu"] = "off";  // off, cuda

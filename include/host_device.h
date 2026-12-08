@@ -13,7 +13,7 @@
 * Shared functions should be inline (or templates) in headers, take plain
 * values, pointers and sizes rather than std::vector or the host classes,
 * and not throw, allocate or print. See "CPU and GPU code" in the
-* developer docs (code-structure.md).
+* developer docs (cpu-gpu.md).
 *
 * The test is on __CUDACC__ (set by nvcc), not USE_CUDA: in a GPU build,
 * the .cpp files are still compiled by the host compiler, which doesn't

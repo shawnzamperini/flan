@@ -8,7 +8,7 @@
 * The GPU keeps the particles' state (times, positions, velocities,
 * weights) and every tally in double, and does the arithmetic inside a
 * step, the background fields and the lookup tables in GpuReal. See
-* "Precision on the GPU" in docs-site/docs/developer/code-structure.md
+* "Precision on the GPU" in docs-site/docs/developer/cpu-gpu.md
 * for which is which and why.
 *
 * GpuReal is float. Float and double were compared on a consumer GPU and

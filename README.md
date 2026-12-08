@@ -16,7 +16,7 @@ Cite [this PPCF publication](https://iopscience.iop.org/article/10.1088/1361-658
 
 ## Documentation
 
-[Link to GitHub Pages site](https://shawnzamperini.github.io/flan/physics/impurity-transport/)
+[Link to GitHub Pages site](https://shawnzamperini.github.io/flan/)
 
 ## Upcoming Changes
 

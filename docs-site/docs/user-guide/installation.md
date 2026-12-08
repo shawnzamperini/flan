@@ -9,8 +9,8 @@ three steps:
 3. Configure, build, install and test Flan with CMake.
 
 The steps are the same everywhere, apart from the dependency script and a few
-machine-specific settings. The [Linux](install-linux.md) and
-[Perlmutter](install-perlmutter.md) pages have the exact commands for each.
+machine-specific settings. The [Linux]() and
+[Perlmutter](machines/perlmutter.md) pages have the exact commands for each.
 This page explains the choices and what each step does.
 
 ## CPU or GPU build
@@ -25,7 +25,7 @@ Flan can be built two ways:
 
 A GPU build can still run on the CPU: whether a simulation uses the GPUs is
 chosen at run time with the `use_gpu` input option (see
-[Input Options](../input-options.md)). So if your machine has an NVIDIA GPU,
+[Input Options](../reference/input-options.md)). So if your machine has an NVIDIA GPU,
 the GPU build is the one to use.
 
 !!! note "Supported GPUs"
@@ -143,7 +143,7 @@ GPU build, check that it says `NVIDIA GPU support enabled`.
 
 **2. Build.** This compiles the library and the tests, and creates
 `flan/scripts/flan_setup.sh`, which sets up new cases (see
-[Running Flan](../running/running-flan.md)). `-j8` builds with 8 processes.
+[Running Flan](running.md)). `-j8` builds with 8 processes.
 Use however many cores you have.
 
 ```bash
@@ -220,6 +220,107 @@ instructions can be updated too.
 
 ## Machine instructions
 
-- [Linux](install-linux.md): any Linux machine, such as a laptop or
+- [Linux](): any Linux machine, such as a laptop or
   workstation.
-- [Perlmutter](install-perlmutter.md): NERSC's Perlmutter.
+- [Perlmutter](machines/perlmutter.md): NERSC's Perlmutter.
+
+
+## Step by step on Linux
+
+
+These are the steps for installing Flan on a Linux machine, such as a laptop
+or workstation. See the [Installation]() overview for more on
+each step and on choosing between a CPU and GPU build.
+
+### 1. Install the requirements
+
+You need a C++23 compiler, CMake 3.26 or newer, MPI, git and conda. On
+Ubuntu, for example:
+
+```bash
+sudo apt install build-essential cmake git openmpi-bin libopenmpi-dev
+```
+
+If your distribution's CMake is older than 3.26, a newer one can be installed
+with `pip install cmake` or from [cmake.org](https://cmake.org/download/).
+For conda, [Miniconda](https://docs.conda.io/en/latest/miniconda.html) is
+enough.
+
+For a GPU build, you also need an NVIDIA GPU with its driver, and the
+[CUDA Toolkit](https://developer.nvidia.com/cuda-downloads). Check that both
+work with:
+
+```bash
+nvidia-smi
+nvcc --version
+```
+
+### 2. Clone Flan
+
+```bash
+git clone https://github.com/shawnzamperini/flan.git
+cd flan
+```
+
+### 3. Build the dependencies
+
+From the top-level `flan/` directory, run:
+
+```bash
+machines/mkdeps.linux.sh
+```
+
+This downloads and builds zlib, HDF5 and NetCDF in `$HOME/flansoft`, creates
+the `flan` conda environment with postgkyl and RustBCA, and writes the file that tells
+CMake where everything is. It takes a while. To put the dependencies
+somewhere else, change this line in `machines/mkdeps.linux.sh` before running
+it:
+
+```bash
+export FLANSOFT=$HOME/flansoft
+```
+
+Then activate the environment. Do this before building, and every time
+before running Flan:
+
+```bash
+conda activate flan
+```
+
+### 4. Build, install and test Flan
+
+From the top-level `flan/` directory, with the `flan` environment active:
+
+For a CPU build:
+
+```bash
+mkdir build_cpu && cd build_cpu
+cmake ..
+make -j8
+make install
+ctest
+```
+
+For a GPU build:
+
+```bash
+mkdir build_gpu && cd build_gpu
+cmake .. -DENABLE_CUDA=ON
+make -j8
+make install
+ctest
+```
+
+`make` also creates `flan/scripts/flan_setup.sh`, and `make install` puts
+`libflan.so` in `flan/lib/`. `ctest` should end with
+`100% tests passed`. If your GPU isn't an A100 or another Ampere GPU (compute
+capability 8.0 or 8.6), see
+[Supported GPUs](#cpu-or-gpu-build) before building.
+
+You're ready to set up a case, see [Running Flan](running.md).
+
+### Troubleshooting
+
+See [Troubleshooting](#troubleshooting) for common problems.
+For anything else, contact Shawn Zamperini
+([zamperinis@fusion.gat.com](mailto:zamperinis@fusion.gat.com)).

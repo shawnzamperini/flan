@@ -8,10 +8,7 @@ The two write their output differently, but Flan builds the same
 background from either. This page explains
 how HERMES backgrounds work in Flan. An example input is
 `regression/hermes_example.cpp`, and the options are listed under
-[HERMES](../input-options.md#hermes) on the Input Options page. The
-assumptions the coupling makes about HERMES are listed in the
-[Summary for the HERMES-3 developers](#summary-for-the-hermes-3-developers)
-at the end of this page.
+[HERMES](../../reference/input-options.md#hermes) on the Input Options page.
 
 !!! note "GPUs"
     HERMES backgrounds run on GPUs (`use_gpu = "cuda"`) as well as the CPU,
@@ -185,7 +182,7 @@ interpolation in the cells touching the X-point is approximate.
 
 With `imp_source_opt = "sputter"` the particles are the atoms the
 background ions sputter off the divertor targets (see
-[Sputtering](../physics/sputtering.md)). The grid ends at the targets, so
+[Sputtering](../../physics/plasma-wall/sputtering.md)). The grid ends at the targets, so
 the cell faces on them are the sputtering surface, each with its own
 normal and area. There's no wall mask or wall outline to correct them
 with, and `sput_max_wall_dist` isn't used. The ion flux onto a target face
@@ -214,7 +211,7 @@ reversed), and, with `--content`, where the impurities are.
 ## Output
 
 The output file has the same multi-zone layout as for SOLEDGE3X
-backgrounds (see [Output](soledge3x.md#output)), without the wall mask
+backgrounds (see [Output](../../reference/output-file.md#multi-zone-runs)), without the wall mask
 `chi`. `python/plot_multizone.py` plots the impurity density, or any
 background quantity with `--var` (e.g., `Te` or `q_par_e`), in the
 (R, Z) plane, for one toroidal plane of the wedge or averaged over them.
@@ -234,110 +231,3 @@ the turbulence as statistically steady.
   time, with no time averaging.
 - BOUT++ runs: one run directory per background, and no split in z
   (`NZPE` = 1).
-
-## Summary for the HERMES-3 developers
-
-Flan is a Monte Carlo impurity transport code. It follows impurity ions
-(mostly tungsten) through a fixed, time-dependent plasma background,
-with the Lorentz force, Coulomb collisions with the main ions (including
-the thermal force), and ionization and recombination from OpenADAS. The
-impurities don't act back on the plasma. This summary describes how Flan
-reads a HERMES background, so that the assumptions can be checked by the
-people who know the code.
-
-### What Flan reads
-
-From the hypnotoad grid: `Rxy`, `Zxy` and the four cell corners, `Brxy`,
-`Bzxy`, `Btxy`, `zShift`, `ShiftAngle`, `ixseps1`, `jyseps1_1`,
-`jyseps2_2` and the metric (`J`, `g_22`, `dx`, `dy`).
-
-- JAX-Hermes3: from each snapshot `Ne`, `Pe`, `Pi`, `NVi`, `phi` and
-  `t`; from the run's input Nnorm, Tnorm, Bnorm, the ion `AA`, `zperiod`
-  and the conduction coefficients.
-- BOUT++ Hermes-3: from the dump files `Ne`, `Pe`, `P<ion>`, `phi`,
-  `V<ion>` (or `NV<ion>`), `Apar` if present, `t_array`, Nnorm, Tnorm,
-  Bnorm, `zperiod` and the process layout; from `BOUT.settings` (set by
-  hand as options) the ion `AA` and the conduction coefficients.
-
-### What Flan computes from them
-
-- **Geometry**: each cell's (R, Z) corners and its toroidal extent give the
-  cell in Cartesian coordinates, with (R, z, Z) taken as right handed.
-- **Plasma**: n_e = Ne Nnorm, T_e = (Pe / Ne) Tnorm, T_i = (Pi / Ne) Tnorm
-  (so n_i = n_e), V_par times c_s0 = sqrt(e Tnorm / m_p), and the
-  potential phi Tnorm. V_par is NVi / (AA Ne) for JAX-Hermes3; for
-  BOUT++ it is `V<ion>`, or (NV - Ne Apar) / (AA Ne) from the canonical
-  momentum of an electromagnetic run.
-- **Fields**: B from `Brxy`, `Bzxy` and `Btxy`; E = -grad phi, with its
-  parallel part -grad_par phi taken along the field line as below. For
-  an electromagnetic BOUT++ run, -dApar/dt is added to E_par, from Apar
-  at the output times on either side of each loaded one.
-- **Ion flow**: V_par b plus the E x B and grad-B drifts.
-- **Parallel heat fluxes** (for the thermal force), as in
-  `braginskii_conduction`: q_par = -kappa grad_par T with
-  kappa = c P tau / m and tau = 1 / Σν, where Σν is the sum of the
-  species' Braginskii collision frequencies (e-e and e-i for electrons,
-  i-i and i-e for ions, as in `braginskii_collisions`). The flux limiter
-  (`kappa_limit_alpha`) is off unless it's set. Nothing is conducted
-  through a target face, so a target cell's q_par is half the flux
-  through its face with the next cell.
-- **Parallel derivatives and interpolation in y** follow the field line:
-  going from plane y to y + 1, z changes by Δ`zShift`, plus `ShiftAngle`
-  across the core branch cut. For derivatives the neighboring planes are
-  shifted in z with a Fourier transform, and
-  grad_par f = (B·∇y / B) ∂f/∂y in field-aligned coordinates, as in
-  BOUT++'s `Grad_par`. Interpolation at the particles is linear in z.
-- **Time**: Flan interpolates linearly in time between the loaded
-  snapshots.
-
-### Assumptions
-
-1. z is the lab-frame toroidal angle (shifted metric), and the field-line
-   shift between planes is Δ`zShift` as above. On the data this lines up
-   the turbulence between neighboring planes everywhere except right next
-   to the X-point.
-2. (R, z, Z) is right handed. The grid's `J` and `bxcvx` agree with this,
-   and with it the ion grad-B drift in the "forward" grid points toward the
-   X-point.
-3. NV is the momentum density AA·n·V, with V positive toward +y, and +y
-   along the poloidal part of b (the poloidal field points along +y).
-4. One ion species of charge 1, quasineutral, so n_i = n_e.
-5. The domain covers 1/`zperiod` of the torus and is periodic in z. A
-   particle crossing the z boundary reappears rotated by 2π/`zperiod`, and
-   its velocity is rotated with it.
-6. The y ends of the legs are material targets. The outer SOL and PFR x
-   boundaries absorb impurities, and the core boundary is the edge of the
-   simulated region.
-7. Without neutrals in the run, Flan sees only the ions and electrons.
-   Impurity ionization and recombination use n_e and T_e.
-8. Snapshot fields are cell-centered values with the x guard cells
-   included and no y guard cells. In BOUT++ dumps each block has its
-   guard cells; the x guards are kept only at the domain's x edges and
-   the y guards are dropped.
-9. In BOUT++ dumps, `Apar` is b·A in units of Bnorm rho_s0, and `Vi` and
-   `Apar` are along b, which is along +y.
-
-### Questions for the HERMES-3 developers
-
-Closed (2026-11-27): nothing in Flan waits on the answers. The
-assumptions above stay as stated.
-
-1. Does JAX-Hermes3's parallel conduction match Hermes-3's
-   `braginskii_conduction` with the default `multispecies` collisions and
-   no flux limiter? If not, what should Flan use, or could q_par be
-   written to the snapshots?
-2. Are assumptions 1 to 3 right for both field directions, including the
-   sign of `ShiftAngle` at the core branch cut?
-3. Some of the particle and energy sources don't reach the targets
-   through the parallel fluxes alone. Is the rest the radial flux through
-   the outer SOL and PFR boundaries, or something else that Flan should
-   include (e.g., a sheath heat flux different from the bulk fluxes)?
-4. For BOUT++ Hermes-3 output: are assumptions 8 and 9 right, and is
-   `NV` always the canonical momentum AA N V + Z N Apar in
-   electromagnetic runs? Flan takes dApar/dt from the output times, so it
-   misses changes in Apar faster than the output interval; is that a
-   reasonable approximation, or should the run write E_par (or
-   dApar/dt) directly?
-5. Does JAX-Hermes3 shift between planes with FFTs (as BOUT++'s
-   `ShiftedMetric` does) and take grad_par as above? If it interpolates
-   differently, Flan's E∥ and q_par would differ slightly from the run's.
