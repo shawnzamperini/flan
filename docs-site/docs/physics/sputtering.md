@@ -242,6 +242,47 @@ elements are the cell faces on that side of the box, with the box's normal
 and the cells' areas, as for a HERMES target. In the output, the elements'
 R, Z and phi are the slab's X, Y and Z (`cartesian` = 1).
 
+### Gkeyll: the z ends
+
+Gkeyll's grid is field aligned: z runs along the field, so on open field
+lines the z ends of the grid are where the field lines end on the
+divertor targets. With `min_zbound_type` and `max_zbound_type` set to
+`"wall"`, each cell face on those ends is a surface element.
+
+The faces are curved and twisted in space: their R, Z and toroidal angle
+all change across them. So their geometry comes from the Gkeyll nodes
+(the cell corners in R, Z and phi), evaluated on the face: the normal
+into the plasma from the gradient of z, the area from the Jacobian, and
+the toroidal angle at each corner. An element keeps its normal in
+cylindrical components and its corners' angles, and turns the normal to
+the toroidal angle of the point it is used at, so a sputtered atom's
+direction and the sheath's field are right anywhere on the face.
+
+The field meets the targets at a grazing angle (usually under a few
+degrees), so $\hat{\mathbf{b}}\cdot\hat{\mathbf{n}}$ is small and has to be
+accurate. It is taken from the element itself, using the flux along the
+field line: $|B|J/|\mathbf{e}_z|$ is the same all along a field line, so
+its value at the face gives $\hat{\mathbf{b}}\cdot\hat{\mathbf{n}}$ there.
+The rest of the plasma (density, temperatures, flow and electric field)
+is the end cell's. The end cell's center can be well up the field line
+from the plate, where the field's angle to the plate is different, which
+is why $\hat{\mathbf{b}}\cdot\hat{\mathbf{n}}$ isn't taken there.
+
+Gkeyll's own flux through its z boundaries includes the
+$\mathbf{E}\times\mathbf{B}$ and grad-B drifts across them, which fits
+the default `sput_flux_opt = "parallel_exb"`. On grazing targets the
+$\mathbf{E}\times\mathbf{B}$ part of an element's flux can be larger
+than the parallel part and of either sign, and the flux is cut off at
+zero where it points out of the wall, so it can change the source a lot
+and move it between the targets; comparing with
+`sput_flux_opt = "parallel"` shows how much.
+
+The sheath drop and impact energies are Flan's (the floating drop and
+`sput_impact_opt`), as on the other backgrounds, not taken from Gkeyll's
+potential at the boundary. D$^+$ on W is near the sputtering threshold at
+SOL temperatures, so the source depends strongly on these energies; see
+[Energies near threshold](#energies-near-threshold).
+
 ### SOLEDGE3X: a wall mask
 
 SOLEDGE3X doesn't fit its mesh to the wall. The mesh runs past the wall,
@@ -1388,6 +1429,10 @@ data/sputtering/D_on_W.h5 --save-plots ...` plus the reference data:
   with the $\mathbf{E}\times\mathbf{B}$ part of the flux given the same
   ones. With `sput_impact_opt = "formula"` every ion hits at the fixed
   `sput_angle_val`. The impurities' own impacts come from the push.
+- **Gkeyll plasma from the end cell.** On Gkeyll targets everything but
+  $\hat{\mathbf{b}}\cdot\hat{\mathbf{n}}$ comes from the end cell, whose
+  center can be well up the field line from the plate. A finer grid
+  near the targets would bring it closer.
 - **Atoms start on the staircase.** An atom starts at a staircase face,
   but its direction is about the outline's normal, which can be tilted
   from the face's. A direction that points back through the face goes

@@ -42,7 +42,6 @@ nav:
       - Sputtering: physics/sputtering.md
   - Developer:
       - Code Structure: developer/code-structure.md
-      - Gkeyll Targets Plan: developer/gkyl-targets-plan.md
       - MPI Parallelism: developer/mpi-parallelism.md
       - OpenMP Layout: developer/openmp-layout.md
       - Contributing: developer/contributing.md

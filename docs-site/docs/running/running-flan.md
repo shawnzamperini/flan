@@ -273,6 +273,17 @@ format can be read.
 Once the `bkg_from_pgkyl_*` files have been saved (see below), Flan doesn't
 read the Gkeyll files again.
 
+### Gkeyll targets
+
+Gkeyll's grid is field aligned, so on open field lines the z ends are
+where the field lines meet the divertor targets. To treat them as the
+targets, set `min_zbound_type` and `max_zbound_type` to `"wall"`.
+Impurities that reach them land on the wall, and with
+`imp_source_opt = "sputter"` the plasma sputters them, with the sheath,
+self-sputtering, reflection and impurity projectiles as on the other
+backgrounds. Flan builds the targets from the nodes file, so no other
+file is needed. See [Sputtering](../physics/sputtering.md#gkeyll-the-z-ends).
+
 ### Gkeyll background files
 
 The first time a case runs with a Gkeyll background, Flan reads the Gkeyll
