@@ -1,5 +1,6 @@
 /*
 * Tests for the Gkeyll geometry built from the grid nodes (gkyl_geometry.h),
+* E and grad B calculated on it (Gkyl::calc_gradients),
 * the interpolation that turns vectors to a point's toroidal angle
 * (rotated_interp_hd.h), and the velocity turn when a particle wraps in y
 * on a grid whose y period is a toroidal wedge (Zones::set_y_turn).
@@ -263,6 +264,104 @@ TEST(GkylGeometry, TorusBasis)
 	EXPECT_NEAR(b.dphi_dy, -1.0, 1e-9);
 	EXPECT_LT(b.dphi_dy_spread, 1e-9);
 	check_basis(g, b, x, y, z, 2e-3);
+}
+
+/*
+* E = -grad Vp, |E|, grad B and E_par = b . E from Gkyl::calc_gradients
+* on the basis built from the nodes, against the analytic values. Vp
+* depends on R, Z and phi, so all three Cartesian components and the
+* conversion from the computational derivatives are tested; B = B0 R0 / R
+* as in a tokamak, so grad B = -(B / R) R-hat. The differences are central,
+* so only interior points are checked (the edges use one-sided ones).
+*/
+TEST(GkylGeometry, GradientsFromNodes)
+{
+	const Geometry g {torus(1.0, 0.3)};
+	const int nx {8}, ny {6}, nz {32};
+	const auto nodes {make_nodes(g, nx, ny, nz)};
+	auto x {mids(nodes.coords[0])};
+	auto y {mids(nodes.coords[1])};
+	auto z {mids(nodes.coords[2])};
+	const auto b {GkylGeometry::basis_from_nodes(nodes, x, y, z)};
+	const int nxp {static_cast<int>(x.size())};
+	const int nyp {static_cast<int>(y.size())};
+	const int nzp {static_cast<int>(z.size())};
+
+	// The potential and B, and their exact Cartesian gradients
+	constexpr double B0R0 {4.0};
+	auto vp = [](const Vec3& p)
+		{return 100.0 * p[0] * p[0] + 50.0 * p[1] + 30.0 * p[0] * p[1]
+			+ 20.0 * std::sin(p[2]);};
+	auto grad_vp = [](const Vec3& p) -> Vec3
+	{
+		const double dR {200.0 * p[0] + 30.0 * p[1]};
+		const double dZ {50.0 + 30.0 * p[0]};
+		const double dphi {20.0 * std::cos(p[2]) / p[0]};
+		const double c {std::cos(p[2])}, s {std::sin(p[2])};
+		return {dR * c - dphi * s, dR * s + dphi * c, dZ};
+	};
+
+	Vectors::Vector4D<double> vp4(1, nxp, nyp, nzp), bmag(1, nxp, nyp, nzp);
+	Vectors::Vector4D<double> bX(1, nxp, nyp, nzp), bY(1, nxp, nyp, nzp),
+		bZ(1, nxp, nyp, nzp);
+	for (int i {}; i < nxp; ++i)
+	for (int j {}; j < nyp; ++j)
+	for (int k {}; k < nzp; ++k)
+	{
+		const Vec3 p {g.pos(x[i], y[j], z[k])};
+		vp4(0, i, j, k) = vp(p);
+		bmag(0, i, j, k) = B0R0 / p[0];
+		const Vec3 ez {b.tang[6](0, i, j, k), b.tang[7](0, i, j, k),
+			b.tang[8](0, i, j, k)};
+		bX(0, i, j, k) = bmag(0, i, j, k) * ez[0] / norm(ez);
+		bY(0, i, j, k) = bmag(0, i, j, k) * ez[1] / norm(ez);
+		bZ(0, i, j, k) = bmag(0, i, j, k) * ez[2] / norm(ez);
+	}
+
+	std::vector<double> t {0.0}, gx {}, gy {}, gz {};
+	Vectors::Vector3D<double> v3[6] {};
+	Gkyl::grid_data_t grid {t, x, y, z, gx, gy, gz, v3[0], v3[1], v3[2],
+		v3[3], v3[4], v3[5]};
+	Vectors::Vector4D<double> eX, eY, eZ, emag, dbdX, dbdY, dbdZ, epar;
+	const Options::Options opts {};
+	Gkyl::calc_gradients(grid, vp4, eX, eY, eZ, emag, bmag, dbdX, dbdY,
+		dbdZ, b.recp[0], b.recp[1], b.recp[2], b.recp[3], b.recp[4],
+		b.recp[5], b.recp[6], b.recp[7], b.recp[8], bX, bY, bZ, epar, opts);
+
+	double worst_e {}, worst_mag {}, worst_b {}, worst_par {};
+	for (int i {1}; i < nxp - 1; ++i)
+	for (int j {1}; j < nyp - 1; ++j)
+	for (int k {1}; k < nzp - 1; ++k)
+	{
+		const Vec3 p {g.pos(x[i], y[j], z[k])};
+		const Vec3 gv {grad_vp(p)};
+		const Vec3 e {eX(0, i, j, k), eY(0, i, j, k), eZ(0, i, j, k)};
+		const Vec3 db {dbdX(0, i, j, k), dbdY(0, i, j, k), dbdZ(0, i, j, k)};
+		const Vec3 bh {bX(0, i, j, k) / bmag(0, i, j, k),
+			bY(0, i, j, k) / bmag(0, i, j, k),
+			bZ(0, i, j, k) / bmag(0, i, j, k)};
+
+		// grad B = -(B0 R0 / R^2) R-hat
+		const double gb {B0R0 / (p[0] * p[0])};
+		const Vec3 gbv {-gb * std::cos(p[2]), -gb * std::sin(p[2]), 0.0};
+		double epar_exact {};
+		for (int c {}; c < 3; ++c)
+		{
+			worst_e = std::max(worst_e, std::abs(e[c] + gv[c]) / norm(gv));
+			worst_b = std::max(worst_b, std::abs(db[c] - gbv[c]) / gb);
+			epar_exact -= bh[c] * gv[c];
+		}
+		worst_mag = std::max(worst_mag,
+			std::abs(emag(0, i, j, k) / norm(gv) - 1.0));
+
+		// E_par is far smaller than |E|, so it's compared to |E|
+		worst_par = std::max(worst_par,
+			std::abs(epar(0, i, j, k) - epar_exact) / norm(gv));
+	}
+	EXPECT_LT(worst_e, 1e-2);
+	EXPECT_LT(worst_mag, 1e-2);
+	EXPECT_LT(worst_b, 1e-2);
+	EXPECT_LT(worst_par, 1e-2);
 }
 
 // z a length along the field line, on a different geometry type

@@ -54,10 +54,6 @@ namespace Gkyl
 		const double species_mass_amu=0, const bool force_load=false,
 		const bool optional=false);
 
-	// Calcuate the electric field using the gradient of gkyl_vp. This must
-	// be run after read_potential.
-	void calc_elec_field();
-
 	template <typename T>
 	void read_elec_density(grid_data_t& grid_data, 
 		Vectors::Vector4D<T>& gkyl_ne, const Options::Options& opts);
@@ -91,26 +87,12 @@ namespace Gkyl
 		const Options::Options& opts);
 
 	template <typename T>
-	void calc_magnetic_field(grid_data_t& grid_data, 
-		Vectors::Vector4D<T>& gkyl_bX, Vectors::Vector4D<T>& gkyl_bY, 
-		Vectors::Vector4D<T>& gkyl_bZ, Vectors::Vector4D<T>& gkyl_bR,
-		Vectors::Vector4D<T>& gkyl_b_x, Vectors::Vector4D<T>& gkyl_b_y, 
-		Vectors::Vector4D<T>& gkyl_b_z, Vectors::Vector4D<T>& gkyl_dxdX, 
-		Vectors::Vector4D<T>& gkyl_dxdY, Vectors::Vector4D<T>& gkyl_dxdZ, 
-		Vectors::Vector4D<T>& gkyl_dydX, Vectors::Vector4D<T>& gkyl_dydY, 
-		Vectors::Vector4D<T>& gkyl_dydZ, Vectors::Vector4D<T>& gkyl_dzdX, 
-		Vectors::Vector4D<T>& gkyl_dzdY, Vectors::Vector4D<T>& gkyl_dzdZ, 
-		const Options::Options& opts);
-
-	template <typename T>
 	bool read_gij(grid_data_t& grid_data, 
 		Vectors::Vector4D<T>& gkyl_gij, const Options::Options& opts,
 		const std::string& idx);
 
 	GkylGeometry::Nodes read_nodes(grid_data_t& grid_data,
 		const Options::Options& opts);
-
-	std::string get_calc_elec_field_py();
 
 	template <typename T>
 	void calc_gradients(grid_data_t& grid_data, 
@@ -137,40 +119,6 @@ namespace Gkyl
 		const Vectors::Vector4D<double>& gkyl_bZ,
 		Vectors::Vector4D<double>& gkyl_epar,
 		const Options::Options& opts);
-
-	void calc_cell_XYZ_centers(grid_data_t& grid_data, 
-		const Options::Options& opts);
-
-	void calc_cell_XYZ_edges(grid_data_t& grid_data, 
-		const Options::Options& opts);
-
-	void read_gradient_data(grid_data_t& grid_data, 
-		Vectors::Vector4D<double>& dataX, 
-		Vectors::Vector4D<double>& dataY, 
-		Vectors::Vector4D<double>& dataZ,
-		Vectors::Vector4D<double>& gkyl_dataX, 
-		Vectors::Vector4D<double>& gkyl_dataY, 
-		Vectors::Vector4D<double>& gkyl_dataZ);
-
-	void gradient_ybound_fix(grid_data_t& grid_data, 
-		Vectors::Vector4D<double>& ecomp);
-
-	void read_elec_field(grid_data_t& grid_data, 
-		Vectors::Vector4D<double>& gkyl_eX, 
-		Vectors::Vector4D<double>& gkyl_eY, 
-		Vectors::Vector4D<double>& gkyl_eZ);
-
-	void read_grad_elec_field(grid_data_t& grid_data, 
-		Vectors::Vector4D<double>& gkyl_gradeX, 
-		Vectors::Vector4D<double>& gkyl_gradeY, 
-		Vectors::Vector4D<double>& gkyl_gradeZ);
-
-	void read_gradb(grid_data_t& grid_data, 
-		Vectors::Vector4D<double>& gkyl_gradbX, 
-		Vectors::Vector4D<double>& gkyl_gradbY, 
-		Vectors::Vector4D<double>& gkyl_gradbZ);
-
-	void write_XYZ(grid_data_t& grid_data, const Options::Options& opts);
 
 	template <typename T>
 	void read_par_flow(grid_data_t& grid_data, 

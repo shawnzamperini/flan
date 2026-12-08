@@ -68,10 +68,7 @@ pip install -e .
 # environment variable called READ_GKYL_PY. 
 conda env config vars set READ_GKYL_PY=$FLANROOT/python/read_gkyl.py
 
-# 9. Again, but for the script used to calculate the electric field.
-conda env config vars set CALC_ELEC_FIELD_PY=$FLANROOT/python/calc_elec_field.py
-
-# 10. Check that RustBCA built. Only sputtering runs need it, so this is
+# 9. Check that RustBCA built. Only sputtering runs need it, so this is
 # only a warning.
 if ! python -c "import libRustBCA" 2>/dev/null; then
 	echo "Warning! RustBCA (libRustBCA) didn't install. It's only needed to"

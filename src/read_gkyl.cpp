@@ -255,19 +255,6 @@ namespace Gkyl
 		progress.step("plasma potential");
 		read_potential(grid_data, gkyl_vp, opts);
 
-		//read_magnetic_magnitude(grid_data, gkyl_bmag, opts);
-
-		// Calculate the Cartesian (X,Y,Z) coordinate of each cell center.
-		// These aren't actually used, but left here just in case they become
-		// useful in the future.
-		//calc_cell_XYZ_centers(grid_data, opts);
-		//calc_cell_XYZ_edges(grid_data, opts);
-
-		// Write out the (X,Y,Z) coordinates so that we can load them in
-		// python to take advantage of scipy library in calculating gradients
-		// on irregular grids (i.e., for the electric field).
-		//write_XYZ(grid_data, opts);
-
 		// --------------------
 		// Geometry
 		// --------------------
@@ -874,7 +861,9 @@ namespace Gkyl
 	*
 	* This file is made automatically by read_gkyl.py when loading datasets
 	* that include these settings, so they are available for files which do
-	* not include them (like the magnetic field data).
+	* not include them (like the magnetic field data). Callers index the
+	* result directly, so a missing or short file stops the run here with
+	* a clear message rather than reading past the end of the vector.
 	*
 	* @return Vector of two elements: the basis type and the polynomial
 	*         order.
@@ -884,6 +873,12 @@ namespace Gkyl
 		// Filename is treated as a constant.
 		std::string filename {"bkg_from_pgkyl_interp_settings.csv"};
 		std::ifstream fstream {filename};
+		if (!fstream)
+		{
+			Errors::fatal_error(filename + " not found. read_gkyl.py writes "
+				"it when it reads the first plasma file, so a geometry file "
+				"was read before any plasma file.");
+		}
 
 		// The interpolation settings in a vector. First element is
 		// basis type, second is the poly order.
@@ -898,6 +893,14 @@ namespace Gkyl
 			{
 				interp_settings.push_back(line);
 			}
+		}
+
+		if (std::ssize(interp_settings) < 2)
+		{
+			Errors::fatal_error(filename + " should hold the basis type and "
+				"the polynomial order, but has "
+				+ std::to_string(interp_settings.size()) + " entries. Delete "
+				"the bkg_from_pgkyl_* files so they are made again.");
 		}
 
 		return interp_settings;
@@ -1540,116 +1543,6 @@ namespace Gkyl
 
 
 	/**
-	* Calculates the Cartesian components of the magnetic field from its
-	* covariant components and the reciprocal basis vectors.
-	*
-	* Currently unused, since it is not clear if the magnitude is baked into
-	* the covariant components or not (read_magnetic_field is used instead).
-	* The geometry is taken from the first time slice, and the result is
-	* multiplied by the magnitude, which is loaded here.
-	*
-	* @tparam T Floating-point type of the values.
-	* @param grid_data Tuple of the time and grid vectors (see read_gkyl).
-	* @param gkyl_bX Array the X component (T) is stored in.
-	* @param gkyl_bY Array the Y component (T) is stored in.
-	* @param gkyl_bZ Array the Z component (T) is stored in.
-	* @param gkyl_bR Array sqrt(bX^2 + bY^2) (T) is stored in.
-	* @param gkyl_b_x Covariant x component of the magnetic field.
-	* @param gkyl_b_y Covariant y component of the magnetic field.
-	* @param gkyl_b_z Covariant z component of the magnetic field.
-	* @param gkyl_dxdX Reciprocal basis vector component dx/dX.
-	* @param gkyl_dxdY Reciprocal basis vector component dx/dY.
-	* @param gkyl_dxdZ Reciprocal basis vector component dx/dZ.
-	* @param gkyl_dydX Reciprocal basis vector component dy/dX.
-	* @param gkyl_dydY Reciprocal basis vector component dy/dY.
-	* @param gkyl_dydZ Reciprocal basis vector component dy/dZ.
-	* @param gkyl_dzdX Reciprocal basis vector component dz/dX.
-	* @param gkyl_dzdY Reciprocal basis vector component dz/dY.
-	* @param gkyl_dzdZ Reciprocal basis vector component dz/dZ.
-	* @param opts Simulation options.
-	*/
-	template <typename T>
-	void calc_magnetic_field(grid_data_t& grid_data,
-		Vectors::Vector4D<T>& gkyl_bX, Vectors::Vector4D<T>& gkyl_bY,
-		Vectors::Vector4D<T>& gkyl_bZ, Vectors::Vector4D<T>& gkyl_bR,
-		Vectors::Vector4D<T>& gkyl_b_x, Vectors::Vector4D<T>& gkyl_b_y,
-		Vectors::Vector4D<T>& gkyl_b_z, Vectors::Vector4D<T>& gkyl_dxdX,
-		Vectors::Vector4D<T>& gkyl_dxdY, Vectors::Vector4D<T>& gkyl_dxdZ,
-		Vectors::Vector4D<T>& gkyl_dydX, Vectors::Vector4D<T>& gkyl_dydY,
-		Vectors::Vector4D<T>& gkyl_dydZ, Vectors::Vector4D<T>& gkyl_dzdX,
-		Vectors::Vector4D<T>& gkyl_dzdY, Vectors::Vector4D<T>& gkyl_dzdZ,
-		const Options::Options& opts)
-	{
-		using namespace std::string_literals;
-
-		// Load the magnetic field magnitude. Only used internally to scale
-		// the Cartesian unit vector components we calculate
-		Vectors::Vector4D<double> gkyl_bmag {};
-		read_data_pgkyl("null"s, "magnetic_magnitude", grid_data, gkyl_bmag,
-			opts);
-
-		// There is an inconsistency in the b_i.gkyl file. Sometimes it is
-		// normalized in curvilinear space, such that it needs to be multiplied
-		// by bmag for the actual B value. Other times it already includes
-		// bmag and is not a unit vector. We try to detect that here so we
-		// know if we need to multiply by bmag or not in the loop.
-
-		// Create zero-filled Vector4Ds for each magnetic field component
-		int tdim {static_cast<int>(std::get<0>(grid_data).size())};
-		int xdim {static_cast<int>(std::get<1>(grid_data).size())};
-		int ydim {static_cast<int>(std::get<2>(grid_data).size())};
-		int zdim {static_cast<int>(std::get<3>(grid_data).size())};
-		gkyl_bX = Vectors::Vector4D<double>(tdim, xdim, ydim, zdim);
-		gkyl_bY = Vectors::Vector4D<double>(tdim, xdim, ydim, zdim);
-		gkyl_bZ = Vectors::Vector4D<double>(tdim, xdim, ydim, zdim);
-		gkyl_bR = Vectors::Vector4D<double>(tdim, xdim, ydim, zdim);
-
-		// Note we are baking in the assumption that the grid does not change,
-		// but the magnetic field magnitude is still free to change.
-		#pragma omp parallel for
-		for (int i = 0; i < tdim; ++i)  // t
-		{
-		for (int j {}; j < xdim; ++j)  // x
-		{
-		for (int k {}; k < ydim; ++k)  // y
-		{
-		for (int l {}; l < zdim; ++l)  // z
-		{
-			// Magnitude. I am still unsure if the magnetic field needs to be
-			// multiplied by bmag or not! At some point it seemed like the
-			// right thing to do, but now it seems like it isn't.
-			const double bmag {gkyl_bmag(i,j,k,l)};
-			//constexpr double bmag {1.0};
-
-			// Calculate Cartesian components of magnetic field. We do this
-			// by calculating the dot product between the reciprocal basis
-			// vector (dz/dX) and the magnetic field covariant components (b_i).
-			// BX
-			gkyl_bX(i,j,k,l) = (gkyl_b_x(0,j,k,l) * gkyl_dxdX(0,j,k,l)
-				+ gkyl_b_y(0,j,k,l) * gkyl_dydX(0,j,k,l)
-				+ gkyl_b_z(0,j,k,l) * gkyl_dzdX(0,j,k,l)) * bmag;
-
-			// BY
-			gkyl_bY(i,j,k,l) = (gkyl_b_x(0,j,k,l) * gkyl_dxdY(0,j,k,l)
-				+ gkyl_b_y(0,j,k,l) * gkyl_dydY(0,j,k,l)
-				+ gkyl_b_z(0,j,k,l) * gkyl_dzdY(0,j,k,l)) * bmag;
-
-			// BZ
-			gkyl_bZ(i,j,k,l) = (gkyl_b_x(0,j,k,l) * gkyl_dxdZ(0,j,k,l)
-				+ gkyl_b_y(0,j,k,l) * gkyl_dydZ(0,j,k,l)
-				+ gkyl_b_z(0,j,k,l) * gkyl_dzdZ(0,j,k,l)) * bmag;
-
-			// BR
-			gkyl_bR(i,j,k,l) = std::sqrt(gkyl_bX(i,j,k,l) * gkyl_bX(i,j,k,l)
-				+ gkyl_bY(i,j,k,l) * gkyl_bY(i,j,k,l));
-		}
-		}
-		}
-		}
-	}
-
-
-	/**
 	* Reads in one component of the metric coefficients, g_ij, if Gkeyll
 	* saved them. They aren't used by the push, only saved for analysis, so
 	* a missing one is left empty.
@@ -1733,33 +1626,6 @@ namespace Gkyl
 			at += n;
 		}
 		return nodes;
-	}
-
-
-	/**
-	* Returns the full path to calc_elec_field.py, which calculates the
-	* electric field from the potential gradient.
-	*
-	* The path is stored in the CALC_ELEC_FIELD_PY environment variable. If
-	* it is not set, the run is stopped with Errors::fatal_error. Currently
-	* unused, since calc_gradients calculates the electric field directly.
-	*
-	* @return Full path to calc_elec_field.py.
-	*/
-	std::string get_calc_elec_field_py()
-	{
-		if (const char* calc_elec_field_py {std::getenv("CALC_ELEC_FIELD_PY")})
-		{
-			return static_cast<std::string>(calc_elec_field_py);
-		}
-		else
-		{
-			Errors::fatal_error("CALC_ELEC_FIELD_PY is not set. Please set "
-				"this to the full path to the calc_elec_field.py script. "
-				"E.g.:\n"
-				"  CALC_ELEC_FIELD_PY=/path/to/flan/python/"
-				"calc_elec_field.py");
-		}
 	}
 
 
@@ -1983,393 +1849,6 @@ namespace Gkyl
 			gkyl_epar(i,j,k,l) = bm > 0.0 ? -(bx * dVpdX + by * dVpdY
 				+ bz * dVpdZ) / bm : 0.0;
 		}
-		}
-		}
-		}
-	}
-
-
-	/**
-	* Calculates the Cartesian X, Y, Z coordinates of each cell center.
-	*
-	* Currently this only resizes gkyl_X, gkyl_Y and gkyl_Z in grid_data.
-	* The coordinates were calculated with the mapc2p function, which is
-	* planned to be removed, so that part is commented out.
-	*
-	* @param grid_data Tuple of the time and grid vectors (see read_gkyl).
-	* @param opts Simulation options. Currently unused.
-	*/
-	void calc_cell_XYZ_centers(grid_data_t& grid_data,
-		const Options::Options& opts)
-	{
-		//  grid_data[0]  = gkyl_times
-		//  grid_data[1]  = gkyl_x
-		//  grid_data[2]  = gkyl_y
-		//  grid_data[3]  = gkyl_z
-		//  grid_data[4]  = gkyl_grid_x
-		//  grid_data[5]  = gkyl_grid_y
-		//  grid_data[6]  = gkyl_grid_z
-		//  grid_data[7]  = gkyl_X
-		//  grid_data[8]  = gkyl_Y
-		//  grid_data[9]  = gkyl_Z
-
-		// Resize the arrays since we know by now how big they need to be
-		int dim1 {static_cast<int>(std::ssize(std::get<1>(grid_data)))};
-		int dim2 {static_cast<int>(std::ssize(std::get<2>(grid_data)))};
-		int dim3 {static_cast<int>(std::ssize(std::get<3>(grid_data)))};
-		std::get<7>(grid_data).resize(dim1, dim2, dim3); // gkyl_X
-		std::get<8>(grid_data).resize(dim1, dim2, dim3); // gkyl_Y
-		std::get<9>(grid_data).resize(dim1, dim2, dim3); // gkyl_Z
-
-		// Loop through every x, y, z value to calculate each X, Y, Z
-		#pragma omp parallel for
-		for (int i = 0; i < dim1; ++i)
-		{
-		for (int j {}; j < dim2; ++j)
-		{
-		for (int k {}; k < dim3; ++k)
-		{
-			// Planning to remove mapc2p so likely will delete
-
-			// Get the three Cartesian coordinates and store within
-			// our 3D vector of 3-tuples
-			//auto [X, Y, Z] = opts.mapc2p()(std::get<1>(grid_data)[i],
-			//	std::get<2>(grid_data)[j], std::get<3>(grid_data)[k]);
-
-			//std::get<7>(grid_data)(i,j,k) = X;
-			//std::get<8>(grid_data)(i,j,k) = Y;
-			//std::get<9>(grid_data)(i,j,k) = Z;
-		}
-		}
-		}
-	}
-
-
-	/**
-	* Calculates the Cartesian X, Y, Z coordinates of each grid edge.
-	*
-	* Currently this only resizes gkyl_grid_X, gkyl_grid_Y and gkyl_grid_Z
-	* in grid_data. The coordinates were calculated with the mapc2p
-	* function, which is planned to be removed, so that part is commented
-	* out.
-	*
-	* @param grid_data Tuple of the time and grid vectors (see read_gkyl).
-	* @param opts Simulation options. Currently unused.
-	*/
-	void calc_cell_XYZ_edges(grid_data_t& grid_data,
-		const Options::Options& opts)
-	{
-		//  grid_data[0]  = gkyl_times
-		//  grid_data[1]  = gkyl_x
-		//  grid_data[2]  = gkyl_y
-		//  grid_data[3]  = gkyl_z
-		//  grid_data[4]  = gkyl_grid_x
-		//  grid_data[5]  = gkyl_grid_y
-		//  grid_data[6]  = gkyl_grid_z
-		//  grid_data[7]  = gkyl_X
-		//  grid_data[8]  = gkyl_Y
-		//  grid_data[9]  = gkyl_Z
-		//  grid_data[10] = gkyl_grid_X
-		//  grid_data[11] = gkyl_grid_Y
-		//  grid_data[12] = gkyl_grid_Z
-
-		// Resize the arrays since we know by now how big they need to be
-		int dim1 {static_cast<int>(std::ssize(std::get<4>(grid_data)))};
-		int dim2 {static_cast<int>(std::ssize(std::get<5>(grid_data)))};
-		int dim3 {static_cast<int>(std::ssize(std::get<6>(grid_data)))};
-		std::get<10>(grid_data).resize(dim1, dim2, dim3); // gkyl_grid_X
-		std::get<11>(grid_data).resize(dim1, dim2, dim3); // gkyl_grid_Y
-		std::get<12>(grid_data).resize(dim1, dim2, dim3); // gkyl_grid_Z
-
-		// Loop through every x, y, z value to calculate each X, Y, Z
-		#pragma omp parallel for
-		for (int i = 0; i < dim1; ++i)
-		{
-		for (int j {}; j < dim2; ++j)
-		{
-		for (int k {}; k < dim3; ++k)
-		{
-			// Get the three Cartesian coordinates and store within
-			// our 3D vector of 3-tuples
-			//auto [X, Y, Z] = opts.mapc2p()(std::get<4>(grid_data)[i],
-			//	std::get<5>(grid_data)[j], std::get<6>(grid_data)[k]);
-			//std::get<10>(grid_data)(i,j,k) = X;
-			//std::get<11>(grid_data)(i,j,k) = Y;
-			//std::get<12>(grid_data)(i,j,k) = Z;
-
-		}
-		}
-		}
-	}
-
-
-	/**
-	* Moves gradient-calculated data into the background arrays.
-	*
-	* The fix to the y boundaries in gradient_ybound_fix used to be applied
-	* here, but it is currently commented out.
-	*
-	* @param grid_data Tuple of the time and grid vectors (see read_gkyl).
-	*        Currently unused.
-	* @param dataX X component of the calculated data.
-	* @param dataY Y component of the calculated data.
-	* @param dataZ Z component of the calculated data.
-	* @param gkyl_dataX Array the X component is moved into.
-	* @param gkyl_dataY Array the Y component is moved into.
-	* @param gkyl_dataZ Array the Z component is moved into.
-	*/
-	void read_gradient_data(grid_data_t& grid_data,
-		Vectors::Vector4D<double>& dataX,
-		Vectors::Vector4D<double>& dataY,
-		Vectors::Vector4D<double>& dataZ,
-		Vectors::Vector4D<double>& gkyl_dataX,
-		Vectors::Vector4D<double>& gkyl_dataY,
-		Vectors::Vector4D<double>& gkyl_dataZ)
-	{
-		// Apply fix to y boundaries where the gradient generally messes up
-		//gradient_ybound_fix(grid_data, dataX);
-		//gradient_ybound_fix(grid_data, dataY);
-		//gradient_ybound_fix(grid_data, dataZ);
-
-		// Move into arrays
-		gkyl_dataX.move_into_data(dataX);
-		gkyl_dataY.move_into_data(dataY);
-		gkyl_dataZ.move_into_data(dataZ);
-	}
-
-
-	/**
-	* Applies a fix to the y boundaries of gradient-calculated data, where
-	* the gradient generally messes up due to not as many points around.
-	*
-	* The y boundaries are treated as periodic, and the first and last cells
-	* in y are replaced with weighted averages of the second and second to
-	* last cells. This is generally a hack, since it is not clear what to do
-	* in this situation. Ideally, the gradient calculation would handle this,
-	* but I haven't been able to figure it out. Currently unused.
-	*
-	* @param grid_data Tuple of the time and grid vectors (see read_gkyl).
-	* @param ecomp Gradient-calculated data to fix in place.
-	*/
-	void gradient_ybound_fix(grid_data_t& grid_data,
-		Vectors::Vector4D<double>& ecomp)
-	{
-		// The following comment is for the electric field, but the same
-		// logic applies to any other gradient-calculated data (e.g., the
-		// magnetic field gradient).
-		//
-		// We apply a fix here. The y boundaries are treated as periodic (in
-		// Gkeyll this need not always be true!). At the edge of the boundaries
-		// the gradient calculation for the electric field can get messed up
-		// because it does not have as many cells to calculate a gradient from.
-		// So we mitigate this by assigning the edge cells a weighted average
-		// from the "bounding" values in the y direction.
-		// Consider if y has 6 cells:
-		//
-		//    |-----|-----|-----|
-		// iy 4     5     0     1
-		//             ^
-		//          end of grid here, periodic
-		//          so we restart at iy=0
-		//
-		// The problem cells are 0 and 5. We (arbitrarily) assign those as:
-		//  iy=0   Ex = (1/3) * Ex_4 + (2/3) * Ex_1
-		//  iy=5   Ex = (2/3) * Ex_4 + (1/3) * Ex_1
-		// So we are taking the bounding two "reliable" E values at iy=1,4 and
-		// reassigning the values at iy=0,5 with the weighted averages since
-		// it is not clear what else we can do in this situation.
-		int leny {static_cast<int>(std::ssize(std::get<2>(grid_data)))};
-		#pragma omp parallel for
-		for (int i = 0; i < std::ssize(std::get<0>(grid_data)); i++)  // t
-		{
-		for (int j {}; j < std::ssize(std::get<1>(grid_data)); j++)  // x
-		{
-		for (int l {}; l < std::ssize(std::get<3>(grid_data)); l++)  // z
-		{
-			// Just naming these variables according to the example above.
-			double e1 {ecomp(i,j,1,l)};
-			double e4 {ecomp(i,j,leny-2,l)};
-			ecomp(i,j,0,l) = (1.0/3.0) * e4 + (2.0/3.0) * e1;
-			ecomp(i,j,leny-1,l) = (2.0/3.0) * e4 + (1.0/3.0) * e1;
-		}
-		}
-		}
-	}
-
-
-	/**
-	* Reads in the Cartesian components of the electric field (V/m)
-	* calculated by calc_elec_field.py, from the
-	* bkg_from_pgkyl_elec_field_X/Y/Z.bin files.
-	*
-	* Currently unused, since calc_gradients calculates these directly.
-	*
-	* @param grid_data Tuple of the time and grid vectors (see read_gkyl).
-	* @param gkyl_eX Array the X component is moved into.
-	* @param gkyl_eY Array the Y component is moved into.
-	* @param gkyl_eZ Array the Z component is moved into.
-	*/
-	void read_elec_field(grid_data_t& grid_data,
-		Vectors::Vector4D<double>& gkyl_eX,
-		Vectors::Vector4D<double>& gkyl_eY,
-		Vectors::Vector4D<double>& gkyl_eZ)
-	{
-		// Ex
-		Vectors::Vector4D<double> tmp_dataX
-			{load_values<double>("elec_field_X")};
-
-		// Ey
-		Vectors::Vector4D<double> tmp_dataY
-			{load_values<double>("elec_field_Y")};
-
-		// Ez
-		Vectors::Vector4D<double> tmp_dataZ
-			{load_values<double>("elec_field_Z")};
-
-		// Call general function to handle calculated-gradient data.
-		read_gradient_data(grid_data, tmp_dataX, tmp_dataY, tmp_dataZ,
-			gkyl_eX, gkyl_eY, gkyl_eZ);
-
-		// Apply fix to y boundaries where the gradient generally messes up
-		/*
-		elec_field_ybound_fix(grid_data, tmp_dataX);
-		elec_field_ybound_fix(grid_data, tmp_dataY);
-		elec_field_ybound_fix(grid_data, tmp_dataZ);
-
-		// Move into arrays
-		gkyl_eX.move_into_data(tmp_dataX);
-		gkyl_eY.move_into_data(tmp_dataY);
-		gkyl_eZ.move_into_data(tmp_dataZ);
-		*/
-	}
-
-
-	/**
-	* Reads in the Cartesian components of the electric field gradient
-	* calculated by calc_elec_field.py, from the
-	* bkg_from_pgkyl_grad_elec_field_X/Y/Z.bin files.
-	*
-	* Currently unused, since calc_gradients calculates these directly.
-	*
-	* @param grid_data Tuple of the time and grid vectors (see read_gkyl).
-	* @param gkyl_gradeX Array the X component is moved into.
-	* @param gkyl_gradeY Array the Y component is moved into.
-	* @param gkyl_gradeZ Array the Z component is moved into.
-	*/
-	void read_grad_elec_field(grid_data_t& grid_data,
-		Vectors::Vector4D<double>& gkyl_gradeX,
-		Vectors::Vector4D<double>& gkyl_gradeY,
-		Vectors::Vector4D<double>& gkyl_gradeZ)
-	{
-		// grad Ex
-		Vectors::Vector4D<double> tmp_dataX
-			{load_values<double>("grad_elec_field_X")};
-
-		// grad Ey
-		Vectors::Vector4D<double> tmp_dataY
-			{load_values<double>("grad_elec_field_Y")};
-
-		// grad Ez
-		Vectors::Vector4D<double> tmp_dataZ
-			{load_values<double>("grad_elec_field_Z")};
-
-		// Call general function to handle calculated-gradient data.
-		read_gradient_data(grid_data, tmp_dataX, tmp_dataY, tmp_dataZ,
-			gkyl_gradeX, gkyl_gradeY, gkyl_gradeZ);
-	}
-
-
-	/**
-	* Reads in the Cartesian components of the magnetic field gradient (T/m)
-	* calculated by calc_elec_field.py, from the
-	* bkg_from_pgkyl_gradb_X/Y/Z.bin files.
-	*
-	* Currently unused, since calc_gradients calculates these directly.
-	*
-	* @param grid_data Tuple of the time and grid vectors (see read_gkyl).
-	* @param gkyl_dbdX Array the X component is moved into.
-	* @param gkyl_dbdY Array the Y component is moved into.
-	* @param gkyl_dbdZ Array the Z component is moved into.
-	*/
-	void read_gradb(grid_data_t& grid_data,
-		Vectors::Vector4D<double>& gkyl_dbdX,
-		Vectors::Vector4D<double>& gkyl_dbdY,
-		Vectors::Vector4D<double>& gkyl_dbdZ)
-	{
-		// gradB_X
-		Vectors::Vector4D<double> tmp_dataX
-			{load_values<double>("gradb_X")};
-
-		// gradB_Y
-		Vectors::Vector4D<double> tmp_dataY
-			{load_values<double>("gradb_Y")};
-
-		// gradB_Z
-		Vectors::Vector4D<double> tmp_dataZ
-			{load_values<double>("gradb_Z")};
-
-		// Call general function to handle calculated-gradient data.
-		read_gradient_data(grid_data, tmp_dataX, tmp_dataY, tmp_dataZ,
-			gkyl_dbdX, gkyl_dbdY, gkyl_dbdZ);
-	}
-
-
-	/**
-	* Writes the Cartesian X, Y, Z coordinates of the cell centers to
-	* bkg_from_pgkyl_cell_XYZ.csv.
-	*
-	* This was used to read them into a python script and take advantage of
-	* the scipy library to calculate a gradient on an irregular grid.
-	* Currently unused.
-	*
-	* @param grid_data Tuple of the time and grid vectors (see read_gkyl).
-	* @param opts Simulation options. Currently unused.
-	*/
-	void write_XYZ(grid_data_t& grid_data, const Options::Options& opts)
-	{
-		//  grid_data[0]  = gkyl_times
-		//  grid_data[1]  = gkyl_x
-		//  grid_data[2]  = gkyl_y
-		//  grid_data[3]  = gkyl_z
-		//  grid_data[4]  = gkyl_grid_x
-		//  grid_data[5]  = gkyl_grid_y
-		//  grid_data[6]  = gkyl_grid_z
-		//  grid_data[7]  = gkyl_X
-		//  grid_data[8]  = gkyl_Y
-		//  grid_data[9]  = gkyl_Z
-
-		// Open up file for writing
-		std::ofstream XYZ_file {"bkg_from_pgkyl_cell_XYZ.csv"};
-		if (!XYZ_file)
-		{
-			Errors::fatal_error("Could not create "
-				"bkg_from_pgkyl_cell_XYZ.csv.");
-		}
-
-		// Print header info
-		XYZ_file << "# This file contains the Cartesian X,Y,Z coordinates of\n"
-			<< "# the Gkeyll grid at each cell center. They are\n"
-			<< "# calculated using the mapc2p function passed in from\n"
-			<< "# the input file. The first line in this file are the\n"
-			<< "# dimensions of the data. The coordinates\n"
-			<< "# are then printed one at a time with X Y Z on each \n"
-			<< "# line.\n";
-
-		// Print out shape of data
-		XYZ_file << std::get<7>(grid_data).get_dim1() << " "
-			<< std::get<7>(grid_data).get_dim2() << " "
-			<< std::get<7>(grid_data).get_dim3() << '\n';
-
-		// Print out the coordinates
-		for (int i {}; i < std::ssize(std::get<1>(grid_data)); ++i)
-		{
-		for (int j {}; j < std::ssize(std::get<2>(grid_data)); ++j)
-		{
-		for (int k {}; k < std::ssize(std::get<3>(grid_data)); ++k)
-		{
-			XYZ_file << std::get<7>(grid_data)(i,j,k) << " "
-				<< std::get<8>(grid_data)(i,j,k) << " "
-				<< std::get<9>(grid_data)(i,j,k) << '\n';
 		}
 		}
 		}
@@ -2912,4 +2391,20 @@ namespace Gkyl
 				"Delete all background files and rerun.");
 		}
 	}
+
+	/// Explicit instantiation, so the unit tests can check the gradients
+	/// on an analytic geometry (tests/test_gkyl_geometry_cpu.cpp).
+	template void calc_gradients<double>(grid_data_t&,
+		const Vectors::Vector4D<double>&, Vectors::Vector4D<double>&,
+		Vectors::Vector4D<double>&, Vectors::Vector4D<double>&,
+		Vectors::Vector4D<double>&, const Vectors::Vector4D<double>&,
+		Vectors::Vector4D<double>&, Vectors::Vector4D<double>&,
+		Vectors::Vector4D<double>&, const Vectors::Vector4D<double>&,
+		const Vectors::Vector4D<double>&, const Vectors::Vector4D<double>&,
+		const Vectors::Vector4D<double>&, const Vectors::Vector4D<double>&,
+		const Vectors::Vector4D<double>&, const Vectors::Vector4D<double>&,
+		const Vectors::Vector4D<double>&, const Vectors::Vector4D<double>&,
+		const Vectors::Vector4D<double>&, const Vectors::Vector4D<double>&,
+		const Vectors::Vector4D<double>&, Vectors::Vector4D<double>&,
+		const Options::Options&);
 }
