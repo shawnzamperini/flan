@@ -121,6 +121,18 @@ namespace Sputtering
 	* but with no toroidal angle: the fields named R, Z and phi hold X, Y
 	* and Z, so the in-plane geometry is the same code (cartesian = true).
 	* Use normal_xyz for the unit normal in Cartesian coordinates.
+	*
+	* On a curvilinear zone (a Gkeyll grid, curvilinear = true) the
+	* element is a cell face on a wall face of its zone, which can be any
+	* of the six, with the geometry the reader worked out
+	* (Background::WallFace). The cell face is curved and the toroidal
+	* angle changes across it, so the normal is kept in cylindrical
+	* components (n_R, n_phi, n_Z) at the middle's angle phi_mid, and the
+	* angle at a point of the element comes from its corners' angles
+	* (corner_phi). R0, Z0 and R1, Z1 are the corners at the start and end
+	* of its first in-face axis, phi_min and phi_max the range of its
+	* corners' angles, and b_n the field's direction along the normal at
+	* its middle.
 	*/
 	struct SurfaceElement
 	{
@@ -156,6 +168,16 @@ namespace Sputtering
 		bool cartesian {};		///< On a Cartesian zone: R, Z and phi
 								///< above are X, Y and Z
 
+		bool curvilinear {};	///< On a curvilinear zone (Gkeyll)
+		double n_phi {};		///< phi part of the unit normal, at
+								///< phi_mid (curvilinear only)
+		double phi_mid {};		///< Toroidal angle of the middle (rad)
+		/// Toroidal angles of the corners (rad), in the order (lo, lo),
+		/// (hi, lo), (lo, hi), (hi, hi) of the two in-face axes
+		/// (curvilinear only)
+		std::array<double, 4> corner_phi {};
+		double b_n {};			///< b . n at the middle (curvilinear only)
+
 		/// True if the element is on a wall face of its zone (a target)
 		bool on_wall_face() const {return wall_zone < 0;}
 
@@ -164,12 +186,19 @@ namespace Sputtering
 		*
 		* On a toroidal zone the normal (n_R, n_Z) turns with the toroidal
 		* angle: positions are (R cos phi, phi_sign R sin phi, Z), so R
-		* points along (cos phi, phi_sign sin phi, 0). On a Cartesian zone
-		* it's (n_R, n_Z, 0) everywhere, since there n_R and n_Z are its X
-		* and Y parts and wall faces are x or y faces.
+		* points along (cos phi, phi_sign sin phi, 0) and phi along
+		* (-sin phi, phi_sign cos phi, 0). On a curvilinear zone the normal
+		* also has a phi part, and it was worked out at phi_mid, so turning
+		* it to another angle is exact only where the element's shape
+		* doesn't change with the angle (the supported Gkeyll geometries
+		* are axisymmetric). On a Cartesian zone it's (n_R, n_Z, 0)
+		* everywhere, since there n_R and n_Z are its X and Y parts and wall
+		* faces are x or y faces.
 		*
-		* @param z The element's z coordinate where the normal is wanted
-		*        (the toroidal angle; not used on a Cartesian zone).
+		* @param z The toroidal angle where the normal is wanted: the
+		*        element's z coordinate on a toroidal zone, the angle of
+		*        the point on a curvilinear one (phi_mid for its middle).
+		*        Not used on a Cartesian zone.
 		* @param phi_sign The background's phi_sign (+1 or -1).
 		* @return The unit normal (X, Y, Z).
 		*/
@@ -177,7 +206,12 @@ namespace Sputtering
 			const double phi_sign) const
 		{
 			if (cartesian) return {n_R, n_Z, 0.0};
-			return {n_R * std::cos(z), n_R * phi_sign * std::sin(z), n_Z};
+			const double c {std::cos(z)};
+			const double s {std::sin(z)};
+			// R_hat = (cos, phi_sign sin, 0), phi_hat = (-sin,
+			// phi_sign cos, 0); n_phi is 0 off curvilinear zones
+			return {n_R * c - n_phi * s, phi_sign * (n_R * s + n_phi * c),
+				n_Z};
 		}
 	};
 
@@ -216,6 +250,7 @@ namespace Sputtering
 		void find_staircase(const Background::Background& bkg,
 			double max_wall_dist);
 		void find_wall_faces(const Background::Background& bkg);
+		void find_curvilinear_faces(const Background::Background& bkg);
 
 	public:
 

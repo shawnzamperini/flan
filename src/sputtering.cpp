@@ -651,10 +651,12 @@ namespace Sputtering
 	* wall faces of its zones (find_wall_faces).
 	*
 	* A slab background with a wall (slab_wall) is Cartesian, and its wall
-	* face is found the same way (find_wall_faces).
+	* face is found the same way (find_wall_faces). A Gkeyll background's
+	* wall faces are on a curvilinear grid, and their geometry comes from
+	* its reader (find_curvilinear_faces).
 	*
-	* The run stops if neither gives any surface, e.g., for a Gkeyll
-	* background, or a slab without a wall.
+	* The run stops if none gives any surface, e.g., for a Gkeyll
+	* background without "wall" faces, or a slab without a wall.
 	*
 	* @param bkg The background, with its geometry.
 	* @param max_wall_dist How far, in cell widths, the nearest wall
@@ -668,14 +670,18 @@ namespace Sputtering
 		if (!bkg.get_chi().get_data().empty())
 			find_staircase(bkg, max_wall_dist);
 		else
+		{
 			find_wall_faces(bkg);
+			find_curvilinear_faces(bkg);
+		}
 
 		if (m_elements.empty())
 		{
 			Errors::fatal_error("Sputtering surfaces need a background with "
 				"a wall mask (chi), as SOLEDGE3X backgrounds have, with "
 				"wall faces on a toroidal grid fitted to the targets, as "
-				"HERMES backgrounds have, or a slab background with a wall "
+				"HERMES backgrounds have, a Gkeyll background with \"wall\" "
+				"faces (*bound_type), or a slab background with a wall "
 				"(slab_wall). This background has none of these.");
 		}
 		build_flat();
@@ -844,6 +850,100 @@ namespace Sputtering
 					m_total_area += e.area;
 					m_elements.push_back(e);
 				}
+			}
+		}
+	}
+
+	/**
+	* Makes the elements of the wall faces of curvilinear zones (Gkeyll),
+	* one per cell face, from the geometry the background's reader worked
+	* out for each face (Background::get_wall_faces, see
+	* Background::WallFace): its corners, middle, unit normal into the
+	* plasma in cylindrical components, area, and b . n.
+	*
+	* The plasma cell of an element is the cell next to the face: the
+	* first or last along the face's axis, and cell (i1, i2) of the face
+	* along the other two. There's no wall cell across the face
+	* (wall_zone = -1), as for HERMES, and the face is the wall itself, so
+	* no element falls back.
+	*
+	* The run stops if a face's cell counts don't match its zone's.
+	*
+	* @param bkg Background with the wall faces' geometry.
+	*/
+	void Surface::find_curvilinear_faces(const Background::Background& bkg)
+	{
+		const Zones::Zones& zones {bkg.get_zones()};
+		for (const Background::WallFace& wf : bkg.get_wall_faces())
+		{
+			m_wall_faces = true;
+			const int a {wf.face / 2};
+			const int a1 {a == 0 ? 1 : 0};
+			const int a2 {a == 2 ? 1 : 2};
+			const int layer {(wf.face & 1) == 1
+				? zones.get_n(wf.zone, a) - 1 : 0};
+			const std::size_t n_cells {static_cast<std::size_t>(wf.n1)
+				* wf.n2};
+			const std::size_t n_corners {static_cast<std::size_t>(wf.n1 + 1)
+				* (wf.n2 + 1)};
+			if (wf.n1 != zones.get_n(wf.zone, a1)
+				|| wf.n2 != zones.get_n(wf.zone, a2)
+				|| wf.area.size() != n_cells
+				|| wf.corner_phi.size() != n_corners)
+			{
+				Errors::fatal_error("The geometry of a wall face doesn't "
+					"match its zone's cells.");
+			}
+
+			auto corner = [&wf](const int c1, const int c2)
+				{return static_cast<std::size_t>(c1) * (wf.n2 + 1) + c2;};
+			for (int i1 {}; i1 < wf.n1; ++i1)
+			for (int i2 {}; i2 < wf.n2; ++i2)
+			{
+				const std::size_t n {static_cast<std::size_t>(i1) * wf.n2
+					+ i2};
+				std::array<int, 3> idx {};
+				idx[a] = layer;
+				idx[a1] = i1;
+				idx[a2] = i2;
+
+				SurfaceElement e {};
+				e.zone = wf.zone;
+				e.i = idx[0];
+				e.j = idx[1];
+				e.k = idx[2];
+				e.face = static_cast<Zones::Face>(wf.face);
+				e.wall_zone = -1;
+				e.wall_i = -1;
+				e.wall_j = -1;
+				e.curvilinear = true;
+
+				const std::size_t c00 {corner(i1, i2)};
+				const std::size_t c10 {corner(i1 + 1, i2)};
+				e.R0 = wf.corner_R[c00];
+				e.Z0 = wf.corner_Z[c00];
+				e.R1 = wf.corner_R[c10];
+				e.Z1 = wf.corner_Z[c10];
+				e.R_mid = wf.R[n];
+				e.Z_mid = wf.Z[n];
+				e.phi_mid = wf.phi[n];
+				e.corner_phi = {wf.corner_phi[c00], wf.corner_phi[c10],
+					wf.corner_phi[corner(i1, i2 + 1)],
+					wf.corner_phi[corner(i1 + 1, i2 + 1)]};
+				e.phi_min = *std::min_element(e.corner_phi.begin(),
+					e.corner_phi.end());
+				e.phi_max = *std::max_element(e.corner_phi.begin(),
+					e.corner_phi.end());
+
+				e.n_R = wf.n_R[n];
+				e.n_phi = wf.n_phi[n];
+				e.n_Z = wf.n_Z[n];
+				e.b_n = wf.b_n[n];
+				e.area_face = wf.area[n];
+				e.area = wf.area[n];
+
+				m_total_area += e.area;
+				m_elements.push_back(e);
 			}
 		}
 	}

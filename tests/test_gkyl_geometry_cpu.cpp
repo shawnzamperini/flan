@@ -31,6 +31,7 @@
 #include "read_bkg.h"
 #include "rotated_interp_hd.h"
 #include "slots.h"
+#include "sputtering.h"
 #include "zones_hd.h"
 
 namespace
@@ -77,8 +78,10 @@ namespace
 	}
 
 	// Cylinders R = x, z a length along Z, and helical field lines phi
-	// = y + k z
-	Geometry helix(const double k = 1.5)
+	// = y + k z. With s and m the ends z = const are tilted plates, Z = z
+	// + s x, sheared toroidally, phi = y + k z + m x.
+	Geometry helix(const double k = 1.5, const double s = 0.0,
+		const double m = 0.0)
 	{
 		Geometry g {};
 		g.type = 2;
@@ -86,10 +89,10 @@ namespace
 		g.yr = {0.0, 0.8};
 		g.zr = {0.0, 2.0};
 		g.pos = [=](double x, double y, double z) -> Vec3
-			{return {x, z, y + k * z};};
+			{return {x, z + s * x, y + k * z + m * x};};
 		g.deriv = [=](double, double, double, int ax) -> Vec3
 		{
-			if (ax == 0) return {1.0, 0.0, 0.0};
+			if (ax == 0) return {1.0, s, m};
 			if (ax == 1) return {0.0, 0.0, 1.0};
 			return {0.0, 1.0, k};
 		};
@@ -404,6 +407,380 @@ TEST(GkylGeometry, JumpIsSplit)
 	// basis is right
 	check_basis(g, b, x, y, z, 2e-3, theta,
 		[=](int k) {return k == 2 * k0 || k == 2 * k0 + 1;});
+}
+
+namespace
+{
+	// Cell edges with every node cell split in two, as Flan's grid is
+	std::vector<double> halves(const std::vector<double>& v)
+	{
+		std::vector<double> h {v.front()};
+		for (std::size_t i {}; i + 1 < v.size(); ++i)
+		{
+			h.push_back(0.5 * (v[i] + v[i + 1]));
+			h.push_back(v[i + 1]);
+		}
+		return h;
+	}
+
+	// The two in-face axes of a face, as Background::WallFace has them
+	std::array<int, 2> in_face(const int face)
+	{
+		const int a {face / 2};
+		return {a == 0 ? 1 : 0, a == 2 ? 1 : 2};
+	}
+
+	// (x, y, z) of point (p1, p2) of a face from its in-face coordinates
+	Vec3 on_face(const int face, const double c, const double p1,
+		const double p2)
+	{
+		Vec3 v {};
+		const auto ax {in_face(face)};
+		v[face / 2] = c;
+		v[ax[0]] = p1;
+		v[ax[1]] = p2;
+		return v;
+	}
+}
+
+// Every face of the tilted, sheared plate geometry, where everything is
+// known exactly: R = x, Z = z + s x, phi = y + k z + m x, so with unit
+// vectors (R, phi, Z), e_x = R_hat + R m phi_hat + s Z_hat, e_y = R phi_hat,
+// e_z = R k phi_hat + Z_hat. The normals are grad c / |grad c| for the
+// face's coordinate c, pointed into the grid: along e_y x e_z = R R_hat
+// on x faces, e_z x e_x = R (k s - m) R_hat + phi_hat - R k Z_hat on y
+// faces and e_x x e_y = R (Z_hat - s R_hat) on z faces. The area of a
+// cell is |e_a1 x e_a2| da1 da2 at its centre, and b . n = e_z . n /
+// |e_z| (0 on the x and y faces, which the field runs along). The node
+// positions are linear in x, y and z, so the splines reproduce them and
+// their derivatives to rounding.
+TEST(GkylGeometry, FaceGeometryTiltedPlate)
+{
+	const double k {1.5};
+	const double s {0.4};
+	const double m {0.3};
+	const Geometry g {helix(k, s, m)};
+	const auto nodes {make_nodes(g, 4, 3, 6)};
+	const std::array<std::vector<double>, 3> edges {
+		halves(nodes.coords[0]), halves(nodes.coords[1]),
+		halves(nodes.coords[2])};
+
+	for (int face {}; face < 6; ++face)
+	{
+		const auto wf {GkylGeometry::face_geometry(nodes, edges, face,
+			1.0)};
+		const auto ax {in_face(face)};
+		const int a {face / 2};
+		const double c {(face & 1) ? edges[a].back() : edges[a].front()};
+		const double into {(face & 1) ? -1.0 : 1.0};
+		ASSERT_EQ(wf.n1, static_cast<int>(edges[ax[0]].size()) - 1);
+		ASSERT_EQ(wf.n2, static_cast<int>(edges[ax[1]].size()) - 1);
+		EXPECT_EQ(wf.face, face);
+
+		// Corners: positions, and phi continuous over the face (the same
+		// whole number of turns off the analytic one)
+		double offset {std::nan("")};
+		for (int c1 {}; c1 <= wf.n1; ++c1)
+		for (int c2 {}; c2 <= wf.n2; ++c2)
+		{
+			const Vec3 q {on_face(face, c, edges[ax[0]][c1],
+				edges[ax[1]][c2])};
+			const Vec3 p {g.pos(q[0], q[1], q[2])};
+			const std::size_t n {static_cast<std::size_t>(c1)
+				* (wf.n2 + 1) + c2};
+			EXPECT_NEAR(wf.corner_R[n], p[0], 1e-12);
+			EXPECT_NEAR(wf.corner_Z[n], p[1], 1e-12);
+			const double turns {(wf.corner_phi[n] - p[2]) / (2.0 * pi)};
+			if (std::isnan(offset)) offset = std::round(turns);
+			EXPECT_NEAR(turns, offset, 1e-12) << face << " " << n;
+		}
+
+		double total {};
+		for (int i1 {}; i1 < wf.n1; ++i1)
+		for (int i2 {}; i2 < wf.n2; ++i2)
+		{
+			const std::size_t n {static_cast<std::size_t>(i1) * wf.n2
+				+ i2};
+			const double u1 {0.5 * (edges[ax[0]][i1] + edges[ax[0]][i1 + 1])};
+			const double u2 {0.5 * (edges[ax[1]][i2] + edges[ax[1]][i2 + 1])};
+			const Vec3 q {on_face(face, c, u1, u2)};
+			const double R {q[0]};
+
+			// The analytic normal (R, phi, Z) and |e_a1 x e_a2|
+			Vec3 nv {};
+			if (a == 0) nv = {R, 0.0, 0.0};
+			else if (a == 1) nv = {R * (k * s - m), 1.0, -R * k};
+			else nv = {-R * s, 0.0, R};
+			const double len {norm(nv)};
+			for (auto& v : nv) v *= into / len;
+			EXPECT_NEAR(wf.n_R[n], nv[0], 1e-11) << face;
+			EXPECT_NEAR(wf.n_phi[n], nv[1], 1e-11) << face;
+			EXPECT_NEAR(wf.n_Z[n], nv[2], 1e-11) << face;
+			EXPECT_NEAR(wf.R[n], R, 1e-12);
+			EXPECT_NEAR(wf.Z[n], q[2] + s * q[0], 1e-12);
+
+			const double da {(edges[ax[0]][i1 + 1] - edges[ax[0]][i1])
+				* (edges[ax[1]][i2 + 1] - edges[ax[1]][i2])};
+			EXPECT_NEAR(wf.area[n], len * da, 1e-12 * len * da) << face;
+			total += wf.area[n];
+
+			// e_z = (0, R k, 1) in (R, phi, Z)
+			const double bn {(R * k * nv[1] + nv[2])
+				/ std::sqrt(1.0 + R * R * k * k)};
+			EXPECT_NEAR(wf.b_n[n], bn, 1e-11) << face;
+		}
+		// On a z face the area is exact: R sqrt(1 + s^2) is linear in x
+		if (a == 2)
+		{
+			EXPECT_NEAR(total, std::sqrt(1.0 + s * s) * (g.yr[1] - g.yr[0])
+				* 0.5 * (g.xr[1] * g.xr[1] - g.xr[0] * g.xr[0]), 1e-12);
+		}
+	}
+
+	// b . n turns over with the field
+	const auto fwd {GkylGeometry::face_geometry(nodes, edges, 4, 1.0)};
+	const auto back {GkylGeometry::face_geometry(nodes, edges, 4, -1.0)};
+	for (std::size_t n {}; n < fwd.b_n.size(); ++n)
+	{
+		EXPECT_GT(fwd.b_n[n], 0.0);
+		EXPECT_DOUBLE_EQ(back.b_n[n], -fwd.b_n[n]);
+	}
+}
+
+// The z ends of the torus geometry (z a poloidal angle from -pi to pi)
+// are the horizontal strip Z = 0, R from R0 - 0.5 to R0 - 0.3, on the
+// inboard side, where the field line enters and leaves going down:
+// e_z = (0, -x, R q (1 - a)) in (R, Z, R phi) there. So the normal into
+// the grid is -Z at z min and +Z at z max, b . n = x / |e_z| at z min, and
+// the area is |e_x x e_y| = R over x and y. phi turns by more than pi over
+// some z cells; the face's corners stay continuous.
+TEST(GkylGeometry, FaceGeometryTorusEnds)
+{
+	const double q {8.0};
+	const double a {0.6};
+	const Geometry g {torus(q, a)};
+	const auto nodes {make_nodes(g, 4, 4, 32)};
+	const std::array<std::vector<double>, 3> edges {
+		halves(nodes.coords[0]), halves(nodes.coords[1]),
+		halves(nodes.coords[2])};
+	constexpr double R0 {2.0};
+	for (const int face : {4, 5})
+	{
+		const auto wf {GkylGeometry::face_geometry(nodes, edges, face,
+			1.0)};
+		const double into {face == 4 ? -1.0 : 1.0};
+		double total {};
+		for (int i1 {}; i1 < wf.n1; ++i1)
+		for (int i2 {}; i2 < wf.n2; ++i2)
+		{
+			const std::size_t n {static_cast<std::size_t>(i1) * wf.n2
+				+ i2};
+			const double x {0.5 * (edges[0][i1] + edges[0][i1 + 1])};
+			const double R {R0 - x};
+			EXPECT_NEAR(wf.R[n], R, 1e-12);
+			EXPECT_NEAR(wf.Z[n], 0.0, 1e-12);
+			EXPECT_NEAR(wf.n_R[n], 0.0, 1e-12);
+			EXPECT_NEAR(wf.n_phi[n], 0.0, 1e-12);
+			EXPECT_NEAR(wf.n_Z[n], into, 1e-12);
+			total += wf.area[n];
+
+			// e_z along z comes from the spline, so b . n is as good as
+			// the spline's derivative at the end
+			const double ez {std::hypot(x, R * q * (1.0 - a))};
+			EXPECT_NEAR(wf.b_n[n], (face == 4 ? 1.0 : -1.0) * x / ez,
+				2e-3 * x / ez) << face << " " << n;
+		}
+		EXPECT_NEAR(total, (g.yr[1] - g.yr[0]) * (R0 * (g.xr[1] - g.xr[0])
+			- 0.5 * (g.xr[1] * g.xr[1] - g.xr[0] * g.xr[0])), 1e-12);
+
+		// phi over the face: continuous, turning by -1 per unit y
+		for (int c1 {}; c1 <= wf.n1; ++c1)
+			for (int c2 {}; c2 < wf.n2; ++c2)
+			{
+				const std::size_t n {static_cast<std::size_t>(c1)
+					* (wf.n2 + 1) + c2};
+				EXPECT_NEAR(wf.corner_phi[n + 1] - wf.corner_phi[n],
+					-(edges[1][c2 + 1] - edges[1][c2]), 1e-12);
+			}
+	}
+}
+
+// b . n on a z face from the flux along the field lines: on the torus
+// (a = 0, on a coarse grid of 8 z cells) |e_z| = sqrt(x^2 + R^2 q^2) and J = R x, and any field |B| =
+// C(x) |e_z| / J along e_z has div B = 0, with C(x) = 1 + x different on
+// each field line. The exact b . n on the inboard ends is x / |e_z|. On
+// a coarse z grid the splines' derivative along z at the ends is poorer
+// than their values inside, so the flux-tube value is the closer one.
+TEST(GkylGeometry, FluxTubeBn)
+{
+	// q = 2: phi turns by pi / 2 over a z cell (by 2 pi or more it
+	// couldn't be unwrapped)
+	const double q {2.0};
+	const Geometry g {torus(q, 0.0)};
+	constexpr double R0 {2.0};
+	const auto nodes {make_nodes(g, 4, 4, 8)};
+	const std::array<std::vector<double>, 3> edges {
+		halves(nodes.coords[0]), halves(nodes.coords[1]),
+		halves(nodes.coords[2])};
+	auto centres = [](const std::vector<double>& e)
+	{
+		std::vector<double> c {};
+		for (std::size_t i {}; i + 1 < e.size(); ++i)
+			c.push_back(0.5 * (e[i] + e[i + 1]));
+		return c;
+	};
+	const auto x {centres(edges[0])};
+	const auto y {centres(edges[1])};
+	const auto z {centres(edges[2])};
+	const auto basis {GkylGeometry::basis_from_nodes(nodes, x, y, z)};
+	Vectors::Vector4D<double> bmag(1, static_cast<int>(x.size()),
+		static_cast<int>(y.size()), static_cast<int>(z.size()));
+	auto ez = [&](const double xv) {return std::hypot(xv, (R0 - xv) * q);};
+	for (std::size_t i {}; i < x.size(); ++i)
+		for (std::size_t j {}; j < y.size(); ++j)
+			for (std::size_t k {}; k < z.size(); ++k)
+			{
+				bmag(0, i, j, k) = (1.0 + x[i]) * ez(x[i])
+					/ ((R0 - x[i]) * x[i]);
+			}
+	const auto tube {GkylGeometry::flux_tube_constant(basis, bmag)};
+	// Inside, the splines are good to a fraction of a percent here
+	EXPECT_LT(tube.spread, 1e-2);
+
+	for (const int face : {4, 5})
+	{
+		auto wf {GkylGeometry::face_geometry(nodes, edges, face, 1.0)};
+		const auto spline {wf.b_n};
+		GkylGeometry::flux_tube_b_n(wf, tube, bmag, edges);
+		double worst_spline {};
+		double worst_tube {};
+		for (int i1 {}; i1 < wf.n1; ++i1)
+			for (int i2 {}; i2 < wf.n2; ++i2)
+			{
+				const std::size_t n {static_cast<std::size_t>(i1) * wf.n2
+					+ i2};
+				const double exact {(face == 4 ? 1.0 : -1.0) * x[i1]
+					/ ez(x[i1])};
+				worst_spline = std::max(worst_spline,
+					std::abs(spline[n] / exact - 1.0));
+				worst_tube = std::max(worst_tube,
+					std::abs(wf.b_n[n] / exact - 1.0));
+			}
+		// About 0.5% from the flux tube, 6% from e_z at the end
+		EXPECT_LT(worst_tube, 1e-2) << face;
+		EXPECT_LT(worst_tube, 0.2 * worst_spline) << face;
+	}
+
+	// x faces are left alone (the field runs along them)
+	auto side {GkylGeometry::face_geometry(nodes, edges, 0, 1.0)};
+	const auto before {side.b_n};
+	GkylGeometry::flux_tube_b_n(side, tube, bmag, edges);
+	EXPECT_EQ(side.b_n, before);
+}
+
+// The wall elements of a curvilinear zone come from its faces' geometry:
+// both z ends of the tilted, sheared plate geometry as walls give one
+// element per cell face, on the plasma cell next to it (k = 0 at z min,
+// the last at z max), with its corners' angles in the order (lo, lo),
+// (hi, lo), (lo, hi), (hi, hi) of x and y, the face's area, and a
+// Cartesian normal (R cos phi, R sin phi, Z) that is the analytic one
+// turned to the element's middle
+TEST(GkylGeometry, SurfaceFromWallFaces)
+{
+	const double k {1.5};
+	const double s {0.4};
+	const double m {0.3};
+	const Geometry g {helix(k, s, m)};
+	const auto nodes {make_nodes(g, 4, 3, 6)};
+	const std::array<std::vector<double>, 3> edges {
+		halves(nodes.coords[0]), halves(nodes.coords[1]),
+		halves(nodes.coords[2])};
+	auto centres = [](const std::vector<double>& e)
+	{
+		std::vector<double> c {};
+		for (std::size_t i {}; i + 1 < e.size(); ++i)
+			c.push_back(0.5 * (e[i] + e[i + 1]));
+		return c;
+	};
+	const int nx {static_cast<int>(edges[0].size()) - 1};
+	const int ny {static_cast<int>(edges[1].size()) - 1};
+	const int nz {static_cast<int>(edges[2].size()) - 1};
+
+	Zones::Zones zones {};
+	zones.add_zone(centres(edges[0]), centres(edges[1]), centres(edges[2]),
+		edges[0], edges[1], edges[2]);
+	zones.set_face(0, Zones::ymin, 0);
+	zones.set_face(0, Zones::ymax, 0);
+	zones.set_face(0, Zones::zmin, Zones::face_wall);
+	zones.set_face(0, Zones::zmax, Zones::face_wall);
+	Background::Background bkg {};
+	bkg.move_into_zones(zones);
+	std::vector<Background::WallFace> faces {};
+	for (const int f : {Zones::zmin, Zones::zmax})
+		faces.push_back(GkylGeometry::face_geometry(nodes, edges, f, 1.0));
+	bkg.set_wall_faces(std::move(faces));
+
+	const Sputtering::Surface surface {bkg};
+	EXPECT_TRUE(surface.from_wall_faces());
+	ASSERT_EQ(surface.size(), static_cast<std::size_t>(2 * nx * ny));
+	const double one_face {std::sqrt(1.0 + s * s) * (g.yr[1] - g.yr[0])
+		* 0.5 * (g.xr[1] * g.xr[1] - g.xr[0] * g.xr[0])};
+	EXPECT_NEAR(surface.total_area(), 2.0 * one_face, 1e-12);
+
+	const double dx {edges[0][1] - edges[0][0]};
+	const double dy {edges[1][1] - edges[1][0]};
+	for (const auto& e : surface.elements())
+	{
+		EXPECT_TRUE(e.curvilinear);
+		EXPECT_TRUE(e.on_wall_face());
+		const bool at_min {e.face == Zones::zmin};
+		ASSERT_TRUE(at_min || e.face == Zones::zmax);
+		EXPECT_EQ(e.k, at_min ? 0 : nz - 1);
+
+		// phi = y + k z + m x: m dx along the first axis, dy along the
+		// second
+		EXPECT_NEAR(e.corner_phi[1] - e.corner_phi[0], m * dx, 1e-12);
+		EXPECT_NEAR(e.corner_phi[2] - e.corner_phi[0], dy, 1e-12);
+		EXPECT_NEAR(e.corner_phi[3] - e.corner_phi[0], m * dx + dy, 1e-12);
+		EXPECT_NEAR(e.phi_min, e.corner_phi[0], 1e-12);
+		EXPECT_NEAR(e.phi_max, e.corner_phi[3], 1e-12);
+
+		// The normal into the plasma is (-s, 0, 1) / sqrt(1 + s^2) in
+		// (R, phi, Z) at z min and the opposite at z max, turned to the
+		// middle's angle
+		const double into {at_min ? 1.0 : -1.0};
+		const double len {std::sqrt(1.0 + s * s)};
+		const auto n {e.normal_xyz(e.phi_mid, 1.0)};
+		EXPECT_NEAR(n[0], -into * s / len * std::cos(e.phi_mid), 1e-11);
+		EXPECT_NEAR(n[1], -into * s / len * std::sin(e.phi_mid), 1e-11);
+		EXPECT_NEAR(n[2], into / len, 1e-11);
+		EXPECT_NEAR(e.n_phi, 0.0, 1e-11);
+		EXPECT_EQ(at_min, e.b_n > 0.0);
+		EXPECT_DOUBLE_EQ(e.area_face, e.area);
+	}
+}
+
+// A curvilinear element's normal with a toroidal part turns with the
+// angle as a vector does: at phi, n_R R_hat + n_phi phi_hat + n_Z Z_hat,
+// with phi_hat = (-sin, phi_sign cos, 0)
+TEST(GkylGeometry, CurvilinearNormalTurns)
+{
+	Sputtering::SurfaceElement e {};
+	e.curvilinear = true;
+	e.n_R = 0.6;
+	e.n_phi = 0.48;
+	e.n_Z = 0.64;
+	for (const double sign : {1.0, -1.0})
+	for (const double phi : {0.0, 0.7, -2.5})
+	{
+		const auto n {e.normal_xyz(phi, sign)};
+		EXPECT_NEAR(n[0], 0.6 * std::cos(phi) - 0.48 * std::sin(phi),
+			1e-15);
+		EXPECT_NEAR(n[1], sign * (0.6 * std::sin(phi) + 0.48
+			* std::cos(phi)), 1e-15);
+		EXPECT_NEAR(n[2], 0.64, 1e-15);
+		EXPECT_NEAR(norm({n[0], n[1], n[2]}), 1.0, 1e-15);
+	}
 }
 
 // Geometry types other than tokamak and mirror stop the run

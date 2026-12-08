@@ -4,6 +4,7 @@
 * @brief Contains class definition for a loaded in Gkeyll background plasma. 
 */
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "background.h"
@@ -344,6 +345,23 @@ namespace Background
 	*/
 	void Background::set_walls(const std::vector<WallPolygon>& walls)
 		{m_walls = walls;}
+
+	/**
+	* Returns the geometry of the wall faces of zones whose coordinates
+	* are curvilinear (see WallFace), worked out by the reader. Only
+	* Gkeyll backgrounds with "wall" faces have them, otherwise it is
+	* empty.
+	*/
+	const std::vector<WallFace>& Background::get_wall_faces() const
+		{return m_wall_faces;}
+
+	/**
+	* Sets the geometry of the wall faces of curvilinear zones.
+	*
+	* @param faces One per wall face, moved in.
+	*/
+	void Background::set_wall_faces(std::vector<WallFace>&& faces)
+		{m_wall_faces = std::move(faces);}
 
 	/**
 	* @name Species masses
@@ -1655,6 +1673,26 @@ namespace Background
 		{
 			Utilities::mpi_broadcast_vector(wall.R, 0, comm);
 			Utilities::mpi_broadcast_vector(wall.Z, 0, comm);
+		}
+
+		// Wall faces of curvilinear zones: how many, then each one's sizes
+		// and arrays
+		int nfaces {static_cast<int>(m_wall_faces.size())};
+		MPI_Bcast(&nfaces, 1, MPI_INT, 0, comm);
+		m_wall_faces.resize(nfaces);
+		for (auto& f : m_wall_faces)
+		{
+			int sizes[4] {f.zone, f.face, f.n1, f.n2};
+			MPI_Bcast(sizes, 4, MPI_INT, 0, comm);
+			f.zone = sizes[0];
+			f.face = sizes[1];
+			f.n1 = sizes[2];
+			f.n2 = sizes[3];
+			for (auto* v : {&f.corner_R, &f.corner_Z, &f.corner_phi, &f.R,
+				&f.Z, &f.phi, &f.n_R, &f.n_phi, &f.n_Z, &f.area, &f.b_n})
+			{
+				Utilities::mpi_broadcast_vector(*v, 0, comm);
+			}
 		}
 
 		// Broadcast plasma and fields

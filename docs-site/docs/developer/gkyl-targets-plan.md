@@ -1,7 +1,7 @@
 # Gkeyll Targets Plan
 
 **Status:** W0 (investigation) done and decisions settled 2026-12-08;
-W1 done; next: W2.
+W1 and W2 done; next: W3.
 
 This is a development plan. When it is finished the page is removed and
 what is worth keeping moves to the user and developer docs.
@@ -201,6 +201,40 @@ Done 2026-12-08:
   normals, areas (summed against the analytic strip),
   $\mathbf{b}\cdot\mathbf{n}$, corner angles across the y period.
 
+Done 2026-12-08:
+
+- `Background::WallFace` (`include/wall_face.h`): a wall face of a
+  curvilinear zone, cell by cell (corners, centres, normal in
+  cylindrical components, area, b . n). Stored on the Background and
+  broadcast with it.
+- `GkylGeometry::face_geometry` evaluates the node splines on a face:
+  normal $\pm\nabla c/|\nabla c|$, area $|J||\nabla c|\Delta a_1
+  \Delta a_2$, b . n from $\mathbf{e}_z$. The Gkeyll reader builds one
+  per `"wall"` face, with the field's direction along $\mathbf{e}_z$.
+- b . n from the flux along the field lines
+  (`flux_tube_constant`, `flux_tube_b_n`). Found while checking the
+  test run against its equilibrium file: b . n from $\mathbf{e}_z$ at
+  the face (the splines' end derivative over long end cells) was off by
+  a few to tens of percent at the plates, and Gkeyll's own `bcart` there
+  is worse; the flux-tube value agrees with the equilibrium to well
+  under a percent in the median and a few percent at worst. Numbers in
+  the scratch directory.
+- `SurfaceElement` gained `curvilinear`, `n_phi`, `phi_mid`,
+  `corner_phi` and `b_n`; `normal_xyz` turns a normal with a toroidal
+  part. `Surface::find_curvilinear_faces` makes the elements. The
+  output saves the new fields.
+- `check_wall_faces` reports the angles on the faces themselves.
+- `ElementsView` and `build_flat` are left for W3, with the per-particle
+  code that reads them.
+- Until W3 and W4, a run that would sputter or put the sheath on a
+  Gkeyll wall stops with a message (`flan.cpp`), and `has_surfaces`
+  still says no for Gkeyll.
+- Tests (`test_gkyl_geometry_cpu.cpp`): `FaceGeometryTiltedPlate` (all
+  six faces of a tilted, sheared plate geometry, exact),
+  `FaceGeometryTorusEnds`, `FluxTubeBn` (coarse torus, |B| with
+  $\nabla\cdot\mathbf{B} = 0$), `SurfaceFromWallFaces`,
+  `CurvilinearNormalTurns`. ctest CPU (36) and GPU (58) pass.
+
 ### W3: per-particle code, CPU and GPU together
 
 In `sputtering_hd.h` and `sheath_hd.h`: the angle at a point on an
@@ -215,7 +249,12 @@ unchanged-default check.
 ### W4: the plasma at the targets
 
 Vectors from the plasma cell turned to the element's angle in the
-source. Check in Gkeyll's source whether its z-boundary flux includes
+source. Open (for the user): whether the source's b . n on a Gkeyll
+element is the element's own (`SurfaceElement::b_n`, on the face, from
+the flux tube) or the plasma cell's b dotted with the normal, as on the
+other backgrounds. The cell's b is a quarter of a Gkeyll cell up the
+field line, where the angle to the plate differs by tens of percent on
+the test run. Check in Gkeyll's source whether its z-boundary flux includes
 E × B (for the docs). Console output: the surface summary and the
 source summary for Gkeyll targets through `Output`.
 

@@ -29,6 +29,7 @@
 */
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <numbers>
 #include <string>
@@ -649,5 +650,270 @@ namespace GkylGeometry
 		out.n_negative_J = n_neg;
 		out.n_negative_J_split = n_neg_split;
 		return out;
+	}
+}
+
+namespace GkylGeometry
+{
+	/**
+	* The geometry of one face of the grid, cell by cell, for the wall
+	* elements on it (Background::WallFace).
+	*
+	* The node splines (basis_from_nodes) are evaluated on the face itself,
+	* with the face's coordinate c held at its end of the grid: at the
+	* cells' corners for their positions, and at their centres (halfway
+	* between the edges) for the rest. At a centre:
+	*
+	* - The unit normal into the plasma is n = +-grad c / |grad c|: + on a
+	*   min face (c grows into the grid) and - on a max face. grad c is
+	*   the reciprocal basis vector, so this holds whichever way the grid
+	*   is handed.
+	* - The cell's area is |e_a1 x e_a2| da1 da2 = |J| |grad c| da1 da2,
+	*   with a1 and a2 the two in-face coordinates, exact for a cell small
+	*   enough that the basis is constant across it.
+	* - b . n, with b = b_sign e_z / |e_z|, the direction of the magnetic
+	*   field the Gkeyll reader takes (B lies along e_z).
+	*
+	* Only the face's own geometry is used, so nothing depends on which
+	* face it is or what the coordinates mean. The vectors are turned
+	* into cylindrical components at the centre's toroidal angle, with the
+	* basis's Cartesian frame (X = R cos phi, Y = R sin phi, so phi_sign
+	* = +1).
+	*
+	* @param nodes Gkeyll's grid nodes.
+	* @param edges The cell edges of the zone in x, y and z (Flan's grid).
+	* @param face Which face (Zones::Face: 0 = xmin, 1 = xmax, ...,
+	*        5 = zmax).
+	* @param b_sign +1 if B points along e_z, -1 if against it.
+	* @return The face's geometry, with zone 0 (the caller sets it).
+	*/
+	Background::WallFace face_geometry(const Nodes& nodes,
+		const std::array<std::vector<double>, 3>& edges, const int face,
+		const double b_sign)
+	{
+		const int a {face / 2};
+		const bool max_face {(face & 1) == 1};
+		const int a1 {a == 0 ? 1 : 0};
+		const int a2 {a == 2 ? 1 : 2};
+		for (const auto& e : edges)
+		{
+			if (e.size() < 2)
+			{
+				Errors::fatal_error("face_geometry: a grid direction has "
+					"fewer than two cell edges.");
+			}
+		}
+
+		// The face's coordinate, and the centres along the other two
+		const double c_face {max_face ? edges[a].back() : edges[a].front()};
+		auto centres = [](const std::vector<double>& e)
+		{
+			std::vector<double> m(e.size() - 1);
+			for (std::size_t i {}; i + 1 < e.size(); ++i)
+				m[i] = 0.5 * (e[i] + e[i + 1]);
+			return m;
+		};
+		std::array<std::vector<double>, 3> at_corners {edges};
+		std::array<std::vector<double>, 3> at_centres {centres(edges[0]),
+			centres(edges[1]), centres(edges[2])};
+		at_corners[a] = {c_face};
+		at_centres[a] = {c_face};
+
+		const Basis corners {basis_from_nodes(nodes, at_corners[0],
+			at_corners[1], at_corners[2])};
+		const Basis mid {basis_from_nodes(nodes, at_centres[0],
+			at_centres[1], at_centres[2])};
+
+		Background::WallFace out {};
+		out.face = face;
+		out.n1 = static_cast<int>(at_centres[a1].size());
+		out.n2 = static_cast<int>(at_centres[a2].size());
+
+		// (i, j, k) of point (p1, p2) on the face
+		auto ijk = [&](const int p1, const int p2)
+		{
+			std::array<int, 3> idx {};
+			idx[a] = 0;
+			idx[a1] = p1;
+			idx[a2] = p2;
+			return idx;
+		};
+
+		for (int c1 {}; c1 <= out.n1; ++c1)
+		for (int c2 {}; c2 <= out.n2; ++c2)
+		{
+			const auto [i, j, k] {ijk(c1, c2)};
+			out.corner_R.push_back(corners.R(i, j, k));
+			out.corner_Z.push_back(corners.Z(i, j, k));
+			out.corner_phi.push_back(corners.phi(i, j, k));
+		}
+
+		const double sign {max_face ? -1.0 : 1.0};
+		for (int i1 {}; i1 < out.n1; ++i1)
+		for (int i2 {}; i2 < out.n2; ++i2)
+		{
+			const auto [i, j, k] {ijk(i1, i2)};
+			auto vec = [&](const std::array<Vectors::Vector4D<double>, 9>& v,
+				const int row) -> std::array<double, 3>
+			{
+				return {v[3 * row](0, i, j, k), v[3 * row + 1](0, i, j, k),
+					v[3 * row + 2](0, i, j, k)};
+			};
+			const auto g {vec(mid.recp, a)};
+			const auto ez {vec(mid.tang, 2)};
+			const double g_len {std::hypot(g[0], g[1], g[2])};
+			const double ez_len {std::hypot(ez[0], ez[1], ez[2])};
+			if (!(g_len > 0.0 && ez_len > 0.0))
+			{
+				Errors::fatal_error("face_geometry: the grid is degenerate "
+					"on a face (no normal or field direction at a cell).");
+			}
+			const std::array<double, 3> n {sign * g[0] / g_len,
+				sign * g[1] / g_len, sign * g[2] / g_len};
+
+			const double phi {mid.phi(i, j, k)};
+			const double cs {std::cos(phi)};
+			const double sn {std::sin(phi)};
+			out.R.push_back(mid.R(i, j, k));
+			out.Z.push_back(mid.Z(i, j, k));
+			out.phi.push_back(phi);
+			out.n_R.push_back(n[0] * cs + n[1] * sn);
+			out.n_phi.push_back(-n[0] * sn + n[1] * cs);
+			out.n_Z.push_back(n[2]);
+			out.area.push_back(mid.J(0, i, j, k) * g_len
+				* (edges[a1][i1 + 1] - edges[a1][i1])
+				* (edges[a2][i2 + 1] - edges[a2][i2]));
+			out.b_n.push_back(b_sign * (ez[0] * n[0] + ez[1] * n[1]
+				+ ez[2] * n[2]) / ez_len);
+		}
+		return out;
+	}
+}
+
+namespace GkylGeometry
+{
+	/**
+	* The magnetic flux per unit dx dy along each field line, C = |B| J /
+	* |e_z|.
+	*
+	* B lies along e_z (field-aligned coordinates, b . grad x = b . grad y
+	* = 0), so B = B^z e_z with B^z = |B| / |e_z|, and div B = 0 reads
+	* d(J B^z)/dz = 0: J B^z is the same everywhere on a field line. It is
+	* the flux through the tube between x and x + dx, y and y + dy.
+	*
+	* At each (x, y) C is taken as the median over the field line's
+	* points, so a few poor points (such as those in a jump of the
+	* geometry) don't change it. How far C strays along the lines measures
+	* how consistent the geometry and |B| are.
+	*
+	* @param basis Geometry at Flan's points (basis_from_nodes).
+	* @param bmag |B| at the same points, (t, x, y, z); t = 0 is used.
+	* @return C per field line and its spread.
+	*/
+	FluxTube flux_tube_constant(const Basis& basis,
+		const Vectors::Vector4D<double>& bmag)
+	{
+		const int nx {basis.J.get_dim2()};
+		const int ny {basis.J.get_dim3()};
+		const int nz {basis.J.get_dim4()};
+		FluxTube out {};
+		out.C.assign(static_cast<std::size_t>(nx) * ny, 0.0);
+		std::vector<double> spreads {};
+		std::vector<double> line(nz);
+		for (int i {}; i < nx; ++i)
+		for (int j {}; j < ny; ++j)
+		{
+			int n {};
+			for (int k {}; k < nz; ++k)
+			{
+				const double ez {std::hypot(basis.tang[6](0, i, j, k),
+					basis.tang[7](0, i, j, k), basis.tang[8](0, i, j, k))};
+				if (!(ez > 0.0)) continue;
+				line[n++] = bmag(0, i, j, k) * basis.J(0, i, j, k) / ez;
+			}
+			if (n == 0) continue;
+			std::sort(line.begin(), line.begin() + n);
+			const double med {0.5 * (line[(n - 1) / 2] + line[n / 2])};
+			out.C[static_cast<std::size_t>(i) * ny + j] = med;
+			if (med > 0.0)
+			{
+				spreads.push_back((line[(3 * (n - 1)) / 4]
+					- line[(n - 1) / 4]) / med);
+			}
+		}
+		if (!spreads.empty())
+		{
+			std::nth_element(spreads.begin(), spreads.begin()
+				+ spreads.size() / 2, spreads.end());
+			out.spread = spreads[spreads.size() / 2];
+		}
+		return out;
+	}
+
+	/**
+	* Replaces b . n on a z face (where the field lines end) by its value
+	* from the flux along the field line.
+	*
+	* On a z face the flux through a cell is |B| (b . n) |e_x x e_y| dx dy,
+	* and it is C dx dy (flux_tube_constant), so
+	*
+	*     b . n = C / (|B| |e_x x e_y|)
+	*
+	* at the face. |e_x x e_y| comes from derivatives along the face, which
+	* the node splines give well. b . n from e_z at the face itself
+	* (face_geometry) needs the derivative along the field line at its
+	* end, which the splines extrapolate across the last node cell; where
+	* those cells are long and the field line curves, that can be off by
+	* tens of percent, while C is the same anywhere along the line. |B| at
+	* the face is extrapolated linearly from the two points nearest it. The
+	* sign of b . n (the field's direction) is kept.
+	*
+	* Only z faces are changed: B lies along e_z, so they are the faces
+	* field lines end on, and on x and y faces b . n is 0 already.
+	*
+	* @param wf The face (face_geometry), changed in place.
+	* @param tube C per field line (flux_tube_constant).
+	* @param bmag |B| at Flan's points, (t, x, y, z); t = 0 is used.
+	* @param edges The cell edges in x, y and z.
+	*/
+	void flux_tube_b_n(Background::WallFace& wf, const FluxTube& tube,
+		const Vectors::Vector4D<double>& bmag,
+		const std::array<std::vector<double>, 3>& edges)
+	{
+		if (wf.face / 2 != 2) return;
+		const int nx {static_cast<int>(edges[0].size()) - 1};
+		const int ny {static_cast<int>(edges[1].size()) - 1};
+		const int nz {static_cast<int>(edges[2].size()) - 1};
+		if (wf.n1 != nx || wf.n2 != ny
+			|| tube.C.size() != static_cast<std::size_t>(nx) * ny)
+		{
+			Errors::fatal_error("flux_tube_b_n: the face, the flux tubes "
+				"and the grid don't match.");
+		}
+
+		// The two points nearest the face along z, and the face's z
+		const bool max_face {(wf.face & 1) == 1};
+		const int k0 {max_face ? nz - 1 : 0};
+		const int k1 {nz < 2 ? k0 : (max_face ? nz - 2 : 1)};
+		auto centre = [&edges](const int k)
+			{return 0.5 * (edges[2][k] + edges[2][k + 1]);};
+		const double z0 {centre(k0)};
+		const double z1 {centre(k1)};
+		const double zf {max_face ? edges[2].back() : edges[2].front()};
+
+		for (int i {}; i < nx; ++i)
+		for (int j {}; j < ny; ++j)
+		{
+			const std::size_t n {static_cast<std::size_t>(i) * ny + j};
+			const double b0 {bmag(0, i, j, k0)};
+			const double b1 {bmag(0, i, j, k1)};
+			const double b_face {k1 == k0 ? b0
+				: b0 + (b0 - b1) * (zf - z0) / (z0 - z1)};
+			const double exey {wf.area[n] / ((edges[0][i + 1] - edges[0][i])
+				* (edges[1][j + 1] - edges[1][j]))};
+			if (!(b_face > 0.0 && exey > 0.0 && tube.C[n] > 0.0)) continue;
+			const double bn {std::min(tube.C[n] / (b_face * exey), 1.0)};
+			wf.b_n[n] = std::copysign(bn, wf.b_n[n]);
+		}
 	}
 }

@@ -12,6 +12,7 @@
 #include "background_device.h"
 #include "flan_types.h"
 #include "vectors.h"
+#include "wall_face.h"
 #include "zones.h"
 
 #ifndef __CUDACC__
@@ -114,6 +115,9 @@ namespace Background
 
 		// Wall outlines in the poloidal plane (SOLEDGE3X only)
 		std::vector<WallPolygon> m_walls {};
+
+		// The geometry of wall faces of curvilinear zones (Gkeyll only)
+		std::vector<WallFace> m_wall_faces {};
 
 		// The following are just for debugging and post analysis
 		Vectors::ZonedVector<double> m_bR {};
@@ -246,6 +250,8 @@ namespace Background
 		const Vectors::ZonedVector<double>& get_chi() const;
 		const std::vector<WallPolygon>& get_walls() const;
 		void set_walls(const std::vector<WallPolygon>& walls);
+		const std::vector<WallFace>& get_wall_faces() const;
+		void set_wall_faces(std::vector<WallFace>&& faces);
 		double get_elec_mass_amu() const;
 		double get_ion_mass_amu() const;
 		void set_elec_mass_amu(const double elec_mass_amu);

@@ -13,6 +13,7 @@
 
 #include <algorithm>
 #include <array>
+#include <utility>
 #include <cmath>
 #include <filesystem>
 #include <fstream>
@@ -265,15 +266,21 @@ namespace Gkyl
 		// some tokamak geometries the poloidal part of their e_z has the
 		// wrong sign past the top of a flux surface.
 		progress.step("geometry from the grid nodes");
-		GkylGeometry::Basis basis {GkylGeometry::basis_from_nodes(
-			read_nodes(grid_data, opts), std::get<1>(grid_data),
-			std::get<2>(grid_data), std::get<3>(grid_data))};
+		const GkylGeometry::Nodes nodes {read_nodes(grid_data, opts)};
+		GkylGeometry::Basis basis {GkylGeometry::basis_from_nodes(nodes,
+			std::get<1>(grid_data), std::get<2>(grid_data),
+			std::get<3>(grid_data))};
 		report_geometry(basis);
 
 		// The field needs e_z, so the basis is moved out only after it
 		progress.step("magnetic field");
 		magnetic_field_from_basis(grid_data, basis, gkyl_bX, gkyl_bY,
 			gkyl_bZ, gkyl_bR, gkyl_bmag, opts);
+
+		// The flux along each field line, for b . n on the walls, while
+		// the basis is still here
+		const GkylGeometry::FluxTube flux_tube {
+			GkylGeometry::flux_tube_constant(basis, gkyl_bmag)};
 
 		gkyl_J = std::move(basis.J);
 		std::array<Vectors::Vector4D<double>*, 9> tang {&gkyl_dXdx,
@@ -416,6 +423,44 @@ namespace Gkyl
 			&& zones.get_face(0, Zones::ymax) == 0)
 		{
 			zones.set_y_turn(0, basis.dphi_dy);
+		}
+
+		// The geometry of the wall faces, for the wall elements, from the
+		// node splines on the faces themselves. B lies along e_z, one way
+		// or the other (magnetic_field_from_basis), and b . n on a face
+		// has to agree with the field. b . n on the faces the field lines
+		// end on comes from the flux along them (flux_tube_b_n).
+		{
+			double b_ez {};
+			for (int k {}; k < static_cast<int>(zones.get_z(0).size()); ++k)
+			{
+				b_ez += gkyl_bX(0, 0, 0, k) * gkyl_dXdz(0, 0, 0, k)
+					+ gkyl_bY(0, 0, 0, k) * gkyl_dYdz(0, 0, 0, k)
+					+ gkyl_bZ(0, 0, 0, k) * gkyl_dZdz(0, 0, 0, k);
+			}
+			const double b_sign {b_ez < 0.0 ? -1.0 : 1.0};
+			const std::array<std::vector<double>, 3> edges {
+				zones.get_grid_x(0), zones.get_grid_y(0),
+				zones.get_grid_z(0)};
+			std::vector<Background::WallFace> wall_faces {};
+			for (int f {}; f < Zones::num_faces; ++f)
+			{
+				if (zones.get_face(0, static_cast<Zones::Face>(f))
+					!= Zones::face_wall) continue;
+				Background::WallFace wf {GkylGeometry::face_geometry(nodes,
+					edges, f, b_sign)};
+				GkylGeometry::flux_tube_b_n(wf, flux_tube, gkyl_bmag, edges);
+				wf.zone = 0;
+				wall_faces.push_back(std::move(wf));
+			}
+			if (!wall_faces.empty())
+			{
+				Output::detail("Walls: b . n from the magnetic flux along "
+					"each field line, which stays within "
+					+ Output::num(100.0 * flux_tube.spread) + "% along "
+					"them (median quartile spread).");
+			}
+			bkg.set_wall_faces(std::move(wall_faces));
 		}
 		bkg.move_into_zones(zones);
 		bkg.move_into_ne(gkyl_ne);

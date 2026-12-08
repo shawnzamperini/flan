@@ -12,6 +12,7 @@
 #include <vector>
 
 #include "vectors.h"
+#include "wall_face.h"
 
 namespace GkylGeometry
 {
@@ -109,6 +110,30 @@ namespace GkylGeometry
 
 	Basis basis_from_nodes(const Nodes& nodes, const std::vector<double>& x,
 		const std::vector<double>& y, const std::vector<double>& z);
+
+	Background::WallFace face_geometry(const Nodes& nodes,
+		const std::array<std::vector<double>, 3>& edges, int face,
+		double b_sign);
+
+	/**
+	* The magnetic flux through each field line's flux tube per unit dx dy,
+	* C = |B| J / |e_z| (= J B^z), which is the same all along a field line
+	* (see flux_tube_constant).
+	*/
+	struct FluxTube
+	{
+		std::vector<double> C {};	///< Per field line (x, y), x-major
+		double spread {};			///< Median over the field lines of
+									///< (upper - lower quartile) / median
+									///< of C along them
+	};
+
+	FluxTube flux_tube_constant(const Basis& basis,
+		const Vectors::Vector4D<double>& bmag);
+
+	void flux_tube_b_n(Background::WallFace& wf, const FluxTube& tube,
+		const Vectors::Vector4D<double>& bmag,
+		const std::array<std::vector<double>, 3>& edges);
 }
 
 #endif

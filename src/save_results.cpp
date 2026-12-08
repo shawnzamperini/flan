@@ -1557,6 +1557,16 @@ namespace SaveResults
 			dim_elem, "R part of the unit normal into the plasma", "");
 		save_vector_1d(group, doubles([](const E& e) {return e.n_Z;}), "n_Z",
 			dim_elem, "Z part of the unit normal into the plasma", "");
+		save_vector_1d(group, doubles([](const E& e) {return e.n_phi;}),
+			"n_phi", dim_elem, "toroidal part of the unit normal into the "
+			"plasma, at phi_mid (curvilinear zones only, else 0)", "");
+		save_vector_1d(group, doubles([](const E& e) {return e.phi_mid;}),
+			"phi_mid", dim_elem, "toroidal angle of the middle of the face "
+			"(curvilinear zones only, else 0)", "(rad)");
+		save_vector_1d(group, doubles([](const E& e) {return e.b_n;}),
+			"b_n", dim_elem, "magnetic field direction along the normal "
+			"into the plasma, b . n, at the middle (curvilinear zones only, "
+			"else 0)", "");
 		save_vector_1d(group, doubles([](const E& e) {return e.area;}),
 			"area", dim_elem, "area of wall the element stands for", "(m2)");
 		save_vector_1d(group, doubles([](const E& e) {return e.area_face;}),
@@ -1572,6 +1582,11 @@ namespace SaveResults
 			{return static_cast<int>(e.cartesian);}), "cartesian", dim_elem,
 			"1 on a Cartesian zone (slab), where R, Z, phi and n_R, n_Z "
 			"above are X, Y, Z and the X, Y parts of the normal", "");
+		save_vector_1d(group, ints([](const E& e)
+			{return static_cast<int>(e.curvilinear);}), "curvilinear",
+			dim_elem, "1 on a curvilinear zone (Gkeyll), where the face can "
+			"be any of the six and R0, Z0, R1, Z1 are the corners along its "
+			"first in-face axis", "");
 
 		// Per time frame and element
 		auto save_2d = [&](const std::vector<double>& v,

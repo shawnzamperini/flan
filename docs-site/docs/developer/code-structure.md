@@ -531,6 +531,26 @@ the zone (`Zones::set_y_turn`), so the boundary code turns the velocity of
 a particle that wraps in y (`include/boundary_hd.h`), as it does for a
 wedge in z on SOLEDGE3X and HERMES grids.
 
+The faces set to `"wall"` get their geometry the same way, from the
+splines evaluated on each face (`GkylGeometry::face_geometry`): the
+corners' positions and toroidal angles, and at each cell's centre the
+unit normal into the plasma, $\pm\nabla c/|\nabla c|$ for the face's
+coordinate $c$, kept in cylindrical components, and the area
+$|J||\nabla c|\,\Delta a_1\Delta a_2$. They are stored on the
+Background (`Background::WallFace`), and `Sputtering::Surface` makes
+one element per cell face from them (`SurfaceElement::curvilinear`).
+On a face the field lines end on, $\mathbf{b}\cdot\mathbf{n}$ comes
+from the magnetic flux along the field line rather than from
+$\mathbf{e}_z$ at the face (`GkylGeometry::flux_tube_b_n`): since B
+lies along $\mathbf{e}_z$, $\nabla\cdot\mathbf{B} = 0$ makes
+$C = |B|J/|\mathbf{e}_z|$ the same all along a field line, and on the
+face $\mathbf{b}\cdot\mathbf{n} = C/(|B||\mathbf{e}_x\times
+\mathbf{e}_y|)$. That needs only derivatives along the face, while
+$\mathbf{e}_z$ at the face is the splines' derivative extrapolated to
+the end of the field line, which can be well off where the last cells
+are long and the field line bends. $C$ is the median along each line,
+so a jump in the geometry doesn't change it.
+
 ## Data layout
 
 The background and statistics arrays are `Vectors::Vector4D`s with dimensions

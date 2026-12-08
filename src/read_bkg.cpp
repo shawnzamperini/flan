@@ -288,7 +288,9 @@ namespace Background
 	* background files don't say which faces Gkeyll treated as sheaths,
 	* so the walls are named by the user rather than found.
 	*
-	* The walls and the range of angles between B and them are printed.
+	* The walls and the range of angles between B and them are printed:
+	* on the faces themselves where the reader worked out their geometry
+	* (Background::get_wall_faces), at the cells next to them otherwise.
 	* Absorbing faces that field lines end on are noted, since they may be
 	* targets that were meant to be walls.
 	*
@@ -309,7 +311,24 @@ namespace Background
 			"x min", "x max", "y min", "y max", "z min", "z max"};
 		constexpr double min_bn {1e-6};
 
-		const auto crossing {field_line_crossing(bkg, 0)};
+		auto crossing {field_line_crossing(bkg, 0)};
+
+		// Where the reader worked out the faces' geometry, the field's
+		// angle to them is known on the faces themselves, rather than at
+		// the cells next to them
+		for (const WallFace& wf : bkg.get_wall_faces())
+		{
+			if (wf.zone != 0 || wf.b_n.empty()) continue;
+			FaceCrossing& c {crossing[wf.face]};
+			c.min_bn = 1.0;
+			c.max_bn = 0.0;
+			for (const double bn : wf.b_n)
+			{
+				c.min_bn = std::min(c.min_bn, std::abs(bn));
+				c.max_bn = std::max(c.max_bn, std::abs(bn));
+			}
+			c.any = true;
+		}
 		std::vector<int> walls {};
 		std::vector<int> crossed {};
 		double lo {1.0};
