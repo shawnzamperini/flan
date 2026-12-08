@@ -1,10 +1,10 @@
 # Perlmutter
 
+Installing and running Flan on NERSC's Perlmutter. The steps are those of
+[Installation](../installation.md) and [Running Flan](../running.md), with
+Perlmutter's dependency script, compilers and Slurm job scripts.
+
 ## Installing
-
-
-These are the steps for installing Flan on NERSC's Perlmutter. See the
-[Installation](../installation.md) overview for more on each step.
 
 Perlmutter's GPU nodes have NVIDIA A100 GPUs, which the GPU build supports,
 so the GPU build is the one to use. It runs on Perlmutter's CPU nodes too,
@@ -64,7 +64,7 @@ Run the tests on a GPU node, e.g., in an interactive job, since they need a
 GPU and run on several MPI ranks:
 
 ```bash
-ctest
+ctest -j8
 ```
 
 It should end with `100% tests passed`.
@@ -73,17 +73,10 @@ For a CPU-only build, e.g., if you'll only use the CPU nodes, use
 `mkdir build_cpu && cd build_cpu` and `cmake ..` instead, then the same
 `make`, `make install` and `ctest`.
 
-You're ready to set up a case, see [Running Flan](../running.md)
-and [Running on Perlmutter]().
-
-### Troubleshooting
-
-See [Troubleshooting](../installation.md#troubleshooting) for common problems.
-For anything else, contact Shawn Zamperini
-([zamperinis@fusion.gat.com](mailto:zamperinis@fusion.gat.com)).
+See [Troubleshooting](../installation.md#troubleshooting) for common
+problems.
 
 ## Running
-
 
 On Perlmutter, compile the case on a login node (see
 [Running Flan](../running.md)), then submit the run as a Slurm job. Below
@@ -139,7 +132,7 @@ srun --cpu-bind=cores ./my_case
 Each GPU node has 4 NVIDIA A100 GPUs. Flan uses every GPU a rank can see, so
 run one rank per node and give it all 4. Set `inpts["use_gpu"] = "cuda"` in
 the input file, and compile against a GPU build of Flan
-(see [Perlmutter Installation]()).
+(see [Installing](#installing)).
 
 ```bash
 #!/bin/bash -l

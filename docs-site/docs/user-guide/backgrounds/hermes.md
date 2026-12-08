@@ -178,7 +178,7 @@ as for SOLEDGE3X. At the X-point, a corner ghost cell takes the average
 of the cells around it, which lie on different field lines, so
 interpolation in the cells touching the X-point is approximate.
 
-## Sputtered source
+## Walls and the sputtered source
 
 With `imp_source_opt = "sputter"` the particles are the atoms the
 background ions sputter off the divertor targets (see

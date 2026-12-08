@@ -1,5 +1,18 @@
 # Gkeyll Backgrounds
 
+[Gkeyll](https://gkeyll.readthedocs.io) gyrokinetic simulations of the
+scrape-off layer are the background Flan was written for
+(`bkg_source = "gkeyll"`, the default). The background is turbulent and
+changes from frame to frame, and Flan follows the impurities through it
+in time. The options are listed under
+[Gkeyll](../../reference/input-options.md#gkeyll) on the Input Options
+page.
+
+!!! note "GPUs"
+    Gkeyll backgrounds run on GPUs (`use_gpu = "cuda"`) as well as the
+    CPU, the thermal force, the targets' sputtered source, the sheath
+    field and self-sputtering included.
+
 ## Files
 
 A run with a Gkeyll background reads the Gkeyll output files from `gkyl_dir`.
@@ -47,13 +60,34 @@ The geometry files are read once. They have no frame number:
 | `<case>-b_i.gkyl` | no | Covariant components of the magnetic field direction, saved to the output for post-analysis |
 | `<case>-gij.gkyl` | no | Metric coefficients, saved to the output for post-analysis |
 
+A missing needed file stops the run, naming it; a missing optional one is
+skipped, with a note at `"verbose"`. For example, with
+`gkyl_casename = "my_run"` and the default species names,
+frame 5 needs `my_run-elc_BiMaxwellianMoments_5.gkyl`,
+`my_run-ion_BiMaxwellianMoments_5.gkyl` and `my_run-field_5.gkyl`.
+
+Only Gkeyll's binary `.gkyl` format can be read.
+
+Once the `bkg_from_pgkyl_*` files have been saved (see below), Flan doesn't
+read the Gkeyll files again.
+
+## Coordinates and geometry
+
+Gkeyll's grid is field aligned: x is across the flux surfaces, y is the
+binormal direction within them, and z runs along the field line. Flan
+keeps Gkeyll's coordinates as they are, in one zone, so the starting
+positions (`imp_xstart_val`, etc.) are in Gkeyll's units. Nothing
+depends on what x, y and z mean beyond that: z can be an angle or a
+length.
+
 Only Gkeyll's tokamak and mirror geometries are supported; a run with
 another geometry type stops. Gkeyll's own basis vectors and Jacobian
 (`dxdz`, `dzdx`, `jacobgeo`) aren't read: in some tokamak geometries the
 poloidal part of the tangent vector along the field line has the wrong
 sign past the top of a flux surface, and the nodes give a consistent
-geometry everywhere. A missing needed file stops the run, naming it; a
-missing optional one is skipped, with a note at `"verbose"`.
+geometry everywhere. Flan fits splines through the nodes and takes the
+basis vectors, the Jacobian and the toroidal angle of each point from
+them (see [Gkeyll geometry](../../developer/architecture.md#gkeyll-geometry)).
 
 With `"verbose"` output, Flan reports how far the toroidal angle turns
 over a z cell and across the y period, and how well Gkeyll's field
@@ -71,23 +105,44 @@ direction lines up with the field line. It warns if:
 - Gkeyll's field direction is far from the field line, so the geometry may
   not be field aligned.
 
-Gkeyll's y direction is periodic, and its two ends are a toroidal wedge
-apart. A particle that wraps around in y has its velocity turned with the
-wedge.
+## Boundaries
 
-For example, with `gkyl_casename = "d3d"` and the default species names,
-frame 5 needs `d3d-elc_BiMaxwellianMoments_5.gkyl`,
-`d3d-ion_BiMaxwellianMoments_5.gkyl` and `d3d-field_5.gkyl`.
+What happens at each face of the grid is set by the `*bound_type`
+options:
 
-From the moments, Flan reads the electron density and the electron and ion
-temperatures. The ion density isn't used. Only the `"bimaxwellian"` files
-have the ion parallel flow and perpendicular thermal velocity. Flan uses
-these to calculate the background flow, so collisions need `"bimaxwellian"`
-(see [Input Options](../../reference/input-options.md)). Only Gkeyll's binary `.gkyl`
-format can be read.
+- **x**: usually absorbing at both ends, or `"core"` at an inner edge in
+  the closed field lines, which puts a particle back at a random place on
+  that face.
+- **y**: periodic. Its two ends are a toroidal wedge apart, and a
+  particle that wraps around has its velocity turned with the wedge.
+- **z**: the ends of the field lines. On open field lines they are where
+  the lines meet the divertor targets: `"absorbing"`, or `"wall"` to make
+  them material surfaces (see [Targets](#targets)). A domain that spans
+  both open and closed field lines uses `"lcfs"`: periodic inside the
+  last closed flux surface (x < `lcfs_x`) and absorbing outside it.
+- **Time**: `tbound_type` is what happens at the end of the frames:
+  `"absorbing"` ends the particle, `"periodic"` loops back to the first
+  frame, treating the turbulence as statistically steady.
 
-Once the `bkg_from_pgkyl_*` files have been saved (see below), Flan doesn't
-read the Gkeyll files again.
+`imp_xbound_buffer` (and `_y`, `_z`) absorb a particle within that
+distance of an absorbing face.
+
+## The plasma
+
+From the moments, Flan reads the electron density and the electron and
+ion temperatures. The ion density isn't used. The electric field is minus
+the gradient of the potential, with the parallel part, which is far
+smaller, kept on its own so it isn't lost when E is interpolated (see
+[Fields at a particle](../../developer/architecture.md#fields-at-a-particle)).
+The background ion flow is the parallel flow plus the E × B and grad-B
+drifts. Only the `"bimaxwellian"` moment files have the ion parallel flow
+and perpendicular thermal velocity, so collisions need
+`gkyl_moment_type = "bimaxwellian"`.
+
+The parallel heat fluxes for the thermal force come from Gkeyll's third
+moments when the run saved them, or from Braginskii conduction otherwise
+(`gkyl_heat_flux`; see
+[Thermal Force](../../physics/thermal-force.md#gkeyll)).
 
 ## Targets
 
@@ -111,3 +166,20 @@ directory. Later runs load those files directly, which is much faster.
     change `gkyl_dir`, `gkyl_casename`, the frames or the species, delete the
     `bkg_from_pgkyl_*` files so they're made again. Flan stops if the number
     of frames doesn't match, but it can't catch every change.
+
+## Output
+
+A Gkeyll background has one zone, so the output file has the
+single-zone layout, with the geometry's metric coefficients, basis
+vectors and the toroidal angle of each point (see
+[Output File](../../reference/output-file.md)).
+
+## Limits
+
+- One ion species, with the electron density used for both.
+- No neutrals: the impurities see only the ions and electrons.
+- The background is used frame by frame, interpolated linearly in time.
+- On the targets, everything but $\hat{\mathbf{b}}\cdot\hat{\mathbf{n}}$
+  comes from the end cell, whose center can be well up the field line
+  from the plate (see
+  [Wall Surfaces](../../physics/plasma-wall/wall-surfaces.md#gkeyll-the-z-ends)).

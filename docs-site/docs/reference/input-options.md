@@ -38,7 +38,7 @@ its own options below; see
 
 | Option | Type | Default | Description |
 |---|---|---|---|
-| `bkg_source` | string | `"gkeyll"` | Source of the background plasma: the slab background (a box of plasma in simple fields, set entirely by the `slab_*` options and used by the regression cases and unit tests), a Gkeyll simulation, a SOLEDGE3X simulation or a HERMES (JAX-Hermes3) simulation. Valid values: `"slab"`, `"gkeyll"`, `"soledge3x"`, `"hermes"`. |
+| `bkg_source` | string | `"gkeyll"` | Source of the background plasma: the slab background (a box of plasma in simple fields, set entirely by the `slab_*` options and used by the regression cases and unit tests), a Gkeyll simulation, a SOLEDGE3X simulation or a HERMES (JAX-Hermes3 or BOUT++ Hermes-3) simulation. Valid values: `"slab"`, `"gkeyll"`, `"soledge3x"`, `"hermes"`. |
 | `min_ne` | float | `1e15` | Lower limit on the electron density (m^-3). |
 | `min_te` | float | `0.1` | Lower limit on the electron temperature (eV). |
 | `min_ti` | float | `0.1` | Lower limit on the ion temperature (eV), applied when calculating collisions with the background ions and when sampling starting velocities with `imp_temp_start_opt = "main_ion"`. |
@@ -56,7 +56,7 @@ Background](../user-guide/backgrounds/slab.md).
 | `slab_flow` | float | `0.0` | Plasma flow of the slab background along the magnetic field, which is in +X (m/s). Only used with `bkg_source = "slab"`. |
 | `slab_heat_flux_i` | float | `0.0` | Ion parallel conductive heat flux of the slab background, in units of n T_i v_th,i with v_th,i = sqrt(T_i / m_i). Positive is along the field (+X). This is the size of the heat-flux skew that gives the ion thermal force; about 0.1 is a mild skew. Only used with `bkg_source = "slab"`. |
 | `slab_heat_flux_e` | float | `0.0` | Electron parallel conductive heat flux of the slab background, in units of n T_e v_th,e with v_th,e = sqrt(T_e / m_e). Positive is along the field (+X). Only used with `bkg_source = "slab"`. |
-| `slab_bmag` | float | `1.0` | Magnetic field strength of the slab background (T). The field is uniform and in +X. Only used with `bkg_source = "slab"`. |
+| `slab_bmag` | float | `1.0` | Magnetic field strength of the slab background (T). The field is along +X (turned by `slab_b_angle`, toroidal in the bent slab), uniform unless `slab_bgrad_y` is set. Only used with `bkg_source = "slab"`. |
 | `slab_tmax` | float | `50e-6` | End of the slab background's time range, which starts at 0 (s). The output has 128 time frames evenly spaced over it. Only used with `bkg_source = "slab"`. |
 | `slab_efield_y` | float | `0.0` | Electric field of the slab background in +Y at t = 0 (V/m), uniform in space. It is across the magnetic field, so it gives an ExB drift in -Z of E / B. Only for a straight slab (`slab_major_radius = 0`). Only used with `bkg_source = "slab"`. |
 | `slab_efield_y_rate` | float | `0.0` | Rate at which the slab background's electric field in +Y changes (V/m/s): E_Y = `slab_efield_y` + `slab_efield_y_rate` * t. A changing field gives a polarization drift along it. Only for a straight slab. Only used with `bkg_source = "slab"`. |
@@ -285,7 +285,7 @@ See [The Sheath](../physics/plasma-wall/sheath.md).
 
 | Option | Type | Default | Description |
 |---|---|---|---|
-| `sheath_model` | string | `"brooks"` | The electric field of the sheath in front of the walls (magnetic presheath and Debye sheath), added to the push in the plasma cells next to a wall: `"off"`, `"brooks"` (Brooks' two exponentials, as in ERO and GITR) or `"borodkina"` (Borodkina and Tsvetkov's profile). Both split the floating drop between the layers by the field's angle to the wall. Particles that can reach the field in a time step are pushed in sub-steps that resolve it. Only used on backgrounds with wall surfaces (SOLEDGE3X, HERMES, or the slab with `slab_wall`); others go without. |
+| `sheath_model` | string | `"brooks"` | The electric field of the sheath in front of the walls (magnetic presheath and Debye sheath), added to the push in the plasma cells next to a wall: `"off"`, `"brooks"` (Brooks' two exponentials, as in ERO and GITR) or `"borodkina"` (Borodkina and Tsvetkov's profile). Both split the floating drop between the layers by the field's angle to the wall. Particles that can reach the field in a time step are pushed in sub-steps that resolve it. Only used on backgrounds with wall surfaces (SOLEDGE3X, HERMES, the slab with `slab_wall`, or Gkeyll with `"wall"` faces); others go without. |
 | `sheath_fd` | float | `-1` | The share of the sheath drop in the Debye sheath, f_D, in place of the one from the field angle (1 − ln cos θ / λ_w). For comparing with models that fix it (Brooks' reference case uses 0.25) and for sensitivity studies. −1 works it out from the angle. |
 | `sheath_drop` | float | `-1` | The sheath drop in units of Te, e\|φ_wall\|/Te, in place of the floating drop (about 2.8 for D at Ti = Te). For comparing with models that fix it (Brooks uses 3) and for checks with a vanishing drop. −1 uses the floating drop. |
 

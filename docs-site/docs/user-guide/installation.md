@@ -1,17 +1,17 @@
 # Installation
 
 Flan is a C++ library, `libflan.so`, built with CMake. Installing it takes
-three steps:
+four steps:
 
-1. Clone the repository.
-2. Build the dependencies and create the `flan` conda environment, with the
-   script for your machine.
-3. Configure, build, install and test Flan with CMake.
+1. Install the requirements.
+2. Clone the repository.
+3. Build the dependencies and create the `flan` conda environment.
+4. Configure, build, install and test Flan.
 
-The steps are the same everywhere, apart from the dependency script and a few
-machine-specific settings. The [Linux]() and
-[Perlmutter](machines/perlmutter.md) pages have the exact commands for each.
-This page explains the choices and what each step does.
+This page goes through them on a Linux machine, such as a laptop or
+workstation. Clusters differ only in the dependency script and a few
+settings; see [Perlmutter](machines/perlmutter.md) and
+[Omega](machines/omega.md).
 
 ## CPU or GPU build
 
@@ -24,63 +24,83 @@ Flan can be built two ways:
   CUDA Toolkit, so it doesn't work with AMD or Intel GPUs.
 
 A GPU build can still run on the CPU: whether a simulation uses the GPUs is
-chosen at run time with the `use_gpu` input option (see
-[Input Options](../reference/input-options.md)). So if your machine has an NVIDIA GPU,
-the GPU build is the one to use.
+chosen at run time with the `use_gpu` input option. So if your machine has
+an NVIDIA GPU, the GPU build is the one to use.
 
 !!! note "Supported GPUs"
     The GPU build is compiled for compute capability 8.0 and 8.6, which
-    covers the NVIDIA A100 (Perlmutter) and other Ampere GPUs, such as the
-    RTX 30 series and RTX A series. For a different GPU, change
-    `CMAKE_CUDA_ARCHITECTURES` in the top-level `CMakeLists.txt` to your GPU's
-    compute capability, e.g., `90` for an H100. You can find it with
+    covers the NVIDIA A100 and other Ampere GPUs, such as the RTX 30
+    series and RTX A series. For a different GPU, change
+    `CMAKE_CUDA_ARCHITECTURES` in the top-level `CMakeLists.txt` to your
+    GPU's compute capability, e.g., `90` for an H100. You can find it with
     `nvidia-smi --query-gpu=name,compute_cap --format=csv`.
 
-## Requirements
+## 1. Install the requirements
 
-Your machine needs to provide:
+Your machine needs:
 
 - A C++ compiler that supports C++23 (GCC 11.4 has been tested)
 - CMake 3.26 or newer
 - MPI (e.g., OpenMPI, MPICH or Cray MPICH)
 - OpenMP (included with GCC)
 - git
-- conda (e.g., Miniconda) or mamba
+- conda (e.g., [Miniconda](https://docs.conda.io/en/latest/miniconda.html))
+  or mamba
 - An internet connection when building, to download the dependencies and
   GoogleTest
-- **GPU build only:** an NVIDIA GPU and the CUDA Toolkit (CUDA 12.8 has been
-  tested)
+- **GPU build only:** an NVIDIA GPU with its driver, and the
+  [CUDA Toolkit](https://developer.nvidia.com/cuda-downloads) (CUDA 12.8
+  has been tested)
 
-zlib, HDF5 and NetCDF (C and C++) are downloaded and built by the dependency
-script, along with postgkyl, which Flan uses to read Gkeyll data, and
-RustBCA, which makes the sputtering yield tables.
+On Ubuntu, for example:
 
-## Clone the repository
+```bash
+sudo apt install build-essential cmake git openmpi-bin libopenmpi-dev
+```
+
+If your distribution's CMake is older than 3.26, a newer one can be
+installed with `pip install cmake` or from
+[cmake.org](https://cmake.org/download/). For a GPU build, check that the
+driver and the toolkit both work:
+
+```bash
+nvidia-smi
+nvcc --version
+```
+
+## 2. Clone the repository
 
 ```bash
 git clone https://github.com/shawnzamperini/flan.git
 cd flan
 ```
 
-## Build the dependencies
+## 3. Build the dependencies
 
-Run the dependency script for your machine from the top-level `flan/`
-directory, e.g., for a general Linux machine:
+From the top-level `flan/` directory, run the dependency script:
 
 ```bash
 machines/mkdeps.linux.sh
 ```
 
-This builds zlib, HDF5 and NetCDF in `$HOME/flansoft` (change `FLANSOFT` in
-the script to put them elsewhere). It also creates the `flan` conda
-environment, which has postgkyl, RustBCA and the Python packages Flan needs,
-and sets
-the environment variables Flan uses to find its Python scripts. Finally, it
-writes `install-deps/build-opts.cmake`, which tells CMake where the
-dependencies are. CMake won't configure without it, so the dependencies
-always come first.
+This builds zlib, HDF5 and NetCDF (C and C++) in `$HOME/flansoft`. It
+also creates the `flan` conda environment, with postgkyl (which Flan uses
+to read Gkeyll data), RustBCA (which makes the sputtering yield tables)
+and the other Python packages Flan needs, and sets the environment
+variables Flan uses to find its Python scripts. Finally, it writes
+`install-deps/build-opts.cmake`, which tells CMake where the dependencies
+are. CMake won't configure without it, so the dependencies always come
+first. It takes a while.
 
-Activate the environment before building and before running Flan:
+To put the dependencies somewhere else, change this line in the script
+before running it:
+
+```bash
+export FLANSOFT=$HOME/flansoft
+```
+
+Then activate the environment. Do this before building, and every time
+before running Flan:
 
 ```bash
 conda activate flan
@@ -91,14 +111,99 @@ conda activate flan
     CMake, so Flan is built with the same MPI it'll run with. Building with
     one MPI and running with another usually crashes at the first MPI call.
 
-### RustBCA
+## 4. Build, install and test Flan
 
-RustBCA computes the sputtering yields Flan uses
-(`python/rustbca_yields.py`). The dependency script installs it into the
-`flan` environment, along with a Rust compiler, and building it adds a few
-minutes. It's only needed to make new yield tables, and the tables Flan
-ships with are in `data/sputtering/`, so a failed RustBCA build only prints
-a warning.
+The CPU and GPU builds each go in their own build directory, so you can
+have both. From the top-level `flan/` directory, with the `flan`
+environment active:
+
+**Configure.** CMake checks the compilers and dependencies and writes the
+Makefiles. For a CPU build:
+
+```bash
+mkdir build_cpu && cd build_cpu
+cmake ..
+```
+
+For a GPU build:
+
+```bash
+mkdir build_gpu && cd build_gpu
+cmake .. -DENABLE_CUDA=ON
+```
+
+The output should end with `-- Build files have been written to: ...`. For
+a GPU build, check that it says `NVIDIA GPU support enabled`.
+
+**Build.** This compiles the library and the tests, and creates
+`flan/scripts/flan_setup.sh`, which sets up new cases (see
+[Running Flan](running.md)). `-j8` builds with 8 processes; use however
+many cores you have.
+
+```bash
+make -j8
+```
+
+**Install.**
+
+```bash
+make install
+```
+
+This copies `libflan.so` to `flan/lib/`, and the CMake files that cases use
+to find Flan to `flan/lib/cmake/flan/`.
+
+!!! note "One installed build at a time"
+    Both builds install to the same `flan/lib/`, so the last `make install`
+    is the one cases use. If you switch between a CPU and GPU build, run
+    `make install` in the one you want, then rebuild your case.
+
+**Test.**
+
+```bash
+ctest -j8
+```
+
+Every test should pass, ending with `100% tests passed`. A GPU build has
+the CPU tests plus GPU versions of them, and needs a GPU to run those on.
+`MPITest` runs Flan's test program on 3 MPI ranks with the `mpiexec` CMake
+found; on a cluster whose login nodes can't launch MPI jobs, it only passes
+on a compute node. If a test fails, `ctest --output-on-failure` shows what
+went wrong.
+
+You're ready to set up a case: see [Getting Started](../getting-started.md)
+or [Running Flan](running.md).
+
+### Build options
+
+These are set with `-D` when configuring, e.g., `cmake .. -DENABLE_CUDA=ON`.
+
+| Option | Default | Description |
+|---|---|---|
+| `ENABLE_CUDA` | `OFF` | Build the GPU version. Needs the CUDA Toolkit. |
+| `CMAKE_BUILD_TYPE` | `Release` | `Release` for normal use. `Debug` turns off optimization and turns on extra checks, e.g., the GPU waits after every kernel and prints any error. `RelWithDebInfo` is optimized but keeps debugging information. |
+| `FLAN_TEST_THREADS` | `4` | OpenMP threads each test runs with, so `ctest -j` doesn't oversubscribe the machine. |
+
+### Rebuilding
+
+After pulling new changes, rebuild and reinstall from the build directory:
+
+```bash
+make -j8 && make install
+```
+
+If files were added to or removed from Flan, run `cmake ..` first so CMake
+picks them up. Then run `make` in your cases, so they link against the new
+library.
+
+## RustBCA
+
+RustBCA computes the sputtering yields and reflection coefficients Flan
+uses (see [Yield and Reflection Tables](../reference/tables.md)). The
+dependency script installs it into the `flan` environment, along with a
+Rust compiler, which adds a few minutes. It's only needed to make new
+tables, and the tables Flan ships with are in `data/sputtering/`, so a
+failed RustBCA build only prints a warning.
 
 To add RustBCA to an existing `flan` environment without rerunning the
 dependency script:
@@ -113,214 +218,22 @@ PATH=$CONDA_PREFIX/bin:$PATH pip install .
 python -c "import libRustBCA"
 ```
 
-The `rust>=1.85` is needed: without it, conda can pick a Rust from 2018 that
-can't build RustBCA.
-
-## Build Flan
-
-The CPU and GPU builds each go in their own build directory, so you can have
-both. From the top-level `flan/` directory:
-
-**1. Make a build directory and configure.** CMake checks the compilers and
-dependencies and writes the Makefiles:
-
-For a CPU build:
-
-```bash
-mkdir build_cpu && cd build_cpu
-cmake ..
-```
-
-For a GPU build:
-
-```bash
-mkdir build_gpu && cd build_gpu
-cmake .. -DENABLE_CUDA=ON
-```
-
-The output should end with `-- Build files have been written to: ...`. For a
-GPU build, check that it says `NVIDIA GPU support enabled`.
-
-**2. Build.** This compiles the library and the tests, and creates
-`flan/scripts/flan_setup.sh`, which sets up new cases (see
-[Running Flan](running.md)). `-j8` builds with 8 processes.
-Use however many cores you have.
-
-```bash
-make -j8
-```
-
-**3. Install.**
-
-```bash
-make install
-```
-
-This copies `libflan.so` to `flan/lib/`, and the CMake files that cases use
-to find Flan to `flan/lib/cmake/flan/`.
-
-!!! note "One installed build at a time"
-    Both builds install to the same `flan/lib/`, so the last `make install`
-    is the one cases use. If you switch between a CPU and GPU build, run
-    `make install` in the one you want, then rebuild your case.
-
-**4. Run the tests.**
-
-```bash
-ctest
-```
-
-All the tests should pass:
-
-```
-100% tests passed, 0 tests failed out of 7
-```
-
-A CPU build has 7 tests. A GPU build has those plus the GPU tests, 17 in
-all, and they need a GPU to run on. One of the tests checks the MPI
-communication, so it runs Flan's test program on 3 MPI ranks. If a test
-fails, `ctest --output-on-failure` shows what went wrong.
-
-### Build options
-
-These are set with `-D` when configuring, e.g., `cmake .. -DENABLE_CUDA=ON`.
-
-| Option | Default | Description |
-|---|---|---|
-| `ENABLE_CUDA` | `OFF` | Build the GPU version. Needs the CUDA Toolkit. |
-| `CMAKE_BUILD_TYPE` | `Release` | `Release` for normal use. `Debug` turns off optimization and turns on extra checks, e.g., the GPU waits after every kernel and prints any error. `RelWithDebInfo` is optimized but keeps debugging information. |
-
-### Rebuilding
-
-After pulling new changes, rebuild and reinstall from the build directory:
-
-```bash
-make -j8 && make install
-```
-
-If files were added to or removed from Flan, run `cmake ..` first so CMake
-picks them up.
+The `rust>=1.85` is needed: without it, conda can pick a Rust from 2018
+that can't build RustBCA.
 
 ## Troubleshooting
 
 Every machine is a little different, so problems can come up that these
 instructions don't cover. A few common ones:
 
-- **CMake can't find `build-opts.cmake`:** the dependency script hasn't been
-  run yet, or it failed partway. Run it again and check its output.
-- **CMake can't find the CUDA compiler:** the CUDA Toolkit isn't installed or
-  `nvcc` isn't on your `PATH`.
-- **A crash right at the start of a run, mentioning MPI:** Flan was probably
-  built and run with different MPIs. See the note on building and running in
-  the same environment above.
+- **CMake can't find `build-opts.cmake`:** the dependency script hasn't
+  been run yet, or it failed partway. Run it again and check its output.
+- **CMake can't find the CUDA compiler:** the CUDA Toolkit isn't installed
+  or `nvcc` isn't on your `PATH`.
+- **A crash right at the start of a run, mentioning MPI:** Flan was
+  probably built and run with different MPIs. See the note on building and
+  running in the same environment above.
 
 For anything else, contact Shawn Zamperini
 ([zamperinis@fusion.gat.com](mailto:zamperinis@fusion.gat.com)), so the
 instructions can be updated too.
-
-## Machine instructions
-
-- [Linux](): any Linux machine, such as a laptop or
-  workstation.
-- [Perlmutter](machines/perlmutter.md): NERSC's Perlmutter.
-
-
-## Step by step on Linux
-
-
-These are the steps for installing Flan on a Linux machine, such as a laptop
-or workstation. See the [Installation]() overview for more on
-each step and on choosing between a CPU and GPU build.
-
-### 1. Install the requirements
-
-You need a C++23 compiler, CMake 3.26 or newer, MPI, git and conda. On
-Ubuntu, for example:
-
-```bash
-sudo apt install build-essential cmake git openmpi-bin libopenmpi-dev
-```
-
-If your distribution's CMake is older than 3.26, a newer one can be installed
-with `pip install cmake` or from [cmake.org](https://cmake.org/download/).
-For conda, [Miniconda](https://docs.conda.io/en/latest/miniconda.html) is
-enough.
-
-For a GPU build, you also need an NVIDIA GPU with its driver, and the
-[CUDA Toolkit](https://developer.nvidia.com/cuda-downloads). Check that both
-work with:
-
-```bash
-nvidia-smi
-nvcc --version
-```
-
-### 2. Clone Flan
-
-```bash
-git clone https://github.com/shawnzamperini/flan.git
-cd flan
-```
-
-### 3. Build the dependencies
-
-From the top-level `flan/` directory, run:
-
-```bash
-machines/mkdeps.linux.sh
-```
-
-This downloads and builds zlib, HDF5 and NetCDF in `$HOME/flansoft`, creates
-the `flan` conda environment with postgkyl and RustBCA, and writes the file that tells
-CMake where everything is. It takes a while. To put the dependencies
-somewhere else, change this line in `machines/mkdeps.linux.sh` before running
-it:
-
-```bash
-export FLANSOFT=$HOME/flansoft
-```
-
-Then activate the environment. Do this before building, and every time
-before running Flan:
-
-```bash
-conda activate flan
-```
-
-### 4. Build, install and test Flan
-
-From the top-level `flan/` directory, with the `flan` environment active:
-
-For a CPU build:
-
-```bash
-mkdir build_cpu && cd build_cpu
-cmake ..
-make -j8
-make install
-ctest
-```
-
-For a GPU build:
-
-```bash
-mkdir build_gpu && cd build_gpu
-cmake .. -DENABLE_CUDA=ON
-make -j8
-make install
-ctest
-```
-
-`make` also creates `flan/scripts/flan_setup.sh`, and `make install` puts
-`libflan.so` in `flan/lib/`. `ctest` should end with
-`100% tests passed`. If your GPU isn't an A100 or another Ampere GPU (compute
-capability 8.0 or 8.6), see
-[Supported GPUs](#cpu-or-gpu-build) before building.
-
-You're ready to set up a case, see [Running Flan](running.md).
-
-### Troubleshooting
-
-See [Troubleshooting](#troubleshooting) for common problems.
-For anything else, contact Shawn Zamperini
-([zamperinis@fusion.gat.com](mailto:zamperinis@fusion.gat.com)).

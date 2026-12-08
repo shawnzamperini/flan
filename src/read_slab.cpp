@@ -91,8 +91,8 @@ namespace Slab
 	*   electrons, with v_th = sqrt(T / m) of that species. So the
 	*   options are the size of the heat-flux skew directly (see
 	*   Collisions::skew_eps), which is what gives the thermal force. If
-	*   both are 0 the background has no heat fluxes at all, as for a
-	*   Gkeyll background, and can be run on the GPU.
+	*   both are 0 the background has no heat fluxes at all, and the
+	*   thermal force is left out.
 	*
 	* The ion and electron masses are gkyl_ion_mass_amu and
 	* gkyl_elec_mass_amu. The run is stopped if a density, temperature,

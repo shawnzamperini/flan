@@ -154,28 +154,21 @@ stops with a message if the run doesn't fit, leaving a tenth of the free
 memory (at least 256 MiB) for the smaller tables. Use fewer frames, fewer
 slots (`slot_cap`), or run on the CPU.
 
-## What a run does
+## What a run produces
 
-Flan prints a banner with the version and the number of ranks and threads,
-then a section for each stage of the run: the input it read, the
-background, the wall and sputtered source if there is one, the atomic data,
-progress while the particles are followed (`print_interval` sets how many
-lines), the results and the output file. It ends with any warnings and the
-total time. [Reading the Output](console-output.md) goes through it, and
-the `verbosity` option sets how much is printed.
+Flan prints a banner with the version and the number of ranks and
+threads, then a section for each stage of the run: the input it read, the
+background, the wall and sputtered source if there is one, the atomic
+data, progress while the particles are followed (`print_interval` sets
+how many lines), the results and the output file. It ends with any
+warnings and the total time. [Console Output](console-output.md) goes
+through it, and the `verbosity` option sets how much is printed.
 
-The results are saved to `<case_name>.nc`, a netCDF file with four groups:
-
-| Group | Contents |
-|---|---|
-| `input` | Every input option used in the run. |
-| `geometry` | The times, the grid and the geometry of the background. |
-| `background` | The background plasma: density, temperatures, fields and flow. |
-| `output` | The impurity results: counts, density `nz`, average velocities, average charge and Nanbu `s`. |
-
-The 4D arrays have dimensions (time, x, y, z). The file can be read with any
-netCDF reader, e.g., `netCDF4` in Python. The `flan` environment also has
-`flan_plots`, with plotting helpers for Flan output:
+The results are saved to `<case_name>.nc`, a netCDF file with the input
+options, the background and the impurity density, flow and charge at
+every frame, and with a sputtered source what happened at the wall. See
+[Output File](../reference/output-file.md) for everything in it. The
+`flan` environment has plotting helpers for it, e.g.:
 
 ```python
 import flan_plots
@@ -184,10 +177,14 @@ fp = flan_plots.FlanPlots("my_case.nc")
 fp.plot_frame_xy("nz", frame=0, z0=0.0)  # Impurity density at z = 0
 ```
 
+A Gkeyll background is also saved to `bkg_from_pgkyl_*` files the first
+time it's read, so later runs start faster (see
+[Gkeyll Backgrounds](backgrounds/gkeyll.md#saved-background-files)).
+
 ## Running with a job script
 
-On a cluster, compile on a login node as above, then submit the run as a job.
-There are example job scripts for:
+On a cluster, compile on a login node as above, then submit the run as a
+job. There are example job scripts for:
 
 - [Perlmutter](machines/perlmutter.md)
 - [Omega](machines/omega.md)

@@ -1,6 +1,53 @@
 # Walls and Sputtering Runs
 
-## Setting up a run
+Material walls are faces of the background where particles land rather
+than leave: the divertor targets and, on a SOLEDGE3X mesh, the main wall
+too. With a sputtered source, the background plasma sputters impurity
+atoms off them, and Flan follows those atoms, tallies where they land
+back, and can let what lands sputter or reflect again. This page is
+about setting up and reading such a run; the physics is described in
+[Plasma-Wall Interaction](../physics/plasma-wall/wall-surfaces.md).
+
+## Which faces are walls
+
+| Background | Walls |
+|---|---|
+| Gkeyll | The z ends set to `"wall"` (`min_zbound_type`, `max_zbound_type`), where the field lines end on the targets |
+| SOLEDGE3X | The wall the mask chi marks, everywhere the plasma touches it |
+| HERMES | The divertor targets, the y ends of the legs and private flux regions |
+| Slab | The face set with `slab_wall` |
+
+## Turning it on
+
+A sputtered source needs a wall, a yield table for the background ions on
+the wall material, and the OpenADAS rates, since the atoms start neutral
+and must ionize:
+
+```cpp
+inpts["imp_source_opt"] = "sputter";
+inpts["sput_table_file"] = "/path/to/flan/data/sputtering/D_on_W.h5";
+inpts["imp_atom_num"] = 74;           // the table's target
+inpts["imp_mass_amu"] = 183.84;
+inpts["imp_iz_recomb"] = "on";
+inpts["openadas_root"] = "/path/to/openadas";
+inpts["openadas_year"] = 50;
+```
+
+The sheath field is on by default (`sheath_model = "brooks"`). Each part
+can be added on top:
+
+| To add | Options | See |
+|---|---|---|
+| Light impurity ions (C, O, ...) sputtering too | `sput_proj_*` | [Sputtering](../physics/plasma-wall/sputtering.md#impurity-ions-sputtering-the-wall) |
+| Self-sputtering by what lands | `sput_self = "on"`, `sput_self_table_file` | [Redeposition and Self-Sputtering](../physics/plasma-wall/redeposition.md) |
+| Reflection of what lands | `sput_reflect = "on"` | [Reflection](../physics/plasma-wall/reflection.md) |
+| A different sheath profile, or none | `sheath_model` | [The Sheath](../physics/plasma-wall/sheath.md) |
+
+The tables in `data/sputtering/` are listed in
+[Yield and Reflection Tables](../reference/tables.md).
+
+
+## Choosing the settings
 
 - **Particles.** Each wall element only gets a few particles unless
   `imp_num` is well above the number of elements (thousands per toroidal

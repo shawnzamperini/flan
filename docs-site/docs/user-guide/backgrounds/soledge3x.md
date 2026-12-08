@@ -2,7 +2,7 @@
 
 Flan can follow impurities in a SOLEDGE3X plasma background, set with
 `bkg_source = "soledge3x"`. This page explains how SOLEDGE3X backgrounds
-work in Flan and what is different from Gkeyll backgrounds. An example
+work in Flan. An example
 input is `regression/s3x_example.cpp`, and the options are listed under
 [SOLEDGE3X](../../reference/input-options.md#soledge3x) on the Input Options page.
 
@@ -93,6 +93,17 @@ step in a cell inside the wall is absorbed.
 The buffers (`imp_xbound_buffer`, etc.) still apply at absorbing, wall and
 core faces, but in cell-index units for x and y (e.g., 0.5 is half a
 cell).
+
+## Walls
+
+SOLEDGE3X doesn't fit its mesh to the wall: the mesh runs past it, and
+the wall mask chi marks the cells inside it. With
+`imp_source_opt = "sputter"`, the wall the plasma touches is the
+staircase of cell faces between plasma and wall cells, with its
+direction and area taken from the mesh's wall outline (see
+[Wall Surfaces](../../physics/plasma-wall/wall-surfaces.md#soledge3x-a-wall-mask)).
+A particle that ends a step inside the wall (with `s3x_chi_absorb = "on"`)
+lands on the element between that cell and the one it came from.
 
 ## Ghost cells
 
@@ -224,3 +235,19 @@ Compared with the face fluxes of a 3D turbulent run, averaged over phi
 
 Zhdanov's closure, which some runs use, and the heat flux carried by the
 current are not included; the conductivity is Braginskii's either way.
+
+## Output
+
+The output file has the multi-zone layout, with each zone's wall mask
+`chi` and cell corners for plotting (see
+[Output File](../../reference/output-file.md#multi-zone-runs)).
+`python/plot_multizone.py` plots the impurity density or any background
+quantity in the (R, Z) plane. The output is large for a full mesh, since
+every zone stores its background and output for every frame.
+
+## Limits
+
+- Axisymmetric meshes only.
+- One main ion species.
+- No neutrals: the impurities see only the ions and electrons.
+- The background is used frame by frame, interpolated linearly in time.
