@@ -1512,10 +1512,11 @@ namespace Options
 	*
 	* Boundary condition at the minimum x boundary.
 	*
-	* Valid values are "absorbing", "periodic" and "core". An invalid value
-	* stops the run. Also sets the control integer returned by
-	* min_xbound_type_int() to 0 for "absorbing", 1 for "periodic", 2 for
-	* "core".
+	* Valid values are "absorbing", "periodic", "core" and "wall". "wall"
+	* is a material wall, such as a divertor target where field lines end
+	* (Zones::face_wall). An invalid value stops the run. Also sets the
+	* control integer returned by min_xbound_type_int() to 0 for
+	* "absorbing", 1 for "periodic", 2 for "core", 4 for "wall".
 	*
 	* @param min_xbound_type New value of the min_xbound_type option.
 	*/
@@ -1523,7 +1524,7 @@ namespace Options
 	{
 		// Only assign if valid option, leaving as default if not
 		if (check_input<std::string>("min_xbound_type", min_xbound_type,
-			{"absorbing", "periodic", "core"}))
+			{"absorbing", "periodic", "core", "wall"}))
 		{
 			m_min_xbound_type = min_xbound_type;
 		}
@@ -1532,6 +1533,7 @@ namespace Options
 		if (min_xbound_type == "absorbing") m_min_xbound_type_int = 0;
 		else if (min_xbound_type == "periodic") m_min_xbound_type_int = 1;
 		else if (min_xbound_type == "core") m_min_xbound_type_int = 2;
+		else if (min_xbound_type == "wall") m_min_xbound_type_int = 4;
 	}
 
 	/**
@@ -1539,10 +1541,11 @@ namespace Options
 	*
 	* Boundary condition at the maximum x boundary.
 	*
-	* Valid values are "absorbing", "periodic" and "core". An invalid value
-	* stops the run. Also sets the control integer returned by
-	* max_xbound_type_int() to 0 for "absorbing", 1 for "periodic", 2 for
-	* "core".
+	* Valid values are "absorbing", "periodic", "core" and "wall". "wall"
+	* is a material wall, such as a divertor target where field lines end
+	* (Zones::face_wall). An invalid value stops the run. Also sets the
+	* control integer returned by max_xbound_type_int() to 0 for
+	* "absorbing", 1 for "periodic", 2 for "core", 4 for "wall".
 	*
 	* @param max_xbound_type New value of the max_xbound_type option.
 	*/
@@ -1550,7 +1553,7 @@ namespace Options
 	{
 		// Only assign if valid option, leaving as default if not
 		if (check_input<std::string>("max_xbound_type", max_xbound_type,
-			{"absorbing", "periodic", "core"}))
+			{"absorbing", "periodic", "core", "wall"}))
 		{
 			m_max_xbound_type = max_xbound_type;
 		}
@@ -1559,6 +1562,7 @@ namespace Options
 		if (max_xbound_type == "absorbing") m_max_xbound_type_int = 0;
 		else if (max_xbound_type == "periodic") m_max_xbound_type_int = 1;
 		else if (max_xbound_type == "core") m_max_xbound_type_int = 2;
+		else if (max_xbound_type == "wall") m_max_xbound_type_int = 4;
 	}
 
 	/**
@@ -1566,10 +1570,11 @@ namespace Options
 	*
 	* Boundary condition at the minimum y boundary.
 	*
-	* Valid values are "absorbing", "periodic" and "core". An invalid value
-	* stops the run. Also sets the control integer returned by
-	* min_ybound_type_int() to 0 for "absorbing", 1 for "periodic", 2 for
-	* "core".
+	* Valid values are "absorbing", "periodic", "core" and "wall". "wall"
+	* is a material wall, such as a divertor target where field lines end
+	* (Zones::face_wall). An invalid value stops the run. Also sets the
+	* control integer returned by min_ybound_type_int() to 0 for
+	* "absorbing", 1 for "periodic", 2 for "core", 4 for "wall".
 	*
 	* @param min_ybound_type New value of the min_ybound_type option.
 	*/
@@ -1577,7 +1582,7 @@ namespace Options
 	{
 		// Only assign if valid option, leaving as default if not
 		if (check_input<std::string>("min_ybound_type", min_ybound_type,
-			{"absorbing", "periodic", "core"}))
+			{"absorbing", "periodic", "core", "wall"}))
 		{
 			m_min_ybound_type = min_ybound_type;
 		}
@@ -1586,6 +1591,7 @@ namespace Options
 		if (min_ybound_type == "absorbing") m_min_ybound_type_int = 0;
 		else if (min_ybound_type == "periodic") m_min_ybound_type_int = 1;
 		else if (min_ybound_type == "core") m_min_ybound_type_int = 2;
+		else if (min_ybound_type == "wall") m_min_ybound_type_int = 4;
 	}
 
 	/**
@@ -1593,10 +1599,11 @@ namespace Options
 	*
 	* Boundary condition at the maximum y boundary.
 	*
-	* Valid values are "absorbing", "periodic" and "core". An invalid value
-	* stops the run. Also sets the control integer returned by
-	* max_ybound_type_int() to 0 for "absorbing", 1 for "periodic", 2 for
-	* "core".
+	* Valid values are "absorbing", "periodic", "core" and "wall". "wall"
+	* is a material wall, such as a divertor target where field lines end
+	* (Zones::face_wall). An invalid value stops the run. Also sets the
+	* control integer returned by max_ybound_type_int() to 0 for
+	* "absorbing", 1 for "periodic", 2 for "core", 4 for "wall".
 	*
 	* @param max_ybound_type New value of the max_ybound_type option.
 	*/
@@ -1604,7 +1611,7 @@ namespace Options
 	{
 		// Only assign if valid option, leaving as default if not
 		if (check_input<std::string>("max_ybound_type", max_ybound_type,
-			{"absorbing", "periodic", "core"}))
+			{"absorbing", "periodic", "core", "wall"}))
 		{
 			m_max_ybound_type = max_ybound_type;
 		}
@@ -1613,6 +1620,7 @@ namespace Options
 		if (max_ybound_type == "absorbing") m_max_ybound_type_int = 0;
 		else if (max_ybound_type == "periodic") m_max_ybound_type_int = 1;
 		else if (max_ybound_type == "core") m_max_ybound_type_int = 2;
+		else if (max_ybound_type == "wall") m_max_ybound_type_int = 4;
 	}
 
 	/**
@@ -1620,11 +1628,14 @@ namespace Options
 	*
 	* Boundary condition at the minimum z boundary.
 	*
-	* Valid values are "absorbing", "periodic", "core" and "lcfs". "lcfs"
-	* is periodic for particles inside the last closed flux surface
-	* (x < lcfs_x) and absorbing outside it. An invalid value stops the run.
+	* Valid values are "absorbing", "periodic", "core", "lcfs" and "wall".
+	* "lcfs" is periodic for particles inside the last closed flux surface
+	* (x < lcfs_x) and absorbing outside it. "wall" is a material wall,
+	* such as a divertor target where field lines end (Zones::face_wall).
+	* An invalid value stops the run.
 	* Also sets the control integer returned by min_zbound_type_int() to 0 for
-	* "absorbing", 1 for "periodic", 2 for "core", 3 for "lcfs".
+	* "absorbing", 1 for "periodic", 2 for "core", 3 for "lcfs", 4 for
+	* "wall".
 	*
 	* @param min_zbound_type New value of the min_zbound_type option.
 	*/
@@ -1632,7 +1643,7 @@ namespace Options
 	{
 		// Only assign if valid option, leaving as default if not
 		if (check_input<std::string>("min_zbound_type", min_zbound_type,
-			{"absorbing", "periodic", "core", "lcfs"}))
+			{"absorbing", "periodic", "core", "lcfs", "wall"}))
 		{
 			m_min_zbound_type = min_zbound_type;
 		}
@@ -1642,6 +1653,7 @@ namespace Options
 		else if (min_zbound_type == "periodic") m_min_zbound_type_int = 1;
 		else if (min_zbound_type == "core") m_min_zbound_type_int = 2;
 		else if (min_zbound_type == "lcfs") m_min_zbound_type_int = 3;
+		else if (min_zbound_type == "wall") m_min_zbound_type_int = 4;
 	}
 
 	/**
@@ -1649,11 +1661,14 @@ namespace Options
 	*
 	* Boundary condition at the maximum z boundary.
 	*
-	* Valid values are "absorbing", "periodic", "core" and "lcfs". "lcfs"
-	* is periodic for particles inside the last closed flux surface
-	* (x < lcfs_x) and absorbing outside it. An invalid value stops the run.
+	* Valid values are "absorbing", "periodic", "core", "lcfs" and "wall".
+	* "lcfs" is periodic for particles inside the last closed flux surface
+	* (x < lcfs_x) and absorbing outside it. "wall" is a material wall,
+	* such as a divertor target where field lines end (Zones::face_wall).
+	* An invalid value stops the run.
 	* Also sets the control integer returned by max_zbound_type_int() to 0 for
-	* "absorbing", 1 for "periodic", 2 for "core", 3 for "lcfs".
+	* "absorbing", 1 for "periodic", 2 for "core", 3 for "lcfs", 4 for
+	* "wall".
 	*
 	* @param max_zbound_type New value of the max_zbound_type option.
 	*/
@@ -1661,7 +1676,7 @@ namespace Options
 	{
 		// Only assign if valid option, leaving as default if not
 		if (check_input<std::string>("max_zbound_type", max_zbound_type,
-			{"absorbing", "periodic", "core", "lcfs"}))
+			{"absorbing", "periodic", "core", "lcfs", "wall"}))
 		{
 			m_max_zbound_type = max_zbound_type;
 		}
@@ -1671,6 +1686,7 @@ namespace Options
 		else if (max_zbound_type == "periodic") m_max_zbound_type_int = 1;
 		else if (max_zbound_type == "core") m_max_zbound_type_int = 2;
 		else if (max_zbound_type == "lcfs") m_max_zbound_type_int = 3;
+		else if (max_zbound_type == "wall") m_max_zbound_type_int = 4;
 	}
 
 	/**

@@ -1,0 +1,237 @@
+# Gkeyll Targets Plan
+
+**Status:** W0 (investigation) done and decisions settled 2026-12-08;
+W1 done; next: W2.
+
+This is a development plan. When it is finished the page is removed and
+what is worth keeping moves to the user and developer docs.
+
+## The goal
+
+A Gkeyll run should be able to treat the faces where field lines end on
+a material surface as walls: absorbing impurities onto surface elements,
+and sputtered by the plasma, with every sputtering feature (RustBCA
+yields, the sputtered source, deposition, prompt redeposition, the
+sheath, self-sputtering, reflection and impurity-projectile sputtering),
+on the CPU and the GPU.
+
+Today a Gkeyll background has none of this. Its faces come from the
+`*bound_type` options through `Zones::face_from_bound_type`, which knows
+only absorbing, periodic, core and LCFS faces. `Sputtering::Surface`
+finds wall elements in two ways: the staircase of a wall mask
+(SOLEDGE3X), and `find_wall_faces`, which turns x or y faces of a zone
+into elements when the zone's z is the toroidal angle (HERMES) or the
+zone is Cartesian (the straight slab, `slab_wall`). Neither fits a
+Gkeyll grid, and the run stops with "Sputtering surfaces need...".
+
+## What W0 found
+
+Scripts and numbers are in the scratch directory named in the roadmap;
+what follows is what they showed.
+
+### Which faces are targets
+
+- In field-aligned coordinates $\mathbf{b}\cdot\nabla x =
+  \mathbf{b}\cdot\nabla y = 0$, so field lines run along the x and y
+  faces and cross only the z faces. From the nodes alone, $|\mathbf{b}
+  \cdot\mathbf{n}|$ on the x and y faces is zero to rounding and clearly
+  nonzero on the z faces, so the faces where field lines end can be
+  found from the geometry, with no tie to what x, y and z mean. On the
+  test run they are the z ends, as expected, and not the y faces the
+  roadmap item named (y is periodic).
+- The geometry can't tell a material surface from a cut through the
+  plasma (a domain that stops short of the plate), and the Gkeyll output
+  files don't record the boundary conditions: the sheath condition is
+  only in the run's input. So which faces are walls has to be said by the
+  user (see decision 1), and the geometry can check it.
+- On the test run the target faces are clean: right-handed, regular end
+  cells, far from the clipped flux-surface top. Its plates are flat
+  horizontal lines (the input's tilted plate functions are commented
+  out), so the field meets them at well under a degree.
+
+### Geometry of the elements
+
+- A target face is a toroidal strip, periodic in y: (R, Z) of its nodes
+  don't depend on y, and the toroidal angle changes across y (the wedge)
+  and across x (the field line's shear). Its normal lies in the
+  poloidal plane. The area of a face cell is $|\mathbf{e}_x\times
+  \mathbf{e}_y|\,\Delta x\,\Delta y$, which matches the
+  (length × R × Δφ) of an axisymmetric strip.
+- On the face, $\mathbf{b}\cdot\mathbf{n} = 1/(|\mathbf{e}_z||\nabla z|)$
+  exactly, from the tangent basis alone.
+- The toroidal angle turns by radians along the end z cell, so Flan's
+  end point is a large fraction of a radian away from the face. The
+  Cartesian b, u and E stored there can't be dotted with the face's
+  normal without being turned to the face's angle first (on the test
+  run this happens not to matter, since its normal is vertical).
+- The Gkeyll reader has no cell-corner positions (`grid_X`, `grid_Y`,
+  `grid_Z` are declared but never filled). The face geometry has to come
+  from the node splines (`GkylGeometry::basis_from_nodes`, evaluated on
+  the face), not from the Background's arrays as `find_wall_faces` does.
+- `find_wall_faces` handles x and y faces only, and the per-particle
+  code shares that assumption: `sample_birth` places atoms on an x or y
+  face with z taken as the toroidal angle, `add_at_wall_face` keys
+  elements by the cell along the face and k, `rebirth` clamps z to the
+  element's toroidal range, and `element_normal` and
+  `Sheath::field_at` turn (n_R, n_Z) with `pos[2]` as the angle.
+  `Sheath::distance` already works for any face axis.
+
+### Plasma at the targets
+
+- Flan's grid edges in z coincide with Gkeyll's domain ends, so Flan's
+  end faces are Gkeyll's sheath boundaries. Gkeyll's DG data give the
+  values on the face itself; Flan's end point is a quarter of a Gkeyll
+  cell in. The flux there differs from the face's by tens of percent
+  (see decision 2).
+- Gkeyll's ions reach the boundary supersonic (Mach somewhat above 1 on
+  most of the face), with the collisional presheath resolved: the
+  presheath energy is in its $u_\parallel$.
+- Gkeyll's potential at the boundary, relative to its wall (0 unless the
+  run biases it), is the sheath drop its boundary condition uses. It is
+  somewhat below Flan's floating drop where Ti > Te, and falls toward 0
+  near the x ends, where the Poisson solve holds φ = 0.
+- Flan's sheath model already assumes the collisional presheath is in
+  the background's potential and adds only the magnetic presheath and
+  Debye drop, which is what Gkeyll's boundary condition stands for and
+  doesn't resolve. So nothing is double counted as long as the drop Flan
+  uses is the one from the boundary to the wall, and the 0.5 Te
+  presheath term of the formula isn't added on top of Gkeyll's flow
+  energy (see decision 3).
+- Summed into mean impact energies, Flan's formula and Gkeyll's own
+  drop + flow + thermal energy agree in the median but differ by tens of
+  percent across the profile.
+- At the grazing angles of the test run the E × B drift through the
+  plate is as large as the parallel flux, and largest near the x ends,
+  where φ = 0 is imposed (see decision 4).
+
+## Decisions
+
+Settled 2026-12-08. The rule for 2 to 4: a Gkeyll target is treated the
+same way as a target on the other backgrounds.
+
+1. **The targets are named by a `"wall"` value for the `*bound_type`
+   options**, giving `Zones::face_wall`. The run checks it against the
+   geometry: a `"wall"` face that field lines don't cross stops the run,
+   and an absorbing face that they do cross gets a note suggesting
+   `"wall"`. The slab keeps `slab_wall`.
+2. **The plasma at an element comes from the plasma cell next to the
+   wall**, as on SOLEDGE3X and HERMES. On a Gkeyll grid the end cell is
+   long along the field line, so its values differ from the face's by
+   more than on a grid packed toward the targets; physics/sputtering.md
+   says so.
+3. **The sheath drop and impact energies are Flan's floating drop and
+   formula**, as on the other backgrounds; Gkeyll's potential at the
+   boundary isn't used for them. No new physics, so no slab regression case is needed.
+   Since D impacts on W are near the sputtering threshold at
+   SOL temperatures, W5 compares offline (a scratch script, no code)
+   the source from Flan's energies with one from Gkeyll's drop and flow,
+   to show how much this choice moves the result.
+4. **`sput_flux_opt` keeps its default, `"parallel_exb"`.** The docs say
+   that on grazing targets the E × B part can be as large as the
+   parallel one, and that near Gkeyll's x boundaries it is set by
+   Gkeyll's Poisson boundary condition. W5 reports both flux parts.
+
+### Choices made in the plan (not open unless you say so)
+
+- **Elements on any face, in a third frame.** Besides "toroidal" (z is
+  the angle) and "Cartesian", an element can be "curvilinear": its
+  normal is kept in cylindrical components (n_R, n_φ, n_Z), and the
+  toroidal angle at a point on it is interpolated from its corners'
+  angles in the face's two computational coordinates. That is what
+  `element_normal`, `sample_birth`, `rebirth` and `Sheath::field_at`
+  use in place of `pos[2]`. A single Cartesian normal per element would
+  be simpler, but on a tilted plate its error would tilt the sheath
+  field toward b by more than b's own small angle to the wall.
+- **The Gkeyll reader builds the face geometry.** For each wall face it
+  evaluates the node splines on Flan's face grid: corner positions and
+  angles, the normal into the plasma from $\nabla$(face coordinate), the
+  area from $J|\nabla c|$, and $\mathbf{b}\cdot\mathbf{n}$. It stores
+  them on the Background as a plain list of face cells, which
+  `Surface::find_wall_faces` turns into elements. Sputtering stays free
+  of Gkeyll code.
+- **Vectors at the cell are turned to the element.** Where the source
+  dots b, u or E from the plasma cell with an element's normal, they are
+  turned about Z to the element's angle first (with
+  `Background::get_tor_angle`). On SOLEDGE3X and HERMES the turn is
+  about zero, so their results don't change.
+
+## Steps
+
+### W0: investigate
+
+Done 2026-12-08: see above.
+
+### W1: the option
+
+Per decision 1: the `"wall"` bound type (options.cpp,
+`face_from_bound_type`), the geometric check, input-options.md. Face
+code only; with nothing else done a `"wall"` face absorbs as an
+absorbing face does, counted as hitting the wall.
+
+Done 2026-12-08:
+
+- `"wall"` is a value of all six face `*bound_type` options (control
+  integer 4), turned into `Zones::face_wall`. The bound types reach the
+  GPU as face codes in the zones, so `OptionsDevice` didn't change, and
+  `save_results` saves the strings as they are.
+- `Background::field_line_crossing` gives the smallest and largest
+  $|\mathbf{b}\cdot\mathbf{n}|$ over each face's cells, from B and the
+  reciprocal basis at the same points (no turn needed).
+  `Background::check_wall_faces`, run for Gkeyll backgrounds after the
+  summary, stops the run on a `"wall"` face the field runs along, prints
+  the walls with the range of angles between B and them, and notes
+  absorbing faces that field lines end on.
+- The slab stops on a `"wall"` bound type, pointing to `slab_wall`.
+- Tests: `WallBoundType.*` (the option, the crossing on the slab at
+  three field angles against cos a and sin a, the check) and a case in
+  `SlabWall.Checks`; `face_from_bound_type(4)` in `ZonesCPU`. ctest CPU
+  (36) and GPU (58, without MPI) pass; reg_drifts 42/42, CPU and GPU.
+- On the test run, both z ends as walls are accepted and an x face as a
+  wall stops the run; impurities absorbed there count as wall hits on
+  the CPU and the GPU.
+
+### W2: face geometry and the element builder
+
+- `GkylGeometry`: the face geometry from the node splines.
+- `SurfaceElement`, `ElementsView`, `build_flat`: the curvilinear frame
+  (n_φ, corner angles, the face axis), and z faces in
+  `find_wall_faces`.
+- Unit tests in `tests/test_gkyl_geometry_cpu.cpp` style on the analytic
+  torus and helix geometries, with straight and tilted end plates:
+  normals, areas (summed against the analytic strip),
+  $\mathbf{b}\cdot\mathbf{n}$, corner angles across the y period.
+
+### W3: per-particle code, CPU and GPU together
+
+In `sputtering_hd.h` and `sheath_hd.h`: the angle at a point on an
+element, births on any face (inset along the face's axis), deposition
+keys on any face with the y wrap, `rebirth`, `Sheath::field_at`. The
+Sheath's per-element thickness along the normal for z faces. Device
+copies of the new arrays. Tests: the existing `*_cpu` and `*_cuda`
+sputtering and sheath tests unchanged, plus a z-face case each. The
+regression suite (slab wall cases, drifts) and a SOLEDGE3X/HERMES
+unchanged-default check.
+
+### W4: the plasma at the targets
+
+Vectors from the plasma cell turned to the element's angle in the
+source. Check in Gkeyll's source whether its z-boundary flux includes
+E × B (for the docs). Console output: the surface summary and the
+source summary for Gkeyll targets through `Output`.
+
+### W5: the real case
+
+Before (absorbing z faces) and after (`"wall"`), CPU and GPU: compare
+the deposition on each target with the impurity flux Flan reports at the
+faces, and the sputtered source with flux × yield × area from the
+moments (the W0 scripts give the fluxes independently). Self-sputtering
+and reflection on, then a projectile case. The offline comparison of
+decision 3, and the parallel and E × B flux parts of decision 4. Numbers in the scratch
+directory.
+
+### W6: docs and wrap-up
+
+input-options.md, the Gkeyll files section of running/running-flan.md,
+physics/sputtering.md (targets on a Gkeyll background, the drop and
+energies), code-structure.md (the curvilinear frame in "Code shared by
+the CPU and GPU"). Roadmap and memory updated; this page removed.

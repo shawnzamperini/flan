@@ -146,12 +146,12 @@ backgrounds work and what isn't included.
 | Option | Type | Default | Description |
 |---|---|---|---|
 | `tbound_type` | string | `"absorbing"` | Boundary condition at the start and end of the background time range. Valid values: `"absorbing"`, `"periodic"`. A background with one time frame is steady and has no time range, so this does nothing there: particles run until they are absorbed or reach `imp_max_time`. |
-| `min_xbound_type` | string | `"absorbing"` | Boundary condition at the minimum x boundary. Valid values: `"absorbing"`, `"periodic"`, `"core"`. |
-| `max_xbound_type` | string | `"absorbing"` | Boundary condition at the maximum x boundary. Valid values: `"absorbing"`, `"periodic"`, `"core"`. |
-| `min_ybound_type` | string | `"absorbing"` | Boundary condition at the minimum y boundary. Valid values: `"absorbing"`, `"periodic"`, `"core"`. |
-| `max_ybound_type` | string | `"absorbing"` | Boundary condition at the maximum y boundary. Valid values: `"absorbing"`, `"periodic"`, `"core"`. |
-| `min_zbound_type` | string | `"absorbing"` | Boundary condition at the minimum z boundary. Valid values: `"absorbing"`, `"periodic"`, `"core"`, `"lcfs"`. `"lcfs"` is periodic for particles inside the last closed flux surface (`x < lcfs_x`) and absorbing outside it (assumes x increases outward). It must be used on both z sides. |
-| `max_zbound_type` | string | `"absorbing"` | Boundary condition at the maximum z boundary. Valid values: `"absorbing"`, `"periodic"`, `"core"`, `"lcfs"`. See `min_zbound_type`. |
+| `min_xbound_type` | string | `"absorbing"` | Boundary condition at the minimum x boundary. Valid values: `"absorbing"`, `"periodic"`, `"core"`, `"wall"`. `"wall"` is a material wall, such as a divertor target: particles that reach it are absorbed and counted as hitting the wall. It is for Gkeyll backgrounds, on a face that field lines end on (the z ends of open field lines); the run stops if the field runs along the face, and notes absorbing faces that field lines end on. The slab sets its wall with `slab_wall` instead. |
+| `max_xbound_type` | string | `"absorbing"` | Boundary condition at the maximum x boundary. Valid values: `"absorbing"`, `"periodic"`, `"core"`, `"wall"`. See `min_xbound_type` for `"wall"`. |
+| `min_ybound_type` | string | `"absorbing"` | Boundary condition at the minimum y boundary. Valid values: `"absorbing"`, `"periodic"`, `"core"`, `"wall"`. See `min_xbound_type` for `"wall"`. |
+| `max_ybound_type` | string | `"absorbing"` | Boundary condition at the maximum y boundary. Valid values: `"absorbing"`, `"periodic"`, `"core"`, `"wall"`. See `min_xbound_type` for `"wall"`. |
+| `min_zbound_type` | string | `"absorbing"` | Boundary condition at the minimum z boundary. Valid values: `"absorbing"`, `"periodic"`, `"core"`, `"lcfs"`, `"wall"`. `"lcfs"` is periodic for particles inside the last closed flux surface (`x < lcfs_x`) and absorbing outside it (assumes x increases outward). It must be used on both z sides. See `min_xbound_type` for `"wall"`. |
+| `max_zbound_type` | string | `"absorbing"` | Boundary condition at the maximum z boundary. Valid values: `"absorbing"`, `"periodic"`, `"core"`, `"lcfs"`, `"wall"`. See `min_zbound_type`. |
 | `lcfs_x` | float | `0.0` | x coordinate of the last closed flux surface. Required (must be inside the background x range) when the z boundaries are `"lcfs"`. |
 | `lcfs_y` | float | `0.0` | y coordinate of the last closed flux surface. |
 | `lcfs_z` | float | `0.0` | z coordinate of the last closed flux surface. |

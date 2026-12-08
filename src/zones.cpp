@@ -1390,9 +1390,9 @@ namespace Zones
 	/**
 	* Converts a Gkeyll-style *bound_type option into a face code.
 	*
-	* The bound types are 0 = absorbing, 1 = periodic, 2 = core and 3 =
-	* lcfs (z faces only). A periodic face connects the zone to itself. Any other value stops the
-	* run with Errors::fatal_error.
+	* The bound types are 0 = absorbing, 1 = periodic, 2 = core, 3 = lcfs
+	* (z faces only) and 4 = wall. A periodic face connects the zone to
+	* itself. Any other value stops the run with Errors::fatal_error.
 	*
 	* @param bound_type Value of a *bound_type_int option.
 	* @param zone Zone the face belongs to.
@@ -1406,6 +1406,7 @@ namespace Zones
 			case 1: return zone;
 			case 2: return face_core;
 			case 3: return face_lcfs;
+			case 4: return face_wall;
 		}
 		Errors::fatal_error("Bound type " + std::to_string(bound_type)
 			+ " has no matching face code.");

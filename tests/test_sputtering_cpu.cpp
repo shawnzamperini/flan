@@ -2438,6 +2438,65 @@ TEST(SlabWall, Checks)
 	EXPECT_EXIT(Sputtering::Surface {Background::read_bkg(
 		slab_wall_options("none"))}, testing::ExitedWithCode(EXIT_FAILURE),
 		"slab_wall");
+
+	// The slab's wall is set by slab_wall, not by a "wall" bound type
+	auto bound_wall {slab_wall_options("none")};
+	bound_wall.set_min_zbound_type("wall");
+	EXPECT_EXIT(Background::read_bkg(bound_wall),
+		testing::ExitedWithCode(EXIT_FAILURE), "set with slab_wall");
+}
+
+// "wall" is a value of every face's *bound_type, with its own control
+// integer, which face_from_bound_type turns into a wall face
+TEST(WallBoundType, Option)
+{
+	Options::Options opts {};
+	opts.set_min_xbound_type("wall");
+	opts.set_max_ybound_type("wall");
+	opts.set_min_zbound_type("wall");
+	opts.set_max_zbound_type("wall");
+	EXPECT_EQ(opts.min_xbound_type(), "wall");
+	EXPECT_EQ(opts.min_xbound_type_int(), 4);
+	EXPECT_EQ(opts.max_ybound_type_int(), 4);
+	EXPECT_EQ(opts.min_zbound_type_int(), 4);
+	EXPECT_EQ(opts.max_zbound_type_int(), 4);
+	EXPECT_EQ(Zones::face_from_bound_type(opts.max_zbound_type_int(), 0),
+		Zones::face_wall);
+}
+
+// On the straight slab B = (cos a, -sin a, 0): it crosses the x faces
+// with |b . n| = cos a and the y faces with sin a, and runs along the z
+// faces, on every cell of each face
+TEST(WallBoundType, FieldLineCrossing)
+{
+	for (const double angle : {0.0, 30.0, -60.0})
+	{
+		const auto bkg {Background::read_bkg(slab_wall_options("none",
+			angle))};
+		const auto c {Background::field_line_crossing(bkg, 0)};
+		const double a {angle * Constants::pi / 180.0};
+		const std::array<double, Zones::num_faces> expected {
+			std::cos(a), std::cos(a), std::abs(std::sin(a)),
+			std::abs(std::sin(a)), 0.0, 0.0};
+		for (int f {}; f < Zones::num_faces; ++f)
+		{
+			ASSERT_TRUE(c[f].any) << "face " << f;
+			EXPECT_NEAR(c[f].min_bn, expected[f], 1e-12) << "face " << f;
+			EXPECT_NEAR(c[f].max_bn, expected[f], 1e-12) << "face " << f;
+		}
+	}
+}
+
+// A wall the field runs along can't be reached by the plasma, so
+// check_wall_faces stops the run; one the field crosses is accepted. The
+// slab's ymin wall is along B at slab_b_angle = 0 and crossed at 30 deg.
+TEST(WallBoundType, CheckWallFaces)
+{
+	EXPECT_EXIT(Background::check_wall_faces(Background::read_bkg(
+		slab_wall_options("ymin"))), testing::ExitedWithCode(EXIT_FAILURE),
+		"runs along the y min face");
+	Background::check_wall_faces(Background::read_bkg(
+		slab_wall_options("ymin", 30.0)));
 }
 
 // A return is prompt if it comes by prompt_by, and is tallied by element

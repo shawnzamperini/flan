@@ -117,8 +117,9 @@ TEST(ZonesCPU, SingleZoneFromBoundTypes)
 	EXPECT_EQ(Zones::face_from_bound_type(1, 0), 0);
 	EXPECT_EQ(Zones::face_from_bound_type(2, 0), Zones::face_core);
 	EXPECT_EQ(Zones::face_from_bound_type(3, 0), Zones::face_lcfs);
-	EXPECT_EXIT(Zones::face_from_bound_type(4, 0),
-		testing::ExitedWithCode(EXIT_FAILURE), "Bound type 4");
+	EXPECT_EQ(Zones::face_from_bound_type(4, 0), Zones::face_wall);
+	EXPECT_EXIT(Zones::face_from_bound_type(5, 0),
+		testing::ExitedWithCode(EXIT_FAILURE), "Bound type 5");
 
 	auto [x, gx] = uniform(10, -0.1, 0.1);
 	auto [y, gy] = uniform(20, 0.0, 1.0);

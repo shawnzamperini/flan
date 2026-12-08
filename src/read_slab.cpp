@@ -17,6 +17,7 @@
 #include <algorithm>
 #include <cmath>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "background.h"
@@ -152,6 +153,24 @@ namespace Slab
 				"(slab_major_radius = 0) without slab_efield_y, "
 				"slab_efield_y_rate or slab_bgrad_y.");
 		}
+		// The slab's wall is set by slab_wall, which also marks the zone
+		// Cartesian so the wall can be sputtered; a "wall" bound type would
+		// make a wall face without that
+		for (const auto& [name, type] : {
+			std::pair {"min_xbound_type", opts.min_xbound_type()},
+			std::pair {"max_xbound_type", opts.max_xbound_type()},
+			std::pair {"min_ybound_type", opts.min_ybound_type()},
+			std::pair {"max_ybound_type", opts.max_ybound_type()},
+			std::pair {"min_zbound_type", opts.min_zbound_type()},
+			std::pair {"max_zbound_type", opts.max_zbound_type()}})
+		{
+			if (type == "wall")
+			{
+				Errors::fatal_error(std::string {name} + " is \"wall\", "
+					"but the slab background's wall is set with slab_wall.");
+			}
+		}
+
 		const bool has_wall {opts.slab_wall() != "none"};
 		if (has_wall && bent)
 		{
