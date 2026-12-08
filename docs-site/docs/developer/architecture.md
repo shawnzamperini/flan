@@ -150,7 +150,7 @@ match the cell indices, and before the bounds check, which handles any
 face or zone the step crosses.
 
 The physics of each step is described in
-[Impurity Transport](../physics/orbits.md),
+[Orbits and the Push](../physics/orbits.md),
 [Collisions](../physics/collisions.md) and
 [Ionization/Recombination](../physics/ionization-recombination.md).
 

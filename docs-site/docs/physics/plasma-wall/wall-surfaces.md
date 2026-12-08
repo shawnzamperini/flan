@@ -1,8 +1,15 @@
 # Wall Surfaces
 
-The surfaces the plasma sputters are found by `Sputtering::Surface`
-(`src/sputtering.cpp`). How depends on whether the mesh is fitted to the
-wall.
+A wall is made of *surface elements*, one per cell face on it. Each has
+a position, an area, a unit normal into the plasma and the plasma cell
+in front of it. The plasma sputters each element with the flux and
+energies of that cell ([Sputtering](sputtering.md)), the sheath's field
+is measured from it ([The Sheath](sheath.md)), and particles that land
+are tallied on it ([Redeposition](redeposition.md)), so the output has
+the gross and net erosion along the wall.
+
+The elements are built by `Sputtering::Surface` (`src/sputtering.cpp`).
+How depends on whether the background's grid is fitted to the wall.
 
 ## HERMES: grids fitted to the targets
 
@@ -10,8 +17,8 @@ A hypnotoad grid ends at the divertor targets, so the targets are the
 zone faces Flan marks as wall faces (the y ends of the legs and PFRs).
 Every cell face on a target is a surface element with its own normal,
 pointing into the plasma, and its own area, which are the target's. There
-is no wall mask and nothing to correct, so the rest of this section,
-about SOLEDGE3X, doesn't apply. The outer edges of the SOL and the PFRs
+is no wall mask and nothing to correct, unlike on a SOLEDGE3X mesh
+(below). The outer edges of the SOL and the PFRs
 are absorbing faces, not walls, and aren't sputtered.
 
 ## Slab: one wall face
@@ -103,3 +110,18 @@ doesn't include), and the element falls back to the face's own normal and
 area. The same happens everywhere if the mesh file has no outline. How
 many elements fall back depends on how closely a mesh's chi follows its
 outline.
+
+## Limitations
+
+- **Atoms start on the staircase** (SOLEDGE3X). An atom starts at a
+  staircase face, but its direction is about the outline's normal, which
+  can be tilted from the face's. A direction that points back through
+  the face goes into the wall cell, and the atom is absorbed on its first
+  step (with `s3x_chi_absorb = "on"`). For a cosine distribution, that's
+  0.8% of atoms where the two normals are 10° apart, 7% at 30° and 15% at
+  45°. Starting positions are also off the real wall by up to about a
+  cell.
+- **Gkeyll plasma from the end cell.** On Gkeyll targets everything but
+  $\hat{\mathbf{b}}\cdot\hat{\mathbf{n}}$ comes from the end cell,
+  whose center can be well up the field line from the plate. A finer grid
+  near the targets would bring it closer.

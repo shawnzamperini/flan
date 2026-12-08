@@ -102,6 +102,44 @@ So an ion of charge $Z$ falling from rest through the drop hits the wall
 with $Ze\Delta\phi$ to about $10^{-3}$, at time steps from $10^{-10}$
 to $10^{-8}$ s.
 
-## What it leaves out
+## Options
 
-- **Secondary electron emission**, which would lower the drop.
+| Option | What it sets |
+|---|---|
+| `sheath_model` | `"brooks"` (default), `"borodkina"` or `"off"` |
+| `sheath_fd` | The Debye sheath's share of the drop, in place of the one from the angle |
+| `sheath_drop` | The drop over $T_e$, in place of the floating drop |
+
+See [Input Options](../../reference/input-options.md#sheath).
+
+## Limitations
+
+- **No secondary electron emission**, which would lower the drop.
+- **An analytic profile.** The field is a function of the distance from
+  the wall alone, set by the plasma of the cell next to it, with no
+  collisions or time dependence inside the sheath. Comparing the two
+  models shows how much a result depends on the profile's shape.
+- **Only in the cells next to the wall.** In a cell thinner than the
+  sheath, the part of the drop beyond it is left out; the run says how
+  much.
+
+## Verification
+
+Energy conservation through the drop, the impact angles against
+Borodkina and Tsvetkov's distributions, and prompt redeposition with the
+sheath are checked in
+[Sputtering and the Sheath](../../verification/sputtering.md).
+
+## References
+
+- J. N. Brooks, "Near-surface sputtered particle transport for an oblique
+  incidence magnetic field plasma", *Phys. Fluids B* **2**, 1858 (1990).
+- I. E. Borodkina and I. V. Tsvetkov, "Modelling of charged particle
+  dynamics in the sheath and plasma-facing surface sputtering", *Physics
+  Procedia* **71**, 25 (2015).
+- P. C. Stangeby, "The Chodura sheath for angles of a few degrees between
+  the magnetic field and the surface of divertor targets and limiters",
+  *Nucl. Fusion* **52**, 083012 (2012).
+- D. Coulette and G. Manfredi, "Kinetic simulations of the Chodura and
+  Debye sheaths for magnetic fields with grazing incidence", *Plasma Phys.
+  Control. Fusion* (2016), arXiv:1509.04479.

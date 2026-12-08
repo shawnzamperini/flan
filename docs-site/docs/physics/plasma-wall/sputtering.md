@@ -6,18 +6,16 @@ tungsten from divertor targets. How many atoms come out per incident ion is
 the sputtering yield $Y$, which depends on the projectile, the wall
 material, and the ion's energy and angle of incidence.
 
-With `imp_source_opt = "sputter"`, Flan follows the atoms the background
-plasma sputters off the wall of a SOLEDGE3X background, off the targets of
-a HERMES background, or off a wall face of the slab background. Impurity
-ions in the plasma, such as C or O, can sputter it too
-([Impurity ions sputtering the wall](#impurity-ions-sputtering-the-wall)). The
-sheath's electric field pulls the ions they become back to the wall
-([The sheath](sheath.md#the-sheath)), and with `sput_self = "on"` the impurities
-landing on the wall sputter more of it
-([Self-sputtering](redeposition.md#self-sputtering)). All of this runs on GPUs
-as well as the CPU. The regression cases `reg_prompt_redep`,
-`reg_sheath_angles`, `reg_sheath_impacts`, `reg_self_sputter` and
-`reg_reflection` check it (see `regression/README.md`).
+With `imp_source_opt = "sputter"`, Flan works out the rate the
+background plasma sputters atoms off each part of the wall (the
+[wall surfaces](wall-surfaces.md) of any background), and the particles
+it follows are those atoms. This page covers the yields, the source and
+how the atoms start. What happens to them next is on the other
+Plasma-Wall Interaction pages: the [sheath](sheath.md) pulls the ions
+they become back to the wall, they are tallied where they land
+([redeposition](redeposition.md)), and what lands can sputter more
+([self-sputtering](redeposition.md#self-sputtering)) or bounce off
+([reflection](reflection.md)). All of it runs on GPUs as well as the CPU.
 
 ## Where the yields come from
 
@@ -27,13 +25,12 @@ A BCA code follows the incident ion and the target atoms it sets moving
 through a series of two-body collisions, and counts the target atoms that
 leave the surface with enough energy to escape.
 
-RustBCA is installed into the `flan` conda environment when the
-environment is set up (see [Installation](../../user-guide/installation.md#rustbca)),
-pinned to version 3.0.0 (commit `51bee88`). The tables are made ahead of
-time with `python/rustbca_yields.py`, which calls RustBCA's
-`sputtering_yield` function, and are kept in the repository in
-`data/sputtering/`. Running Flan doesn't need RustBCA, only making a new
-table does.
+The yields are tabulated ahead of time, on a grid of energies and angles,
+by `python/rustbca_yields.py`, which calls RustBCA's `sputtering_yield`
+function (RustBCA 3.0.0, commit `51bee88`). The tables are kept in
+`data/sputtering/`, so running Flan doesn't need RustBCA. How they're
+made, and the tables there are, is in
+[Yield and Reflection Tables](../../reference/tables.md).
 
 `sputtering_yield` simulates a single-element, semi-infinite target with a
 flat surface. It uses RustBCA's default models, which can't be changed
@@ -419,62 +416,30 @@ run stops.
   For D on W this is the energy range that matters most at typical
   divertor temperatures, so the uncertainty in the yield is largest where
   it counts.
-- **No sputtering by other impurities** in the plasma, or by the
-  followed impurity on a wall of another material. Only the followed
-  impurity is reflected, off its own wall material (W on W), and the
-  D$^+$ isn't.
-- **Reflection at low energy.** BCA is least reliable at the tens of eV
-  most W lands with, and there RustBCA and TRIM.SP differ by a factor of
-  2 to 3 in $R_N$ (see [Validation](../../verification/self-sputtering.md#reflection)).
-- **Reflected atoms are neutral** and start where the particle hit. The
-  table's atoms are for a flat, fresh surface, and a point's distribution
-  is represented by 256 atoms.
 - **D$^+$ impacts from a one-dimensional model.** The D$^+$ energies and
   angles come from test ions in a uniform plasma and the analytic sheath
   field (see [D⁺ impacts from the sheath](#d-impacts-from-the-sheath)),
   with the $\mathbf{E}\times\mathbf{B}$ part of the flux given the same
   ones. With `sput_impact_opt = "formula"` every ion hits at the fixed
-  `sput_angle_val`. The impurities' own impacts come from the push.
-- **Gkeyll plasma from the end cell.** On Gkeyll targets everything but
-  $\hat{\mathbf{b}}\cdot\hat{\mathbf{n}}$ comes from the end cell, whose
-  center can be well up the field line from the plate. A finer grid
-  near the targets would bring it closer.
-- **Atoms start on the staircase.** An atom starts at a staircase face,
-  but its direction is about the outline's normal, which can be tilted
-  from the face's. A direction that points back through the face goes
-  into the wall cell, and the atom is absorbed on its first step (with
-  `s3x_chi_absorb = "on"`). For a cosine distribution, that's 0.8% of
-  atoms where the two normals are 10° apart, 7% at 30° and 15% at 45°.
-  Starting positions are also off the real wall by up to about a cell.
+  `sput_angle_val`.
+- **Impurity projectiles** come in at given concentrations and charge
+  states (see [Impurity ions sputtering the wall](#impurity-ions-sputtering-the-wall)).
 - **Sputtered atoms' distributions.** The Thompson energy and cosine
-  angle distributions are the usual approximations. RustBCA could give the
-  real distributions for each impact energy and angle instead.
+  angle distributions are the usual approximations. RustBCA could give
+  the real distributions for each impact energy and angle instead.
+- **Where the wall is.** How well the elements follow the real wall
+  depends on the background; see [Wall Surfaces](wall-surfaces.md).
+
+## Verification
+
+The source with the sheath's D$^+$ impacts, the impurity projectiles'
+rates and the atoms started from them are checked in
+[Sputtering and the Sheath](../../verification/sputtering.md).
 
 ## References
 
 - J. Drobny and D. Curreli, "RustBCA: A high-performance
   binary-collision-approximation code for ion-material interactions",
   *J. Open Source Softw.* **6**, 3298 (2021).
-- W. Eckstein, "Sputtering yields", in *Sputtering by Particle Bombardment*,
-  Topics Appl. Phys. **110**, 33 (2007).
-- W. Eckstein, "Calculated sputtering, reflection and range values",
-  IPP Report 9/132 (2002).
-- W. Eckstein, "Sputtering, reflection and range values for plasma edge
-  codes", IPP Report 9/117 (1998).
-- W. Eckstein, "Self-sputtering and reflection", IPP Report 9/54 (1985).
 - M. W. Thompson, "The energy spectrum of ejected atoms during the high
   energy sputtering of gold", *Philos. Mag.* **18**, 377 (1968).
-- G. Fussmann et al., "High-Z elements as target materials in fusion
-  devices", in *Plasma Physics and Controlled Nuclear Fusion Research
-  1994*, IAEA, Vol. 2, p. 143 (1995).
-- J. N. Brooks, "Near-surface sputtered particle transport for an oblique
-  incidence magnetic field plasma", *Phys. Fluids B* **2**, 1858 (1990).
-- I. E. Borodkina and I. V. Tsvetkov, "Modelling of charged particle
-  dynamics in the sheath and plasma-facing surface sputtering", *Physics
-  Procedia* **71**, 25 (2015).
-- P. C. Stangeby, "The Chodura sheath for angles of a few degrees between
-  the magnetic field and the surface of divertor targets and limiters",
-  *Nucl. Fusion* **52**, 083012 (2012).
-- D. Coulette and G. Manfredi, "Kinetic simulations of the Chodura and
-  Debye sheaths for magnetic fields with grazing incidence", *Plasma Phys.
-  Control. Fusion* (2016), arXiv:1509.04479.

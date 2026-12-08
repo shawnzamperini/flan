@@ -78,8 +78,8 @@ Backgrounds](../user-guide/backgrounds/gkeyll.md).
 | `gkyl_frame_end` | int | `1` | Last Gkeyll frame to load. The range from `gkyl_frame_start` to `gkyl_frame_end` is inclusive. |
 | `gkyl_elec_name` | string | `"elc"` | Name of the electron species in the Gkeyll simulation. |
 | `gkyl_ion_name` | string | `"ion"` | Name of the main ion species in the Gkeyll simulation. |
-| `gkyl_elec_mass_amu` | float | `0.000548` | Electron mass used in the Gkeyll simulation (amu). |
-| `gkyl_ion_mass_amu` | float | `2.014` | Main ion mass used in the Gkeyll simulation (amu). |
+| `gkyl_elec_mass_amu` | float | `0.000548` | Electron mass used in the Gkeyll simulation (amu). Also the slab background's electron mass. |
+| `gkyl_ion_mass_amu` | float | `2.014` | Main ion mass used in the Gkeyll simulation (amu). Also the slab background's ion mass. |
 | `gkyl_file_type` | string | `"binary"` | File format of the Gkeyll output. Valid values: `"binary"`. |
 | `gkyl_moment_type` | string | `"bimaxwellian"` | Type of moment files in the Gkeyll output. Collisions need `"bimaxwellian"`, which provides the ion parallel flow and perpendicular velocity used to calculate the background flow. Valid values: `"bimaxwellian"`, `"maxwellian"`, `"m0m1m2"`. |
 | `gkyl_heat_flux` | string | `"auto"` | Where the parallel conductive heat fluxes for the thermal force come from. `"moments"`: calculated from the third moments `M3par` and `M3perp`, which Gkeyll saves when `GKYL_F_MOMENT_M3PAR` and `GKYL_F_MOMENT_M3PERP` are in each species' `diag_moments`; every frame must have them for both species, or the run stops. `"conduction"`: calculated as q_par = -kappa_par grad_par T with Braginskii's kappa_par (`gkyl_kappa_*`, `gkyl_nu_frac`), for runs without them. `"auto"`: the moments if the first frame has them, the conduction otherwise. `"off"`: none, so no thermal force. Nothing extra is read when the thermal force or Nanbu collisions are off. Valid values: `"auto"`, `"moments"`, `"conduction"`, `"off"`. See [Thermal force](../physics/thermal-force.md#gkeyll). |
@@ -213,9 +213,9 @@ See [Orbits and the Push](../physics/orbits.md).
 
 | Option | Type | Default | Description |
 |---|---|---|---|
-| `imp_time_step_opt` | string | `"constant"` | Whether the impurity time step is constant or variable. Valid values: `"constant"`, `"variable"`. |
+| `imp_time_step_opt` | string | `"constant"` | Whether the impurity time step is constant or variable. Valid values: `"constant"`, `"variable"`. `"variable"` is accepted but not implemented yet: the step is always `imp_time_step`. |
 | `imp_time_step` | float | `1e-8` | Impurity time step (s). |
-| `imp_time_step_min` | float | `1e-12` | Minimum impurity time step when the time step is variable (s). |
+| `imp_time_step_min` | float | `1e-12` | Minimum impurity time step when the time step is variable (s). Not used yet (see `imp_time_step_opt`). |
 | `imp_max_time` | float | `1e10` | Maximum time a particle is followed for (s). A particle that exceeds it is killed and counted in a warning at the end of the run. |
 
 ## Collisions and the thermal force

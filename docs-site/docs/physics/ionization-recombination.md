@@ -4,8 +4,7 @@ As an impurity moves through the plasma, its charge state changes through
 electron-impact ionization and recombination. Flan models both as random events
 whose probabilities come from OpenADAS rate coefficients. They are turned on with
 `imp_iz_recomb = "on"`, and are applied once per time step, at the start of
-each pass through the main loop (see
-[Impurity Transport](orbits.md#the-main-loop)).
+each step (see [Orbits and the Push](orbits.md#each-time-step)).
 
 ## Rate coefficients
 
@@ -41,7 +40,7 @@ when they are read in (`OpenADAS::read_rate_coefficients` in `src/openadas.cpp`)
 ### Interpolation
 
 For each particle, $n_e$ and $T_e$ are interpolated to the particle's position and
-time, the same way as in the [Boris push](orbits.md#field-interpolation).
+time, the same way as the fields for the [push](orbits.md#fields-at-the-particle).
 The rate coefficient for the particle's charge state is then bilinearly
 interpolated in $(T_e, n_e)$ from the table.
 
@@ -82,14 +81,16 @@ step.
 The CPU version is `OpenADAS::ioniz_recomb` (`src/openadas.cpp`), and the GPU
 version is `ioniz_recomb_kernel` (`src/cuda/openadas.cu`).
 
-### Neutrals
+A neutral ($Z = 0$) can ionize to $Z = 1$ using the $Z = 0 \to 1$ SCD
+coefficient, but it can't recombine, so $P_\text{rec} = 0$. Once it's
+ionized, it is pushed by the fields and starts to undergo collisions (see
+[Neutrals](orbits.md#neutrals)).
 
-!!! note "Neutrals are handled correctly"
-    A neutral ($Z = 0$) can ionize to $Z = 1$ using the $Z = 0 \to 1$ SCD
-    coefficient, but it can't recombine, so $P_\text{rec} = 0$. Once it's
-    ionized, it is pushed by the fields and starts to undergo collisions. See
-    [Impurity Transport](orbits.md#neutrals) and
-    [Collisions](collisions.md#neutrals).
+`imp_iz_max_charge` caps the charge a particle can ionize to. It's for
+comparing with models that leave out further ionization, such as
+Fussmann's prompt redeposition (see
+[Sputtering and the Sheath](../verification/sputtering.md)); by default
+there is no cap.
 
 ## Choosing the time step
 
@@ -99,19 +100,20 @@ The update also allows at most one ionization or recombination per step. Both
 mean the time step must be short compared to the ionization and recombination
 times, $1/(S_Z n_e)$ and $1/(\alpha_Z n_e)$.
 
-If $P > 1$, the event always happens and the true rate is underestimated. Flan
-counts how often this happens, and prints a warning at the end of the run:
+If $P > 1$, the event always happens and the true rate is underestimated.
+Flan counts how often this happens and warns at the end of the run, e.g.:
 
 ```
-Warning: Ionization probability was > 1.0 for N particles. Consider using a smaller time step.
+The ionization probability in a step was above 1 N times. Use a smaller
+imp_time_step.
 ```
 
-(and similarly for recombination). The counter is incremented each time step that the
-probability is above 1, so $N$ counts particle-steps rather than unique particles. If these warnings
-show up for more than a handful of particle-steps, reduce `imp_time_step`. This is most
+(and similarly for recombination). $N$ counts particle-steps rather than
+particles. If the warning shows up for more than a handful of
+particle-steps, reduce `imp_time_step`. This is most
 likely for low charge states in hot, dense plasma, where ionization is fastest.
 
-## When the model is valid
+## Limitations
 
 **Valid when:**
 
@@ -134,3 +136,23 @@ likely for low charge states in hot, dense plasma, where ionization is fastest.
   included.
 - **More than one charge change per step.** See
   [Choosing the time step](#choosing-the-time-step).
+
+## Options
+
+| Option | What it sets |
+|---|---|
+| `imp_iz_recomb` | Ionization and recombination on or off |
+| `openadas_root`, `openadas_year` | Where the rate files are, and which year |
+| `imp_iz_max_charge` | The highest charge a particle can ionize to (-1 for none) |
+| `imp_time_step` | The step, which must be short compared with the atomic times |
+
+See [Input Options](../reference/input-options.md#ionization-and-recombination).
+
+## Verification
+
+The rates are used directly from the tables, and their interpolation is
+covered by unit tests. The prompt redeposition cases
+([Sputtering and the Sheath](../verification/sputtering.md)) depend on
+the W⁰ ionization rate and check it indirectly. A regression case for the
+balance of ionization and recombination in a uniform plasma, against
+coronal equilibrium, is still to be written.

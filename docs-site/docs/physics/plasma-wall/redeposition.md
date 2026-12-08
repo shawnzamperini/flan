@@ -1,15 +1,18 @@
 # Redeposition and Self-Sputtering
 
+Most sputtered atoms come back to the wall: they ionize close to it, and
+their gyration, the sheath's field and the flow carry them back. Where
+they land, and how much of the wall erodes net, is what a sputtering run
+is mostly for. What lands can sputter more of the wall in turn.
+
 ## Redeposition
 
 With `imp_source_opt = "sputter"`, Flan also tallies where the sputtered
 atoms land back on the wall (`Sputtering::Deposition`). On a SOLEDGE3X
 background, an atom that moves into a wall cell (chi = 1) is absorbed and
 put on the surface element between that wall cell and the plasma cell it
-came from. On a HERMES background, or the slab with a wall, an atom
-absorbed at a wall face is put on the element of the face it crossed.
-Since every
-atom's weight is the atoms/s it stands for, adding up the weights landing
+came from. On the other backgrounds, an atom absorbed at a wall face is put on the
+element of the face it crossed. Since every atom's weight is the atoms/s it stands for, adding up the weights landing
 on an element gives the rate atoms are redeposited there, and subtracting
 that from the element's source (averaged over the run) gives its net
 erosion. How long after being sputtered each atom landed, and its charge
@@ -112,3 +115,27 @@ The tallies are in the `sputtering` group (see
 A summary is printed at the end of the run: $T$ and $T/S$, the
 multiplication both ways, what landed with its mean yield, energy and
 angle, the deepest generation and what roulette ended.
+
+## Limitations
+
+- **Self-sputtering yields near threshold.** The ions landing on the
+  wall have tens of eV, where the W on W yield rises steeply and BCA is
+  least reliable, so the multiplication is uncertain at low $T_e$.
+- **Atoms land where they cross the wall.** There is no sticking
+  coefficient other than reflection, and nothing about the surface
+  changes as material is deposited or eroded.
+
+## Verification
+
+Prompt redeposition is checked against Fussmann's model, with and
+without the sheath, in
+[Sputtering and the Sheath](../../verification/sputtering.md), and the
+chain of self-sputtering generations against its analytic sum in
+[Self-Sputtering and Reflection](../../verification/self-sputtering.md).
+
+## References
+
+- G. Fussmann et al., "High-Z elements as target materials in fusion
+  devices", in *Plasma Physics and Controlled Nuclear Fusion Research
+  1994*, IAEA, Vol. 2, p. 143 (1995).
+- W. Eckstein, "Self-sputtering and reflection", IPP Report 9/54 (1985).

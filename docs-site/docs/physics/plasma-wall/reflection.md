@@ -93,3 +93,26 @@ $R_N$, and the reflected atoms' rate, mean energy and angle.
   leaves the wall, as a self-sputtered atom's does, so a few late
   reflections can make the run's slowest chains longer. The cost of each
   step doesn't change.
+
+## Limitations
+
+- **Reflection at low energy.** BCA is least reliable at the tens of eV
+  most W lands with, and there RustBCA and TRIM.SP differ by a factor of
+  2 to 3 in $R_N$ (see [Verification](../../verification/self-sputtering.md#reflection)).
+- **Reflected atoms are neutral** and start where the particle hit. The
+  table's atoms are for a flat, fresh surface, and a point's distribution
+  is represented by 256 atoms.
+- **Only the followed impurity** is reflected, off its own wall material
+  (W on W). The background D$^+$ isn't.
+
+## Verification
+
+The chain of reflections and the reflected atoms' start, against a
+constant table, are checked in
+[Self-Sputtering and Reflection](../../verification/self-sputtering.md).
+
+## References
+
+- W. Eckstein, "Sputtering, reflection and range values for plasma edge
+  codes", IPP Report 9/117 (1998).
+- W. Eckstein, "Self-sputtering and reflection", IPP Report 9/54 (1985).

@@ -164,7 +164,20 @@ Its device copy (`to_device`) is used by the GPU kernel
 particle with the particle's generator. The time spent is reported as
 "Anomalous diffusion" in the timing summary.
 
-The regression case `reg_anom_diffusion` compares the counts in each
-cell and time frame with the diffusion equation with absorbing walls,
-on the straight slab and, for the geometric drift, the bent slab (see
-`regression/README.md`).
+## Limitations
+
+- **Constant coefficients.** $D$ is the same everywhere, for every
+  charge state and in every frame. A profile $D(\rho)$ would also need
+  the drift from the gradient of $D$.
+- **No pinch.** There is no convective velocity across the field, only
+  diffusion.
+- **A model, not physics.** The coefficients stand in for transport the
+  background doesn't resolve, and have to be chosen, e.g., to match the
+  background's own anomalous coefficients or a measurement.
+
+## Verification
+
+`reg_anom_diffusion` compares the counts in each cell and frame with the
+diffusion equation with absorbing walls, on the straight slab and, for
+the geometric drift, the bent slab; see
+[Anomalous Diffusion](../verification/diffusion.md) in Verification.

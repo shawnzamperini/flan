@@ -351,10 +351,12 @@ and on the CPU and the GPU.
 
 ## Using it
 
-The thermal force is on by default, so with a SOLEDGE3X or Gkeyll
-background nothing needs to be set, on the CPU or the GPU: the heat fluxes
-come from the face fluxes (SOLEDGE3X) or the third moments (Gkeyll) if the
-files have them, and from the conduction otherwise. To compare with a run without it:
+The thermal force is on by default, so with a SOLEDGE3X, HERMES or
+Gkeyll background nothing needs to be set, on the CPU or the GPU: the
+heat fluxes come from the face fluxes (SOLEDGE3X) or the third moments
+(Gkeyll) if the files have them, and from the conduction otherwise. On
+the slab they're set with `slab_heat_flux_i` and `_e`. To compare with a
+run without it:
 
 ```cpp
 inpts["imp_thermal_force"] = "off";
@@ -377,7 +379,8 @@ What Flan does in each situation:
   on a slow, heavy impurity. For lighter impurities, whose thermal speed
   isn't small next to the background ions', the collisions include the
   impurity's own motion. For carbon in deuterium this reproduces
-  Stangeby's mass-dependent ion coefficient (see [Tests](../verification/collisions.md#thermal-force)); other
+  Stangeby's mass-dependent ion coefficient (see
+  [Verification](#verification)); other
   mass ratios and the electron coefficient for light impurities haven't
   been checked.
 - **Fitted to a collisional plasma.** The push values are those of a
@@ -392,6 +395,13 @@ What Flan does in each situation:
 - **A few percent low.** Even with sub-cycling the force is somewhat
   below the fluid value, and more so where the cap on sub-steps is
   reached. See [The time step](#the-time-step).
+
+## Verification
+
+`reg_thermal_force` checks the drift of tungsten and carbon in a plasma
+with parallel heat fluxes against the fluid result, for each species'
+heat flux alone and together, with and without sub-cycling, and on the
+GPU; see [Collisions and the Thermal Force](../verification/collisions.md).
 
 ## References
 

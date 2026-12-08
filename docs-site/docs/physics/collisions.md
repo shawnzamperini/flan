@@ -3,7 +3,7 @@
 Impurity ions in Flan undergo Coulomb collisions with the background ions and
 electrons through the Nanbu collision model. Collisions are turned on with
 `imp_collisions = "nanbu"`, and are applied once per time step, just before the
-Boris push (see [Impurity Transport](orbits.md#the-main-loop)).
+Boris push (see [Orbits and the Push](orbits.md#each-time-step)).
 
 ## The Nanbu model
 
@@ -43,10 +43,9 @@ algorithms.
 ## Implementation
 
 The model lives in the `Collisions` namespace (`src/collisions.cpp`, and
-`src/cuda/collisions.cu` for the GPU). Every alive, charged particle collides first
-with the background ions and then with the background electrons (the
-`friction_force` test case skips electron collisions). For each species, the
-steps are as follows.
+`src/cuda/collisions.cu` for the GPU). Every charged particle being followed collides
+first with the background ions and then with the background electrons. For
+each species, the steps are as follows.
 
 ### 1. Sample a background particle
 
@@ -59,8 +58,11 @@ v_{b,j} \sim \mathcal{N}\!\left(u_j,\ \sqrt{T_b/m_b}\right),
 $$
 
 and the relative velocity is $\mathbf{g} = \mathbf{v}_a - \mathbf{v}_b$. The same
-flow velocity, from the Gkeyll ion moments, is used for both ions and electrons.
-The background masses come from `gkyl_ion_mass_amu` and `gkyl_elec_mass_amu`.
+flow velocity, the background's ion flow, is used for both ions and
+electrons.
+The background masses are the background's: from the plasma files for
+SOLEDGE3X, `hermes_ion_mass_amu` for HERMES, and `gkyl_ion_mass_amu` and
+`gkyl_elec_mass_amu` for Gkeyll and the slab.
 
 When the background has parallel heat fluxes and `imp_thermal_force = "on"`,
 the Maxwellian is skewed by the species' heat flux before sampling. This is
@@ -138,7 +140,7 @@ background:
 | $g$ | At least $10^{-3}$ m/s, to avoid dividing by zero in $s$ |
 | $\cos\chi$ | Clamped to $[-1, 1]$, to guard against rounding errors |
 
-## When the model is valid
+## Limitations
 
 The Nanbu model rests on a few assumptions. Each one is satisfied in typical
 edge and scrape-off layer plasmas, but each can break down.
@@ -193,3 +195,27 @@ sub-steps, each with a newly sampled background particle
   included.
 - **Neutral collisions matter.** As noted above, only Coulomb collisions with
   charged background species are modeled.
+
+## Options
+
+| Option | What it sets |
+|---|---|
+| `imp_collisions` | `"nanbu"` or `"off"` |
+| `imp_thermal_force` | Whether the background is skewed by its heat fluxes (see [Thermal Force](thermal-force.md)) |
+| `imp_coll_subcycle_target`, `imp_coll_subcycle_cap` | Collision sub-cycling |
+| `min_ne`, `min_te`, `min_ti` | Floors on the plasma used |
+| `gkyl_ion_mass_amu`, `gkyl_elec_mass_amu` | The background masses on Gkeyll and slab backgrounds |
+
+See [Input Options](../reference/input-options.md#collisions-and-the-thermal-force).
+
+## Verification
+
+The friction force on tungsten and carbon in a flowing plasma is checked
+against the Spitzer slowing-down time, with and without sub-cycling and
+on the GPU, in
+[Collisions and the Thermal Force](../verification/collisions.md).
+
+## References
+
+- K. Nanbu, "Theory of cumulative small-angle collisions in plasmas",
+  *Phys. Rev. E* **55**, 4642 (1997).
