@@ -1,7 +1,7 @@
 # Gkeyll Targets Plan
 
 **Status:** W0 (investigation) done and decisions settled 2026-12-08;
-W1 to W4 done; next: W5.
+W1 to W5 done; next: W6.
 
 This is a development plan. When it is finished the page is removed and
 what is worth keeping moves to the user and developer docs.
@@ -336,6 +336,46 @@ moments (the W0 scripts give the fluxes independently). Self-sputtering
 and reflection on, then a projectile case. The offline comparison of
 decision 3, and the parallel and E × B flux parts of decision 4. Numbers in the scratch
 directory.
+
+Done 2026-12-08 (GPU runs unless noted, 2,000 W unless noted; scripts
+and numbers in the scratch directory):
+
+- **The ion flux.** Flan's parallel flux on each element against one
+  worked out apart from Flan (n_e and u_par from the DG moments at
+  Flan's end points, |b . n| as the sine of B's angle to the plate from
+  the geqdsk): median ratio 1.001 and 1.003 on the two targets, totals
+  within 0.2% and 1.5%. The flux-tube b . n agrees with the geqdsk angle
+  within 3%. Elements where the flow leaves the plate get no parallel
+  flux, as they should.
+- **Before and after.** The same W start, z ends absorbing and then
+  `"wall"`, no sputtered source, 10,000 W: 6,073 and 5,985 end on the z
+  faces, within the noise (GPU runs aren't bitwise repeatable: the same
+  input gave 1,192 and 1,184 of 2,000). Run times are the same; with
+  blocking kernel launches every stage takes the same time.
+- **Flux parts (decision 4).** With `"parallel_exb"` 1.18e21 ions/s
+  reach the plates and the source is 2.86e17 atoms/s; with `"parallel"`
+  7.8e20 and 1.54e17. The E x B part of each element's flux is large and
+  changes sign across the plate: summed over a target it is negative,
+  but since an element's flux is max(0, parallel + E x B), it adds
+  where it points in and is cut off where it points out. It shifts the
+  source toward the inner target (four times the outer's), where it
+  falls on elements with high impact energies.
+- **Impact energies (decision 3).** With the run's fluxes held fixed and
+  the D on W table: test ions through the Brooks sheath (the default)
+  give 2.86e17 atoms/s at a flux-weighted mean of 190 and 250 eV on the
+  two targets; Flan's formula 1.97e17 (152, 195 eV; the run with
+  `sput_impact_opt = "formula"` gave 2.03e17); Gkeyll's own energy at the
+  face (e phi + m u_par^2 / 2 + T_par / 2 + T_perp, 135 and 141 eV) gives
+  nothing without a spread, since that's under the threshold, and about
+  2.5e16 with a Gamma(2) thermal spread: a tenth of Flan's. Near the
+  threshold the source depends strongly on the energy model.
+- **Self-sputtering and reflection** on: 1.35e16 atoms/s self-sputtered
+  (0.047 of the D source), reflection 1.1e15, chains to generation 3.
+  **C at 2% of n_e, coronal**: 2.84e18 atoms/s, 91% of the source, mean
+  charge 4.0.
+- **Time.** The test ions through the sheath take most of a CPU run
+  (8.7 of 9 minutes here: B meets the plates at under a degree); on the
+  GPU 1.5 minutes, and with `"formula"` 7 s.
 
 ### W6: docs and wrap-up
 
