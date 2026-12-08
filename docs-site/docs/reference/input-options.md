@@ -18,7 +18,7 @@ are grouped by what they control.
     match the table exactly. For example, `inpts["imp_num"] = 1e4` is a
     double, so use `inpts["imp_num"] = 10000` for an int option.
 
-## Simulation
+## Run control
 
 | Option | Type | Default | Description |
 |---|---|---|---|
@@ -28,12 +28,28 @@ are grouped by what they control.
 | `slot_cap` | int | `1048576` | Maximum number of particle slots, i.e., the most particles followed at once. The number of slots used is the smaller of this and `imp_num`. |
 | `print_interval` | int | `10` | Number of progress updates printed while particles are followed. For example, 10 prints an update every 10% of particles. |
 | `verbosity` | string | `"normal"` | How much Flan prints while it runs. `"quiet"`: the banner, warnings, errors, the output file and the total time. `"normal"`: what a user needs to follow and check a run. `"verbose"`: also details that help check a run, such as file paths and the time spent in each routine. `"debug"`: also details that only help when debugging Flan. See [Reading the Output](../user-guide/console-output.md). Valid values: `"quiet"`, `"normal"`, `"verbose"`, `"debug"`. |
+| `save_track` | string | `"off"` | Whether to save particle tracks to the output file. Valid values: `"off"`, `"on"`. |
 
 ## Background plasma
+
+Which background is read, and floors on its plasma. Each background has
+its own options below; see
+[Backgrounds](../user-guide/backgrounds/index.md).
 
 | Option | Type | Default | Description |
 |---|---|---|---|
 | `bkg_source` | string | `"gkeyll"` | Source of the background plasma: the slab background (a box of plasma in simple fields, set entirely by the `slab_*` options and used by the regression cases and unit tests), a Gkeyll simulation, a SOLEDGE3X simulation or a HERMES (JAX-Hermes3) simulation. Valid values: `"slab"`, `"gkeyll"`, `"soledge3x"`, `"hermes"`. |
+| `min_ne` | float | `1e15` | Lower limit on the electron density (m^-3). |
+| `min_te` | float | `0.1` | Lower limit on the electron temperature (eV). |
+| `min_ti` | float | `0.1` | Lower limit on the ion temperature (eV), applied when calculating collisions with the background ions and when sampling starting velocities with `imp_temp_start_opt = "main_ion"`. |
+
+## Slab background
+
+Used with `bkg_source = "slab"`. See [Slab
+Background](../user-guide/backgrounds/slab.md).
+
+| Option | Type | Default | Description |
+|---|---|---|---|
 | `slab_ne` | float | `1e19` | Electron (and ion) density of the slab background (m^-3). Only used with `bkg_source = "slab"`. |
 | `slab_te` | float | `10.0` | Electron temperature of the slab background (eV). Only used with `bkg_source = "slab"`. |
 | `slab_ti` | float | `10.0` | Ion temperature of the slab background (eV). Only used with `bkg_source = "slab"`. |
@@ -48,17 +64,11 @@ are grouped by what they control.
 | `slab_major_radius` | float | `0.0` | If above 0, the slab background's box is bent into a quarter of a torus of this major radius (m), to give the magnetic field curvature: x becomes the major radius R (from 2.5 cm inside to 2.5 cm outside this value), y the height Z and z the toroidal angle (0 to pi/2). The field is then toroidal with strength `slab_bmag` * `slab_major_radius` / R, and the flow and heat fluxes are along it. 0 is the straight slab, with the field along +X. Only used with `bkg_source = "slab"`. |
 | `slab_wall` | string | `"none"` | Which face of the slab background's box is a material wall, such as a divertor target: `"none"`, `"xmin"`, `"xmax"`, `"ymin"` or `"ymax"`. Particles that reach it are absorbed and counted as hitting the wall, and with `imp_source_opt = "sputter"` the plasma sputters it. It replaces what that face's `*bound_type` gives, and the face across from it can't be periodic. Only for a straight slab. Only used with `bkg_source = "slab"`. |
 | `slab_b_angle` | float | `0.0` | Angle (degrees, -90 to 90) the slab background's magnetic field is turned from +X toward -Y: B = `slab_bmag` (cos a, -sin a, 0), with the flow along it. With `slab_wall = "ymin"` it's the angle between the field and the wall, and the flow runs into the wall. Only for a straight slab without `slab_efield_y`, `slab_efield_y_rate` or `slab_bgrad_y`. Only used with `bkg_source = "slab"`. |
-| `min_ne` | float | `1e15` | Lower limit on the electron density (m^-3). |
-| `min_te` | float | `0.1` | Lower limit on the electron temperature (eV). |
-| `min_ti` | float | `0.1` | Lower limit on the ion temperature (eV), applied when calculating collisions with the background ions and when sampling starting velocities with `imp_temp_start_opt = "main_ion"`. |
-
-## Testing
-
-| Option | Type | Default | Description |
-|---|---|---|---|
-| `save_track` | string | `"off"` | Whether to save particle tracks to the output file. Valid values: `"off"`, `"on"`. |
 
 ## Gkeyll
+
+Used with `bkg_source = "gkeyll"`. See [Gkeyll
+Backgrounds](../user-guide/backgrounds/gkeyll.md).
 
 | Option | Type | Default | Description |
 |---|---|---|---|
@@ -82,7 +92,8 @@ are grouped by what they control.
 
 ## SOLEDGE3X
 
-Used with `bkg_source = "soledge3x"`. See [SOLEDGE3X Backgrounds](../user-guide/backgrounds/soledge3x.md).
+Used with `bkg_source = "soledge3x"`. See [SOLEDGE3X
+Backgrounds](../user-guide/backgrounds/soledge3x.md).
 
 | Option | Type | Default | Description |
 |---|---|---|---|
@@ -101,24 +112,8 @@ Used with `bkg_source = "soledge3x"`. See [SOLEDGE3X Backgrounds](../user-guide/
 
 ## HERMES
 
-Used with `bkg_source = "hermes"`. The background is read from a
-single-null hypnotoad grid and the run's output, and split into 6
-zones: 1 inner PFR, 2 core, 3 outer PFR, 4 inner leg, 5 main SOL and
-6 outer leg. In every zone, x and y are the grid's global cell indices
-(x counting the 2 guard cells on each side, so the separatrix is at
-x = `ixseps1`) and z is the toroidal angle in radians. The normalization
-must be the run's: for JAX-Hermes3 it's in the case's input JSON
-(`pars.norm`, `average_atomic_mass`, `zperiod`); for BOUT++ Hermes-3 the
-normalization and `zperiod` are read from the dump files, and the ion
-mass and conduction coefficients are in the run's `BOUT.settings` (`AA`,
-`kappa_coefficient` and `kappa_limit_alpha` of each species), which
-`python/check_hermes_conventions.py --format bout` prints. The plasma is
-interpolated, and differentiated in y, along the field line using the
-grid's `zShift`. The parallel heat fluxes the thermal force needs are
-calculated from the conduction (`hermes_heat_flux`), with the run's
-conduction coefficients (`kappa_coefficient_e` and `_i` in the JSON
-`pars`, or `BOUT.settings`). See [HERMES Backgrounds](../user-guide/backgrounds/hermes.md) for how HERMES
-backgrounds work and what isn't included.
+Used with `bkg_source = "hermes"`. See [HERMES
+Backgrounds](../user-guide/backgrounds/hermes.md).
 
 | Option | Type | Default | Description |
 |---|---|---|---|
@@ -141,7 +136,10 @@ backgrounds work and what isn't included.
 | `hermes_kappa_coef_i` | float | `3.9` | Ion parallel conduction coefficient (`kappa_coefficient` of the ions in the HERMES input). |
 | `hermes_kappa_limit_alpha` | float | `-1.0` | Flux limiter of the parallel conduction (`kappa_limit_alpha` in the HERMES input): kappa is divided by 1 + \|q_SH / q_fl\|, with q_fl = alpha n T sqrt(T / m). Zero or negative means no limit. |
 
-## Geometry and boundaries
+## Boundaries
+
+What happens to a particle at the edges of the background, in space and
+time.
 
 | Option | Type | Default | Description |
 |---|---|---|---|
@@ -168,19 +166,24 @@ backgrounds work and what isn't included.
     is set to `"periodic"`, Flan prints a warning and sets both sides to
     `"periodic"`.
 
-## Impurity properties
+## Impurity
 
 | Option | Type | Default | Description |
 |---|---|---|---|
 | `imp_atom_num` | int | `74` | Atomic number of the impurity. |
 | `imp_mass_amu` | float | `183.84` | Mass of the impurity (amu). |
-| `imp_init_charge` | int | `1` | Charge state the impurities start with. |
 
-## Impurity transport
+## Source and starting conditions
+
+How many particles are followed and where they start. See [Impurity
+Sources](../user-guide/sources.md).
 
 | Option | Type | Default | Description |
 |---|---|---|---|
 | `imp_num` | int | `1` | Total number of impurity particles to follow. |
+| `imp_source_opt` | string | `"manual"` | Where impurities come from. `"manual"` starts them where the `imp_*start_opt` options say. `"sputter"` makes them the atoms the background plasma sputters off the wall of a SOLEDGE3X background, the targets of a HERMES background, the `slab_wall` face of the slab, or the `"wall"` faces of a Gkeyll background: the rate off each part of the wall is calculated and saved to the output file, particles start from it neutral, and its total rate replaces `imp_source_scale_fact` (each particle stands for that rate / `imp_num` atoms/s). The `imp_*start_opt`, `imp_zone_start_val`, `imp_temp_start_opt` and `imp_init_charge` options aren't used then. Valid values: `"manual"`, `"sputter"`. |
+| `imp_source_scale_fact` | float | `1.0` | How many impurities the source releases, shared between the `imp_num` particles, so the density comes out in m^-3. For a source spread over time (`imp_tstart_opt = "full_range"` or `"range"`) it's a rate (atoms/s); for a pulse (`"single_value"`) it's a number of atoms. With the default of 1, the density is per atom/s (or per atom) of source. Each time frame's density is the density near that frame's time. Not used with `imp_source_opt = "sputter"`, which uses the sputtered rate instead. |
+| `imp_init_charge` | int | `1` | Charge state the impurities start with. |
 | `imp_tstart_opt` | string | `"single_value"` | How each impurity's starting time is chosen: a single value (`imp_tstart_val`), uniformly between `imp_trange_min` and `imp_trange_max`, or uniformly over the full background time range. Valid values: `"single_value"`, `"range"`, `"full_range"`. |
 | `imp_tstart_val` | float | `0.0` | Starting time of every impurity when `imp_tstart_opt` is `"single_value"` (s). |
 | `imp_trange_min` | float | `0.0` | Lower limit of the starting time range when `imp_tstart_opt` is `"range"` (s). |
@@ -203,52 +206,100 @@ backgrounds work and what isn't included.
 | `imp_vX_start_val` | float | `0.0` | Velocity in Cartesian X that every impurity starts with (m/s), added to the velocity sampled at the starting temperature. With `imp_temp_start_val = 0` every impurity starts with exactly this velocity. Not used for sputtered impurities. |
 | `imp_vY_start_val` | float | `0.0` | Same as `imp_vX_start_val`, in Cartesian Y (m/s). |
 | `imp_vZ_start_val` | float | `0.0` | Same as `imp_vX_start_val`, in Cartesian Z (m/s). |
+
+## Time step
+
+See [Orbits and the Push](../physics/orbits.md).
+
+| Option | Type | Default | Description |
+|---|---|---|---|
+| `imp_time_step_opt` | string | `"constant"` | Whether the impurity time step is constant or variable. Valid values: `"constant"`, `"variable"`. |
+| `imp_time_step` | float | `1e-8` | Impurity time step (s). |
+| `imp_time_step_min` | float | `1e-12` | Minimum impurity time step when the time step is variable (s). |
+| `imp_max_time` | float | `1e10` | Maximum time a particle is followed for (s). A particle that exceeds it is killed and counted in a warning at the end of the run. |
+
+## Collisions and the thermal force
+
+See [Collisions](../physics/collisions.md) and [Thermal
+Force](../physics/thermal-force.md).
+
+| Option | Type | Default | Description |
+|---|---|---|---|
 | `imp_collisions` | string | `"nanbu"` | Collision model for the impurities, either off or the Nanbu model. Valid values: `"off"`, `"nanbu"`. |
 | `imp_thermal_force` | string | `"on"` | Whether the Nanbu collisions include the electron and ion thermal forces, by colliding impurities with background distributions skewed by their parallel heat fluxes. The heat fluxes come from SOLEDGE3X (`s3x_heat_flux`), HERMES (`hermes_heat_flux`), Gkeyll (`gkyl_heat_flux`) or the slab (`slab_heat_flux_i`, `_e`); a background without them gets a warning that the thermal force isn't included. Valid values: `"off"`, `"on"`. |
 | `imp_coll_subcycle_target` | float | `0.03` | Collision sub-cycling: when a time step is too collisional for the Nanbu model, the collision is split into sub-steps, each with a newly sampled background particle, so that each has $s_0$ (the Nanbu $s$ for a background particle at its thermal speed) at or below this value. Smaller values bring friction and the thermal force closer to their fluid values and cost more sub-steps. Must be above 0. See [The time step](../physics/thermal-force.md#the-time-step). |
 | `imp_coll_subcycle_cap` | int | `128` | Largest number of sub-steps one collision is split into. `1` turns collision sub-cycling off. Must be at least 1. |
-| `imp_anom_diff_rad` | float | `0.0` | Anomalous diffusion coefficient across the flux surfaces (m^2/s), for steady backgrounds, where there is no turbulent transport across the field. Charged impurities are random walked along the radial direction: the part across B of the gradient of the background's flux-surface label (x for Gkeyll, SOLEDGE3X, HERMES and the bent slab; y for the straight slab, whose x is along B). Neutrals aren't moved. 0 turns it off. Must not be negative. See [Anomalous diffusion](../physics/anomalous-diffusion.md#anomalous-diffusion). |
-| `imp_anom_diff_binorm` | float | `0.0` | Anomalous diffusion coefficient in the binormal direction, b x r: within the flux surface and across B (m^2/s). See `imp_anom_diff_rad`. 0 turns it off. Must not be negative. |
-| `imp_time_step_opt` | string | `"constant"` | Whether the impurity time step is constant or variable. Valid values: `"constant"`, `"variable"`. |
-| `imp_time_step` | float | `1e-8` | Impurity time step (s). |
-| `imp_time_step_min` | float | `1e-12` | Minimum impurity time step when the time step is variable (s). |
-| `imp_source_scale_fact` | float | `1.0` | How many impurities the source releases, shared between the `imp_num` particles, so the density comes out in m^-3. For a source spread over time (`imp_tstart_opt = "full_range"` or `"range"`) it's a rate (atoms/s); for a pulse (`"single_value"`) it's a number of atoms. With the default of 1, the density is per atom/s (or per atom) of source. Each time frame's density is the density near that frame's time. Not used with `imp_source_opt = "sputter"`, which uses the sputtered rate instead. |
-| `imp_iz_recomb` | string | `"on"` | Whether impurity ionization and recombination are on. Valid values: `"off"`, `"on"`. |
-| `imp_iz_max_charge` | int | `-1` | Highest charge the impurity can ionize to. For regression cases that compare with models leaving out further ionization (such as Fussmann's prompt redeposition), not for physics runs. Below 0 there is no limit. |
-| `imp_max_time` | float | `1e10` | Maximum time a particle is followed for (s). A particle that exceeds it is killed and counted in a warning at the end of the run. |
 
-## Sputtering
+## Ionization and recombination
 
-Impurities sputtered off the walls of a SOLEDGE3X background, or the
-targets of a HERMES background, by the background plasma. See [Sputtering](../physics/plasma-wall/sputtering.md).
+See [Ionization and Recombination](../physics/ionization-recombination.md).
 
 | Option | Type | Default | Description |
 |---|---|---|---|
-| `imp_source_opt` | string | `"manual"` | Where impurities come from. `"manual"` starts them where the `imp_*start_opt` options say. `"sputter"` makes them the atoms the background plasma sputters off the wall of a SOLEDGE3X background, the targets of a HERMES background, the `slab_wall` face of the slab, or the `"wall"` faces of a Gkeyll background: the rate off each part of the wall is calculated and saved to the output file, particles start from it neutral, and its total rate replaces `imp_source_scale_fact` (each particle stands for that rate / `imp_num` atoms/s). The `imp_*start_opt`, `imp_zone_start_val`, `imp_temp_start_opt` and `imp_init_charge` options aren't used then. Valid values: `"manual"`, `"sputter"`. |
+| `imp_iz_recomb` | string | `"on"` | Whether impurity ionization and recombination are on. Valid values: `"off"`, `"on"`. |
+| `imp_iz_max_charge` | int | `-1` | Highest charge the impurity can ionize to. For regression cases that compare with models leaving out further ionization (such as Fussmann's prompt redeposition), not for physics runs. Below 0 there is no limit. |
+| `openadas_root` | string | `"undefined"` | Directory containing the OpenADAS rate coefficient files. |
+| `openadas_year` | int | `50` | Year of the OpenADAS data files to use. |
+
+## Anomalous diffusion
+
+See [Anomalous Diffusion](../physics/anomalous-diffusion.md).
+
+| Option | Type | Default | Description |
+|---|---|---|---|
+| `imp_anom_diff_rad` | float | `0.0` | Anomalous diffusion coefficient across the flux surfaces (m^2/s), for steady backgrounds, where there is no turbulent transport across the field. Charged impurities are random walked along the radial direction: the part across B of the gradient of the background's flux-surface label (x for Gkeyll, SOLEDGE3X, HERMES and the bent slab; y for the straight slab, whose x is along B). Neutrals aren't moved. 0 turns it off. Must not be negative. See [Anomalous diffusion](../physics/anomalous-diffusion.md#anomalous-diffusion). |
+| `imp_anom_diff_binorm` | float | `0.0` | Anomalous diffusion coefficient in the binormal direction, b x r: within the flux surface and across B (m^2/s). See `imp_anom_diff_rad`. 0 turns it off. Must not be negative. |
+
+## Sputtered source
+
+Used with `imp_source_opt = "sputter"`. See
+[Sputtering](../physics/plasma-wall/sputtering.md) and [Wall
+Surfaces](../physics/plasma-wall/wall-surfaces.md).
+
+| Option | Type | Default | Description |
+|---|---|---|---|
 | `sput_table_file` | string | `"undefined"` | Path to the sputtering yield table, e.g., `data/sputtering/D_on_W.h5`. Needed with `imp_source_opt = "sputter"`. |
 | `sput_flux_opt` | string | `"parallel_exb"` | Which part of the background ion flow carries ions onto the wall. `"parallel_exb"` is the parallel flow plus the E x B drift, `"parallel"` the parallel flow only. Valid values: `"parallel_exb"`, `"parallel"`. |
 | `sput_bohm_floor` | string | `"off"` | Whether the parallel flow onto the wall is at least the ion sound speed (the Bohm criterion), for backgrounds whose flow next to the wall is too slow. Valid values: `"off"`, `"on"`. |
-| `sheath_model` | string | `"brooks"` | The electric field of the sheath in front of the walls (magnetic presheath and Debye sheath), added to the push in the plasma cells next to a wall: `"off"`, `"brooks"` (Brooks' two exponentials, as in ERO and GITR) or `"borodkina"` (Borodkina and Tsvetkov's profile). Both split the floating drop between the layers by the field's angle to the wall. Particles that can reach the field in a time step are pushed in sub-steps that resolve it. Only used on backgrounds with wall surfaces (SOLEDGE3X, HERMES, or the slab with `slab_wall`); others go without. |
-| `sheath_fd` | double | `-1` | The share of the sheath drop in the Debye sheath, f_D, in place of the one from the field angle (1 − ln cos θ / λ_w). For comparing with models that fix it (Brooks' reference case uses 0.25) and for sensitivity studies. −1 works it out from the angle. |
-| `sheath_drop` | double | `-1` | The sheath drop in units of Te, e\|φ_wall\|/Te, in place of the floating drop (about 2.8 for D at Ti = Te). For comparing with models that fix it (Brooks uses 3) and for checks with a vanishing drop. −1 uses the floating drop. |
-| `sput_self` | string | `"off"` | Self-sputtering: impurities landing on a wall element sputter more atoms, with the yield from `sput_self_table_file` at their impact energy and angle. The particle carries on as one of the atoms it sputtered (neutral, Thompson energy, cosine direction, from where it hit) with its weight times the yield, so the tallies stay rates. With the sheath field off, an ion's impact energy gets Z times the floating drop. Needs `imp_source_opt = "sputter"`. Valid values: `"off"`, `"on"`. |
-| `sput_self_table_file` | string | `"undefined"` | Table for self-sputtering and reflection: the impurity on the wall material (e.g. `data/sputtering/W_on_W.h5`, made by `python/rustbca_yields.py W W`, with `--reflection` for reflection). Its target has to be the same as `sput_table_file`'s. |
-| `sput_self_min_weight` | float | `0.1` | Weight, as a fraction of a source particle's (the D+ source over `imp_num`), below which a self-sputtered or reflected particle plays Russian roulette: it carries on with this weight or ends, keeping the expected weight. 0 turns roulette off. |
-| `sput_self_max_gen` | int | `1000` | Most self-sputtering generations a particle can go through. A particle reaching it stops the run as a self-sputtering avalanche (multiplication near or above 1, so there is no steady self-sputtered rate). |
-| `sput_reflect` | string | `"off"` | Reflection: impurities landing on a wall element are reflected with the coefficient R_N from `sput_self_table_file` at their impact energy and angle. A landing of weight w carries on with weight w (R_N + Y) (Y the self-sputtering yield, 0 with `sput_self` off), as a reflected atom with probability R_N / (R_N + Y) and a sputtered one otherwise. A reflected atom is neutral, with the energy and direction of one of the table's reflected atoms (its share of the impact energy, its angle from the normal and its azimuth from the impact direction along the wall), and keeps its generation. What's reflected isn't counted as redeposited. Uses `sput_self_table_file`, `sput_self_min_weight` and the sheath settings as `sput_self` does. Needs `imp_source_opt = "sputter"` and a table made with `--reflection`. Valid values: `"off"`, `"on"`. |
-| `sput_reflect_max` | int | `1000` | Most times a particle can be reflected. A particle reaching it stops the run: each reflection keeps only part of the energy and roulette ends light particles, so chains this long mean something is wrong. |
-| `sput_angle_val` | float | `60` | Angle at which the ions (the background ions and any `sput_proj_*` species) hit the wall, in degrees from the surface normal. Used to look up the sputtering yield with `sput_impact_opt = "formula"`, and with `"sheath"` for impurity charge states too rare to get test ions. |
 | `sput_impact_opt` | string | `"sheath"` | Where the energies and angles the ions hit the wall with come from, for the sputtered source. `"sheath"`: D⁺ test ions pushed through the `sheath_model` field (with `sheath_fd` and `sheath_drop` if set), which gives the energies and angles together and puts about Ti more energy into the ions than the formula; each `sput_proj_*` charge state with more than 1e-3 of its species' ions gets test ions of its own, with about Ti / 2 more than the formula. It needs the sheath on: a run with `sheath_model = "off"` stops unless it sets `"formula"`. `"formula"`: the sheath and presheath energy plus a thermal energy at Ti, at the angle `sput_angle_val`. See [Sputtering](../physics/plasma-wall/sputtering.md#d-impacts-from-the-sheath). The test ions are pushed on the CPU, also for a GPU run. |
+| `sput_angle_val` | float | `60` | Angle at which the ions (the background ions and any `sput_proj_*` species) hit the wall, in degrees from the surface normal. Used to look up the sputtering yield with `sput_impact_opt = "formula"`, and with `"sheath"` for impurity charge states too rare to get test ions. |
 | `sput_max_wall_dist` | float | `2` | How far, in cell widths, the wall outline can be from a wall face before the face uses its own normal and area instead of the outline's. SOLEDGE3X only: HERMES targets always use their faces' own. |
+
+## Impurity projectiles
+
+Impurity ions in the plasma that sputter the wall besides the background
+ions. See [Impurity ions sputtering the
+wall](../physics/plasma-wall/sputtering.md#impurity-ions-sputtering-the-wall).
+
+| Option | Type | Default | Description |
+|---|---|---|---|
 | `sput_proj_atom_nums` | string | `"none"` | Impurity ions that sputter the wall besides the background ions, by atomic number, as a comma-separated list, e.g. `"6, 8"` for C and O. `"none"` for none. Each species has an entry at the same place in `sput_proj_concs`, `sput_proj_tables`, `sput_proj_charges` and `sput_proj_openadas_years`; the run stops if the lists don't agree. Atomic numbers must be at least 2 and not repeat. See [Sputtering](../physics/plasma-wall/sputtering.md#impurity-ions-sputtering-the-wall). |
 | `sput_proj_concs` | string | `"none"` | Ion density of each `sput_proj_atom_nums` species as a fraction of ne, e.g. `"0.02, 0.01"`. Its flux onto the wall is this fraction of the background ion flux. Each above 0 and at most 1. |
 | `sput_proj_tables` | string | `"none"` | Sputtering yield table of each `sput_proj_atom_nums` species on the wall material (e.g. C on W), made by `python/rustbca_yields.py`, as a comma-separated list of paths. `data/sputtering/` has He, B, C and O on W. The species' mass is taken from its table. |
 | `sput_proj_charges` | string | `"coronal"` | Charge state each `sput_proj_atom_nums` species hits the wall in: `coronal` for the coronal-equilibrium charge distribution of its ions at the wall's Te and ne (from its OpenADAS rates), or a fixed charge from 1 to its atomic number. A single `"coronal"` applies to all species, e.g. `"coronal, 6"` otherwise. Coronal equilibrium leaves out transport, which brings ions in from hotter plasma in higher charge states, so a fixed higher charge can be used to bracket it. |
 | `sput_proj_openadas_years` | string | `"none"` | OpenADAS year of each `sput_proj_atom_nums` species' ionization and recombination rates, read from `openadas_root`, e.g. `"89, 89"`. Needed for coronal species; an entry is `"none"` for a species with a fixed charge, and `"none"` alone if no species is coronal. |
 
-## OpenADAS
+## Sheath
+
+See [The Sheath](../physics/plasma-wall/sheath.md).
 
 | Option | Type | Default | Description |
 |---|---|---|---|
-| `openadas_root` | string | `"undefined"` | Directory containing the OpenADAS rate coefficient files. |
-| `openadas_year` | int | `50` | Year of the OpenADAS data files to use. |
+| `sheath_model` | string | `"brooks"` | The electric field of the sheath in front of the walls (magnetic presheath and Debye sheath), added to the push in the plasma cells next to a wall: `"off"`, `"brooks"` (Brooks' two exponentials, as in ERO and GITR) or `"borodkina"` (Borodkina and Tsvetkov's profile). Both split the floating drop between the layers by the field's angle to the wall. Particles that can reach the field in a time step are pushed in sub-steps that resolve it. Only used on backgrounds with wall surfaces (SOLEDGE3X, HERMES, or the slab with `slab_wall`); others go without. |
+| `sheath_fd` | float | `-1` | The share of the sheath drop in the Debye sheath, f_D, in place of the one from the field angle (1 − ln cos θ / λ_w). For comparing with models that fix it (Brooks' reference case uses 0.25) and for sensitivity studies. −1 works it out from the angle. |
+| `sheath_drop` | float | `-1` | The sheath drop in units of Te, e\|φ_wall\|/Te, in place of the floating drop (about 2.8 for D at Ti = Te). For comparing with models that fix it (Brooks uses 3) and for checks with a vanishing drop. −1 uses the floating drop. |
+
+## Self-sputtering and reflection
+
+See [Redeposition and
+Self-Sputtering](../physics/plasma-wall/redeposition.md) and
+[Reflection](../physics/plasma-wall/reflection.md).
+
+| Option | Type | Default | Description |
+|---|---|---|---|
+| `sput_self` | string | `"off"` | Self-sputtering: impurities landing on a wall element sputter more atoms, with the yield from `sput_self_table_file` at their impact energy and angle. The particle carries on as one of the atoms it sputtered (neutral, Thompson energy, cosine direction, from where it hit) with its weight times the yield, so the tallies stay rates. With the sheath field off, an ion's impact energy gets Z times the floating drop. Needs `imp_source_opt = "sputter"`. Valid values: `"off"`, `"on"`. |
+| `sput_self_table_file` | string | `"undefined"` | Table for self-sputtering and reflection: the impurity on the wall material (e.g. `data/sputtering/W_on_W.h5`, made by `python/rustbca_yields.py W W`, with `--reflection` for reflection). Its target has to be the same as `sput_table_file`'s. |
+| `sput_self_min_weight` | float | `0.1` | Weight, as a fraction of a source particle's (the D+ source over `imp_num`), below which a self-sputtered or reflected particle plays Russian roulette: it carries on with this weight or ends, keeping the expected weight. 0 turns roulette off. |
+| `sput_self_max_gen` | int | `1000` | Most self-sputtering generations a particle can go through. A particle reaching it stops the run as a self-sputtering avalanche (multiplication near or above 1, so there is no steady self-sputtered rate). |
+| `sput_reflect` | string | `"off"` | Reflection: impurities landing on a wall element are reflected with the coefficient R_N from `sput_self_table_file` at their impact energy and angle. A landing of weight w carries on with weight w (R_N + Y) (Y the self-sputtering yield, 0 with `sput_self` off), as a reflected atom with probability R_N / (R_N + Y) and a sputtered one otherwise. A reflected atom is neutral, with the energy and direction of one of the table's reflected atoms (its share of the impact energy, its angle from the normal and its azimuth from the impact direction along the wall), and keeps its generation. What's reflected isn't counted as redeposited. Uses `sput_self_table_file`, `sput_self_min_weight` and the sheath settings as `sput_self` does. Needs `imp_source_opt = "sputter"` and a table made with `--reflection`. Valid values: `"off"`, `"on"`. |
+| `sput_reflect_max` | int | `1000` | Most times a particle can be reflected. A particle reaching it stops the run: each reflection keeps only part of the energy and roulette ends light particles, so chains this long mean something is wrong. |

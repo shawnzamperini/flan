@@ -22,44 +22,11 @@ the atom came back within its first gyration, as in Fussmann's model of
 prompt redeposition. The rest come back later, after more ionization,
 drifts or collisions.
 
-A summary is printed at the end of the run: the redeposited rate and its
+The tallies are saved in the `sputtering` group (see
+[Output File](../../reference/output-file.md#deposition)), and
+a summary is printed at the end of the run: the redeposited rate and its
 share of the source, the share back within 1 µs, 10 µs, 100 µs and 1 ms,
-the mean charge when they land, and the prompt share of the source. The
-tallies are saved in the
-`sputtering` group:
-
-| Variable | Shape | Units | Contents |
-|---|---|---|---|
-| `source_mean` | (element) | atoms/s | Sputtered rate averaged over the frames' windows |
-| `redeposited` | (element) | atoms/s | Rate atoms land back on the element |
-| `net_erosion` | (element) | atoms/s | `source_mean - redeposited`, negative where more land than leave |
-| `lifetime_edges` | (lifetime_edge) | s | Edges of the time since birth bins, 10 per decade from 10$^{-10}$ to 10$^{-1}$ s |
-| `redeposited_lifetime` | (lifetime_bin) | atoms/s | Redeposited rate by time since birth |
-| `redeposited_charge` | (charge) | atoms/s | Redeposited rate by charge when they landed (0 to Z) |
-| `prompt` | (element) | atoms/s | Rate atoms land back on the element promptly |
-| `prompt_charge` | (charge) | atoms/s | Prompt rate by charge when they landed |
-
-and the attributes `redeposited_total`, `redeposited_wall_face` (atoms
-absorbed at a wall face with no element on it: the ends of the zones of a
-SOLEDGE3X background, which are inside the material) and
-`redeposited_unassigned` (atoms that went more than a cell into the wall
-in one step, so their element isn't known), and `prompt_total`.
-
-How they hit the wall is tallied too, from each atom's velocity as it's
-absorbed: its kinetic energy, and its angle from the normal of the
-element it lands on. With the [sheath](sheath.md#the-sheath) on, this is the
-energy and angle it hits with, since the push has carried it through
-the sheath.
-
-| Variable | Shape | Units | Contents |
-|---|---|---|---|
-| `impact_energy_edges` | (impact_energy_edge) | eV | Edges of the energy bins, 20 per decade from 0.01 eV to 100 keV |
-| `impact_energy` | (impact_energy_bin) | atoms/s | Redeposited rate by impact energy |
-| `impact_angle` | (impact_angle_bin) | atoms/s | Redeposited rate by angle from the normal, 1° bins from 0 to 90° |
-| `redeposited_energy` | (element) | eV atoms/s | Rate times impact energy, summed over the atoms landing on the element; over `redeposited`, the mean impact energy there |
-
-with the attributes `mean_impact_energy`, `mean_impact_angle` and
-`mean_lifetime` (the mean time since birth when they landed).
+the mean charge when they land, and the prompt share of the source.
 
 ## Self-sputtering
 
@@ -134,3 +101,14 @@ with a message giving the multiplication measured along the chains, the
 mean yield and the mean impact energy, rather than running on. With
 roulette, a chain survives each generation with probability about
 $\min(f, fY)$, so long chains only happen when that's near 1.
+
+While the last chains finish, no new particles start, so the progress
+line can stay at the same "% remaining" for a while.
+
+### Output
+
+The tallies are in the `sputtering` group (see
+[Output File](../../reference/output-file.md#self-sputtering)).
+A summary is printed at the end of the run: $T$ and $T/S$, the
+multiplication both ways, what landed with its mean yield, energy and
+angle, the deepest generation and what roulette ended.

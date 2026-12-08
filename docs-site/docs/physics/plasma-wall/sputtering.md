@@ -258,7 +258,7 @@ sputters, a few percent of them can make most of the source.
 `sput_proj_concs` gives its ion density as a fraction $c_k$ of $n_e$,
 `sput_proj_tables` its yield table on the wall material, and
 `sput_proj_charges` and `sput_proj_openadas_years` its charge states (see
-[Input Options](../../reference/input-options.md#sputtering)). For C and O at 2% and
+[Input Options](../../reference/input-options.md#impurity-projectiles)). For C and O at 2% and
 1% of $n_e$, in coronal equilibrium:
 
 ```cpp
@@ -352,6 +352,17 @@ faster, so they get further into the plasma before ionizing.
 coronal fractions, and the atoms started from the source against their
 expected distributions, and that the atoms a CPU or GPU run follows leave
 the wall as fast as those predict.
+
+### Output
+
+The source is saved in the `sputtering` group (see
+[Output File](../../reference/output-file.md#the-source)).
+A summary is printed at the start of the run: the total rate, the ion
+flux onto the wall and how much came from each part, and the flux-weighted
+mean impact energy, angle and yield, and with `"sheath"` the size of the
+table. With impurity projectiles, a line for each projectile gives its
+rate, its share of the source, its yield per ion of its own and its mean
+charge onto the wall and of the ions that sputter.
 
 ## Starting the sputtered atoms
 

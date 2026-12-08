@@ -71,6 +71,14 @@ reflection keeps only part of the energy and roulette ends light
 particles, so this means something is wrong with the table or the
 settings.
 
+
+## Output
+
+The tallies are in the `sputtering` group (see
+[Output File](../../reference/output-file.md#reflection)).
+A summary is printed at the end of the run: the reflected rate and mean
+$R_N$, and the reflected atoms' rate, mean energy and angle.
+
 ## What to expect
 
 - **Where the tungsten lands near the normal** at up to a hundred eV or

@@ -1,5 +1,10 @@
 # Yield and Reflection Tables
 
+Sputtering yields and reflection coefficients are read from tables made
+ahead of time with RustBCA and kept in `data/sputtering/`. Running Flan
+doesn't need RustBCA; only making a new table does. This page describes
+the files, the tables in the repository and how to make a new one.
+
 ## Table files
 
 Each projectile and target pair has its own HDF5 file,
@@ -19,7 +24,7 @@ deuterium on tungsten.
 | `/target/n` | scalar | m$^{-3}$ | Target number density |
 | `/target/Es`, `/target/Eb`, `/target/Ec` | scalar | eV | Target surface binding, bulk binding and cutoff energies |
 
-A table made with `--reflection` (see [Reflection](../physics/plasma-wall/reflection.md#reflection)) also has:
+A table made with `--reflection` (see [Reflection](../physics/plasma-wall/reflection.md)) also has:
 
 | Dataset | Shape | Units | Contents |
 |---|---|---|---|
@@ -90,101 +95,13 @@ near 900 eV at normal incidence and a few hundred eV at 60°, and reaches
 about 5 at normal incidence and 10 at 60° by 10 keV. Impacts above
 10 keV use the 10 keV yield (see below), and are counted in the output.
 
-## Making a new table
-
-Activate the `flan` environment, which has RustBCA, and run the script
-with the projectile and target:
-
-```bash
-conda activate flan
-python python/rustbca_yields.py D W
-```
-
-This writes `data/sputtering/D_on_W.h5`. It prints each energy as it
-finishes. The `D_on_W.h5` table took about 3 hours on 20 cores (RustBCA
-runs the ions in parallel on every core): 70 minutes for the main grid and
-100 minutes for the energies near threshold, where most points need the
-full $N_\text{max}$ ions. Before a full run, try
-`--quick`, which uses a coarse grid and few ions and takes seconds:
-
-```bash
-python python/rustbca_yields.py D W --quick --out test.h5 --plot
-```
-
-The options are:
-
-| Option | Default | Description |
-|---|---|---|
-| `projectile`, `target` | `D`, `W` | Names from the script's `MATERIALS` table. A target needs a density and bulk binding energy. |
-| `--out` | `data/sputtering/{projectile}_on_{target}.h5` | Output file |
-| `--emin`, `--emax` | 10, 10000 | Energy range (eV) |
-| `--ne` | 41 | Number of log-spaced energies |
-| `--angles` | 0 to 85 every 5, 87, 89 | Angles from the normal (degrees), between 0 and 90 |
-| `--target-counts` | 2000 | Sputtered atoms to aim for at each point |
-| `--n-min` | 10000 | Ions in each pilot run, and the fewest per point |
-| `--n-max` | 2000000 | Most ions per point |
-| `--seed` | 0 | RustBCA seed |
-| `--no-refine` | | Don't add energies near threshold |
-| `--fine-step` | 0.05 | Fractional spacing of the energies added near threshold |
-| `--fine-factor` | 3 | Energies are added up to this times the lowest energy that sputters anything |
-| `--reuse FILE` | | Copy points from an existing table made with the same settings instead of running them |
-| `--target-Es` | | Override the target's surface binding energy (eV) |
-| `--reflection` | | Also compute the reflection coefficients and store reflected atoms (see [Reflection](../physics/plasma-wall/reflection.md#reflection)) |
-| `--n-reflected` | 256 | Reflected atoms stored per point |
-| `--procs` | the CPUs, up to 20 | Worker processes for the reflection (one angle at a time each) |
-| `--quick` | | Coarse grid (9 energies, 4 angles) and few ions, for testing |
-| `--plot` | | Plot the table after making it |
-| `--plot-only FILE` | | Only plot an existing table |
-| `--save-plots PREFIX` | | Save the plots as `PREFIX_energy.png` and `PREFIX_angle.png` instead of showing them |
-
-For reflection, add `--reflection`. With `--reuse` and an existing
-table, only the reflection is run:
-
-```bash
-python python/rustbca_yields.py W W --reflection --procs 20 \
-    --reuse data/sputtering/W_on_W.h5
-```
-
-Each point is run in chunks of `--n-min` ions, each with its own seed,
-until `--target-counts` reflected atoms have been counted or `--n-max`
-ions run, so a table comes out the same every time. Once an angle
-reflects nothing, lower energies at that angle are set to 0 without
-running them. The reflection for `W_on_W.h5` took 68 minutes on 20 CPUs
-(11 CPU-hours), most of it at the points that reflect least.
-
-### Adding a projectile or target
-
-The materials are defined in the `MATERIALS` dictionary at the top of
-`python/rustbca_yields.py`. Add an entry with:
-
-| Key | Units | Needed for | Description |
-|---|---|---|---|
-| `Z` | | both | Atomic number |
-| `m` | amu | both | Mass |
-| `Es` | eV | both | Surface binding energy. For a target, usually the heat of sublimation. |
-| `Ec` | eV | both | Cutoff energy, below which RustBCA stops following a particle |
-| `Eb` | eV | target | Bulk binding energy (often 0 for metals) |
-| `n` | m$^{-3}$ | target | Number density |
-
-RustBCA's `scripts/materials.py` (in `$FLANSOFT/RustBCA`) has values for
-many elements, but calls them example values, so check them. The values in
-use now are:
-
-| Material | Z | m (amu) | $E_s$ (eV) | $E_c$ (eV) | $E_b$ (eV) | n (m$^{-3}$) |
-|---|---|---|---|---|---|---|
-| D | 1 | 2.014 | 1.5 | 0.1 | | |
-| W | 74 | 183.84 | 8.79 | 3.0 | 0 | $6.306\times10^{28}$ |
-
-$E_s$ for W is its heat of sublimation, the same binding energy that will
-be used for the energy distribution of sputtered atoms (Thompson, 1968). RustBCA's `materials.py` uses
-8.9 eV. Near threshold the yield is sensitive to $E_s$.
-
-Then make the table, look at the plots, check it against reference data
-(see [Validation](../verification/sputtering.md)), add it to the
-[table of files above](#tables-in-the-repository), and commit it with the
-command that made it in the commit message.
-
 ## How the tables are made
+
+The tables are made with `python/rustbca_yields.py`, which runs
+[RustBCA](https://github.com/lcpp-org/RustBCA) at each energy and angle
+of the grid (see [Sputtering](../physics/plasma-wall/sputtering.md#where-the-yields-come-from)
+for the models it uses). Two things need care: the counting error where
+the yield is tiny, and the steep rise of the yield just above threshold.
 
 ### Statistics
 
@@ -228,6 +145,68 @@ nothing up to 3 times the lowest energy where any angle sputtered
 something (`--fine-step` and `--fine-factor`, or `--no-refine` to turn
 this off). For D on W this adds 25 energies between 197 and 672 eV.
 
+## Making a new table
+
+Activate the `flan` environment, which has RustBCA, and run the script
+with the projectile and target:
+
+```bash
+conda activate flan
+python python/rustbca_yields.py D W
+```
+
+This writes `data/sputtering/D_on_W.h5`. It prints each energy as it
+finishes. The `D_on_W.h5` table took about 3 hours on 20 cores (RustBCA
+runs the ions in parallel on every core): 70 minutes for the main grid and
+100 minutes for the energies near threshold, where most points need the
+full $N_\text{max}$ ions. Before a full run, try
+`--quick`, which uses a coarse grid and few ions and takes seconds:
+
+```bash
+python python/rustbca_yields.py D W --quick --out test.h5 --plot
+```
+
+The options are:
+
+| Option | Default | Description |
+|---|---|---|
+| `projectile`, `target` | `D`, `W` | Names from the script's `MATERIALS` table. A target needs a density and bulk binding energy. |
+| `--out` | `data/sputtering/{projectile}_on_{target}.h5` | Output file |
+| `--emin`, `--emax` | 10, 10000 | Energy range (eV) |
+| `--ne` | 41 | Number of log-spaced energies |
+| `--angles` | 0 to 85 every 5, 87, 89 | Angles from the normal (degrees), between 0 and 90 |
+| `--target-counts` | 2000 | Sputtered atoms to aim for at each point |
+| `--n-min` | 10000 | Ions in each pilot run, and the fewest per point |
+| `--n-max` | 2000000 | Most ions per point |
+| `--seed` | 0 | RustBCA seed |
+| `--no-refine` | | Don't add energies near threshold |
+| `--fine-step` | 0.05 | Fractional spacing of the energies added near threshold |
+| `--fine-factor` | 3 | Energies are added up to this times the lowest energy that sputters anything |
+| `--reuse FILE` | | Copy points from an existing table made with the same settings instead of running them |
+| `--target-Es` | | Override the target's surface binding energy (eV) |
+| `--reflection` | | Also compute the reflection coefficients and store reflected atoms (see [Reflection](../physics/plasma-wall/reflection.md)) |
+| `--n-reflected` | 256 | Reflected atoms stored per point |
+| `--procs` | the CPUs, up to 20 | Worker processes for the reflection (one angle at a time each) |
+| `--quick` | | Coarse grid (9 energies, 4 angles) and few ions, for testing |
+| `--plot` | | Plot the table after making it |
+| `--plot-only FILE` | | Only plot an existing table |
+| `--save-plots PREFIX` | | Save the plots as `PREFIX_energy.png` and `PREFIX_angle.png` instead of showing them |
+
+For reflection, add `--reflection`. With `--reuse` and an existing
+table, only the reflection is run:
+
+```bash
+python python/rustbca_yields.py W W --reflection --procs 20 \
+    --reuse data/sputtering/W_on_W.h5
+```
+
+Each point is run in chunks of `--n-min` ions, each with its own seed,
+until `--target-counts` reflected atoms have been counted or `--n-max`
+ions run, so a table comes out the same every time. Once an angle
+reflects nothing, lower energies at that angle are set to 0 without
+running them. The reflection for `W_on_W.h5` took 68 minutes on 20 CPUs
+(11 CPU-hours), most of it at the points that reflect least.
+
 ### Remaking or extending a table
 
 Every point is independent, and RustBCA is seeded the same way for each,
@@ -237,3 +216,35 @@ points of an existing table instead of running them again, e.g., to add
 energies or angles to a table without remaking the rest. The script checks
 that the existing table was made with the same settings, which are saved
 as attributes of each table, and stops if not.
+
+### Adding a projectile or target
+
+The materials are defined in the `MATERIALS` dictionary at the top of
+`python/rustbca_yields.py`. Add an entry with:
+
+| Key | Units | Needed for | Description |
+|---|---|---|---|
+| `Z` | | both | Atomic number |
+| `m` | amu | both | Mass |
+| `Es` | eV | both | Surface binding energy. For a target, usually the heat of sublimation. |
+| `Ec` | eV | both | Cutoff energy, below which RustBCA stops following a particle |
+| `Eb` | eV | target | Bulk binding energy (often 0 for metals) |
+| `n` | m$^{-3}$ | target | Number density |
+
+RustBCA's `scripts/materials.py` (in `$FLANSOFT/RustBCA`) has values for
+many elements, but calls them example values, so check them. The values in
+use now are:
+
+| Material | Z | m (amu) | $E_s$ (eV) | $E_c$ (eV) | $E_b$ (eV) | n (m$^{-3}$) |
+|---|---|---|---|---|---|---|
+| D | 1 | 2.014 | 1.5 | 0.1 | | |
+| W | 74 | 183.84 | 8.79 | 3.0 | 0 | $6.306\times10^{28}$ |
+
+$E_s$ for W is its heat of sublimation, the same binding energy that will
+be used for the energy distribution of sputtered atoms (Thompson, 1968). RustBCA's `materials.py` uses
+8.9 eV. Near threshold the yield is sensitive to $E_s$.
+
+Then make the table, look at the plots, check it against reference data
+(see [Validation](../verification/sputtering.md)), add it to the
+[table of files above](#tables-in-the-repository), and commit it with the
+command that made it in the commit message.
