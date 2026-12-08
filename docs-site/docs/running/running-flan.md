@@ -223,15 +223,41 @@ files but is only an estimate (see the link above).
 
 The geometry files are read once. They have no frame number:
 
-| File | What Flan uses it for |
-|---|---|
-| `<case>-bmag.gkyl` | Magnetic field strength |
-| `<case>-bcart.gkyl` | Direction of the magnetic field, in Cartesian (X, Y, Z) components |
-| `<case>-b_i.gkyl` | Covariant components of the magnetic field direction |
-| `<case>-jacobgeo.gkyl` | Jacobian |
-| `<case>-gij.gkyl` | Metric coefficients, saved to the output for post-analysis |
-| `<case>-dxdz.gkyl` | Tangent basis vectors |
-| `<case>-dzdx.gkyl` | Reciprocal basis vectors, used to calculate the electric field and the gradient of B |
+| File | Needed | What Flan uses it for |
+|---|---|---|
+| `<case>-nodes.gkyl` | yes | Positions (R, Z, φ) of the grid's cell corners. Flan builds the whole geometry from them: the basis vectors, the Jacobian, the direction of the magnetic field and the toroidal angle of each point. |
+| `<case>-bmag.gkyl` | yes | Magnetic field strength |
+| `<case>-bcart.gkyl` | no | Gkeyll's direction of the magnetic field. Only used for the sign of B along the field line and to check that the geometry is field aligned. Without it B points along +z, Gkeyll's convention. |
+| `<case>-b_i.gkyl` | no | Covariant components of the magnetic field direction, saved to the output for post-analysis |
+| `<case>-gij.gkyl` | no | Metric coefficients, saved to the output for post-analysis |
+
+Only Gkeyll's tokamak and mirror geometries are supported; a run with
+another geometry type stops. Gkeyll's own basis vectors and Jacobian
+(`dxdz`, `dzdx`, `jacobgeo`) aren't read: in some tokamak geometries the
+poloidal part of the tangent vector along the field line has the wrong
+sign past the top of a flux surface, and the nodes give a consistent
+geometry everywhere. A missing needed file stops the run, naming it; a
+missing optional one is skipped, with a note at `"verbose"`.
+
+With `"verbose"` output, Flan reports how far the toroidal angle turns
+over a z cell and across the y period, and how well Gkeyll's field
+direction lines up with the field line. It warns if:
+
+- a z cell is much longer than the cells beside it, so the nodes skip part
+  of the field line (e.g., a flux surface top cut off by the `zmax` of the
+  Gkeyll geometry input). Flan takes a straight line between the nodes
+  there; rerunning the Gkeyll geometry with a larger `zmax` fixes it.
+- the toroidal angle turns by more than 1.5π over a z cell. A turn of 2π or
+  more can't be told from a smaller one, so the geometry may be wrong
+  there; a finer Gkeyll grid along z avoids it.
+- the grid folds over itself (the Jacobian changes sign) away from such a
+  jump.
+- Gkeyll's field direction is far from the field line, so the geometry may
+  not be field aligned.
+
+Gkeyll's y direction is periodic, and its two ends are a toroidal wedge
+apart. A particle that wraps around in y has its velocity turned with the
+wedge.
 
 For example, with `gkyl_casename = "d3d"` and the default species names,
 frame 5 needs `d3d-elc_BiMaxwellianMoments_5.gkyl`,

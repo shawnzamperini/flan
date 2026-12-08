@@ -238,6 +238,10 @@ in CSR form. `distance`, `field_at` and `substeps` on a view are what
 (`Boris::push_one` in `cuda/boris.cu`) and `substep_kernel` call on a
 device copy (`Sheath::to_device`, freed with `free_sheath`).
 
+Vectors at a particle on a background with a toroidal angle per point
+(Gkeyll) are interpolated through `include/rotated_interp_hd.h` (see
+[Fields at a particle](#fields-at-a-particle)).
+
 The anomalous diffusion is shared through `include/anom_diffusion_hd.h`:
 `radial_dirs` (the radial and binormal directions from B and the
 gradient of the radial coordinate), and `step_one` on a
@@ -489,6 +493,44 @@ use the stencil in other zones and `Utilities::interp_aligned_flat`
 calls the same function, so the two follow the field line the same way. B
 and the geometry always use the stencil.
 
+On a background whose points sit at different toroidal angles (Gkeyll,
+which has the angle of each point, `Background::get_tor_angle`), the
+Cartesian components of a vector turn with the angle, so blending them
+directly would shorten and tilt the result. `include/rotated_interp_hd.h`
+turns each corner's vector about Z to the particle's angle (interpolated
+from the corners') before blending. The push does this for B, E and the
+reciprocal basis vectors, and the collisions for b and the flow
+(`Background::interp_vec3` on the CPU, `Interpolate::interp_vec3_rotated`
+on the GPU). E is rebuilt at the particle from its perpendicular part and
+the parallel field kept on its own (`Background::get_epar`), since the
+parallel field is far smaller than the perpendicular one and any tilt
+between the interpolated b and E would swamp it.
+
+### Gkeyll geometry
+
+`Gkyl::read_gkyl` builds the geometry from the positions of Gkeyll's
+grid nodes, (R, Z, φ) at each cell corner, in `GkylGeometry::basis_from_nodes`
+(`src/gkyl_geometry.cpp`):
+
+1. φ is unwrapped: Gkeyll stores it modulo 2π. Along z it's taken to change
+   in one direction (the direction most z steps take), which holds unless
+   the toroidal field reverses, so steps larger than π are still followed.
+2. Jumps are found: a z cell much longer than the cells beside it on most
+   field lines. Splines are split there.
+3. R, Z and φ are fitted with not-a-knot cubic splines in each direction,
+   one direction at a time, and evaluated with their derivatives at Flan's
+   points. The tangent basis vectors come from the derivatives in
+   cylindrical components, turned into Cartesian ones with the local φ.
+   The reciprocal basis vectors are cross products over the signed
+   Jacobian, so the two are dual to rounding.
+
+B is Gkeyll's field strength along the tangent vector e_z (the field
+line). Nothing here depends on what x, y and z are: z can be an angle or
+a length. The change of φ across the y period (`Basis::dphi_dy`) is set on
+the zone (`Zones::set_y_turn`), so the boundary code turns the velocity of
+a particle that wraps in y (`include/boundary_hd.h`), as it does for a
+wedge in z on SOLEDGE3X and HERMES grids.
+
 ## Data layout
 
 The background and statistics arrays are `Vectors::Vector4D`s with dimensions
@@ -508,6 +550,8 @@ is between them.
 | `Options` | The `Options` class holding every input option, and loading them from the input file. |
 | `Background` | The `Background` class holding the plasma and geometry, and `read_bkg`. |
 | `Gkyl` | Reading a Gkeyll background. |
+| `GkylGeometry` | The Gkeyll geometry from the grid nodes (see [Gkeyll geometry](#gkeyll-geometry)). |
+| `RotatedInterp` | Interpolating vectors turned to a particle's toroidal angle (`include/rotated_interp_hd.h`). |
 | `S3X` | Reading a SOLEDGE3X background. |
 | `Slab` | The slab background, set by the `slab_*` options. |
 | `Slots` | The particle slots, and creating new particles. |
