@@ -155,7 +155,7 @@ face or zone the step crosses.
 The physics of each step is described in
 [Orbits and the Push](../physics/orbits.md),
 [Collisions](../physics/collisions.md) and
-[Ionization/Recombination](../physics/ionization-recombination.md).
+[Ionization and Recombination](../physics/ionization-recombination.md).
 
 ### Particle slots
 

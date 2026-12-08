@@ -93,7 +93,7 @@ average `s` from them, saves the output file and prints the timing summary.
 Launch Flan with your system's MPI launcher, e.g.:
 
 ```bash
-OMP_NUM_THREADS=5 mpiexec -np 2 ./test_exb
+OMP_NUM_THREADS=5 mpiexec -np 2 ./my_case
 ```
 
 or `srun` on a cluster (see [Running Flan](../user-guide/running.md) and

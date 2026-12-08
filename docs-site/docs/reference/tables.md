@@ -93,7 +93,7 @@ lower threshold, about 40 eV at normal incidence, since a W projectile
 can give all its energy to a W atom ($\Lambda = 1$). The yield passes 1
 near 900 eV at normal incidence and a few hundred eV at 60°, and reaches
 about 5 at normal incidence and 10 at 60° by 10 keV. Impacts above
-10 keV use the 10 keV yield (see below), and are counted in the output.
+10 keV use the 10 keV yield (see [Sputtering](../physics/plasma-wall/sputtering.md#how-flan-uses-a-table)), and are counted in the output.
 
 ## How the tables are made
 

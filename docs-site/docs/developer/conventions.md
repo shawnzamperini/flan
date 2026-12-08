@@ -18,7 +18,7 @@ counts it instead, and the host reports the count at the end.
 ## Printing output
 
 Everything Flan prints for the user goes through `Output` (`include/output.h`),
-so the whole run looks the same; [Reading the Output](../user-guide/console-output.md)
+so the whole run looks the same; [Console Output](../user-guide/console-output.md)
 shows the result. Don't write to `std::cout` or `std::cerr` directly. The
 exceptions are `Errors::fatal_error`, and `printf` in GPU kernels and in the
 CUDA error checks of debug builds, since device code can't call `Output`.
@@ -90,7 +90,7 @@ An option has to be added in several places, which don't check each other:
 4. If a kernel needs it: a field in `OptionsDevice` (`include/options_device.h`),
    set in `Options::to_device` (`src/cuda/options.cu`). A field that isn't set
    there is zero on the GPU.
-5. `docs-site/docs/input-options.md`: the option, its type, default and
+5. `docs-site/docs/reference/input-options.md`: the option, its type, default and
    description.
 
 ## Writing docs

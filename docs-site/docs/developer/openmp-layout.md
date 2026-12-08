@@ -36,7 +36,7 @@ run then shares that core. Put the preload on the case itself
 ## The main loop
 
 Every CPU version of a main loop step (`*_cpu`, see
-[Code Structure](architecture.md#the-main-loop)) has the same shape: a
+[Architecture](architecture.md#the-main-loop)) has the same shape: a
 loop over the slots, split between the threads, that skips dead slots and
 updates each alive particle on its own:
 
