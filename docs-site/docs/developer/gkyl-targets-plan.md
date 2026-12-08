@@ -1,7 +1,7 @@
 # Gkeyll Targets Plan
 
 **Status:** W0 (investigation) done and decisions settled 2026-12-08;
-W1 and W2 done; next: W3.
+W1 to W3 done; next: W4.
 
 This is a development plan. When it is finished the page is removed and
 what is worth keeping moves to the user and developer docs.
@@ -246,10 +246,47 @@ sputtering and sheath tests unchanged, plus a z-face case each. The
 regression suite (slab wall cases, drifts) and a SOLEDGE3X/HERMES
 unchanged-default check.
 
+Done 2026-12-08:
+
+- `include/wall_element_hd.h`: `ElementsView` (moved from
+  `sputtering_hd.h`, with the curvilinear fields) and `element_normal`
+  at a point, read by both the sputtering and the sheath code. On a
+  curvilinear zone the normal is turned to the angle the push gives the
+  point (`element_angle`), not the face's own angle: the push turns the
+  background's vectors to that angle, so the velocity, the field and the
+  normal stay in one frame. Each element keeps the push's angle at the
+  3 x 3 cell centers about it. Near a z face the push holds the angle at
+  the end cells' centers; on the test run that is about 0.75 rad from the
+  face's angle, which only matters for a normal with an R or phi part.
+- `SurfaceElement::normal_at_cell`: the normal at the plasma cell's
+  angle, for the source's and the sheath's dot products with the cell's
+  vectors (this was the "vectors turned" item of W4).
+- Births, `rebirth` and the deposition keys work on any face axis; the
+  cell bounds carry z. Landings wrap y as well as z where the zone is
+  periodic, and so does the boundary check before self-sputtering (CPU
+  and GPU).
+- The sheath: extent across z faces, and the thickness along the normal
+  in 3D on curvilinear zones; `SheathView` carries an `ElementsView`.
+  `Sputtering::elements_to_gpu` is shared by all the device copies.
+- Tests: `tests/zwall_cases.h`, a slab whose z ends are curvilinear
+  walls, with a toroidal angle at its points and normals that can be
+  tilted. CPU: `ZWall.Surface`, `ZWall.ElementNormal` (against the push's
+  own interpolation), `ZWallBirths`, `ZWall.Deposition` (with the y
+  wrap), `ZWallRebirth`, `SheathField.CurvilinearZFaces`. GPU against
+  CPU: births, deposition, self-sputtering with reflection, and the
+  sheath push. ctest CPU 36/36, GPU 58/58.
+- Unchanged elsewhere: on the HERMES and SOLEDGE3X test backgrounds the
+  births, landings, rebirths and tallies are bit-identical to W2's;
+  sheath fields agree to the last bit or so (the product is formed in a
+  different order). Regression: drifts (42/42), sheath angles and
+  impacts, prompt redeposition, self-sputtering, reflection and
+  impurity projectiles, CPU and GPU variants, all pass.
+
 ### W4: the plasma at the targets
 
-Vectors from the plasma cell turned to the element's angle in the
-source. Open (for the user): whether the source's b . n on a Gkeyll
+The vectors from the plasma cell are turned already (W3,
+`normal_at_cell`). Remove the guard in `flan.cpp` and let
+`has_surfaces` say yes for Gkeyll walls. Open (for the user): whether the source's b . n on a Gkeyll
 element is the element's own (`SurfaceElement::b_n`, on the face, from
 the flux tube) or the plasma cell's b dotted with the normal, as on the
 other backgrounds. The cell's b is a quarter of a Gkeyll cell up the

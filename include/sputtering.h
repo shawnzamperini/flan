@@ -177,6 +177,12 @@ namespace Sputtering
 		/// (curvilinear only)
 		std::array<double, 4> corner_phi {};
 		double b_n {};			///< b . n at the middle (curvilinear only)
+		/// The push's toroidal angle at the 3 x 3 plasma cell centers
+		/// about the element, and their coordinates along the face's two
+		/// axes, for its normal at a point (element_angle in
+		/// wall_element_hd.h; curvilinear only)
+		std::array<double, n_frame_phi> frame_phi {};
+		std::array<double, n_frame_c> frame_c {};
 
 		/// True if the element is on a wall face of its zone (a target)
 		bool on_wall_face() const {return wall_zone < 0;}
@@ -213,6 +219,23 @@ namespace Sputtering
 			return {n_R * c - n_phi * s, phi_sign * (n_R * s + n_phi * c),
 				n_Z};
 		}
+
+		/**
+		* The unit normal into the plasma in Cartesian (X, Y, Z), at the
+		* toroidal angle of the element's plasma cell: the frame the
+		* cell's vectors (B, flows) are in, for dot products with them.
+		* On a curvilinear zone that's the push's angle at the cell's
+		* center (frame_phi[4]); elsewhere the middle of the element's
+		* phi range, as before.
+		*
+		* @param phi_sign The background's phi_sign (+1 or -1).
+		* @return The unit normal (X, Y, Z).
+		*/
+		std::array<double, 3> normal_at_cell(const double phi_sign) const
+		{
+			return normal_xyz(curvilinear ? frame_phi[4]
+				: 0.5 * (phi_min + phi_max), phi_sign);
+		}
 	};
 
 	/**
@@ -243,6 +266,10 @@ namespace Sputtering
 			std::vector<double> phi_min {};
 			std::vector<double> phi_max {};
 			std::vector<int> cartesian {};
+			std::vector<int> curvilinear {};
+			std::vector<double> n_phi {};
+			std::vector<double> frame_phi {};
+			std::vector<double> frame_c {};
 		} m_flat {};
 
 		void build_flat();
@@ -412,8 +439,8 @@ namespace Sputtering
 		std::vector<double> m_e_sheath {};	///< Sheath energy (eV), per idx
 		std::vector<double> m_ti {};		///< Ion temperature (eV), per idx
 		std::vector<double> m_phi_wall {};	///< Floating drop (V), per idx
-		std::vector<std::array<double, 4>> m_cell_bounds {};	///< x and y
-										///< edges of each element's cell
+		/// x, y and z edges of each element's plasma cell
+		std::vector<std::array<double, n_cell_bounds>> m_cell_bounds {};
 		std::vector<double> m_frame_lo {};	///< Start of each frame's window
 		std::vector<double> m_frame_hi {};	///< End of each frame's window
 		std::vector<double> m_cdf {};		///< Cumulative atoms per idx
@@ -497,7 +524,8 @@ namespace Sputtering
 		const std::vector<int>& channel_point() const;
 		const std::vector<double>& channel_fraction() const;
 		const std::vector<double>& channel_weight() const;
-		const std::vector<std::array<double, 4>>& cell_bounds() const;
+		const std::vector<std::array<double, n_cell_bounds>>& cell_bounds()
+			const;
 		const std::vector<double>& phi_wall() const;
 		double phi_sign() const;
 		const std::vector<double>& impact_angle() const;
@@ -753,4 +781,9 @@ namespace Sputtering
 
 		void print_summary(double source_rate) const;
 	};
+
+	// Copies of surface elements on a GPU, shared by the sources, the
+	// deposition, self-sputtering and the sheath (CUDA builds only)
+	ElementsView elements_to_gpu(const ElementsView& h);
+	void free_elements(ElementsView& d);
 }

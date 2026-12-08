@@ -104,14 +104,15 @@ namespace Boundary
 			const double v[3] {slots_d.vX[i], slots_d.vY[i], slots_d.vZ[i]};
 
 			// Self-sputtering or reflection off element e, which the
-			// particle just landed on at (pos[0], pos[1], z_wall), as
+			// particle just landed on at (pos[0], y_wall, z_wall), as
 			// check_bounds_cpu's self_sputter: if it carries on as an atom
 			// it sputtered or a reflected one, the slot gets that atom and
 			// true is returned
-			auto self_sputter = [&](const long e, const double z_wall)
+			auto self_sputter = [&](const long e, const double y_wall,
+				const double z_wall)
 			{
 				if (!self_on || e < 0) return false;
-				const double hit[3] {pos[0], pos[1], z_wall};
+				const double hit[3] {pos[0], y_wall, z_wall};
 				const Sputtering::Rebirth r {Sputtering::rebirth(self,
 					static_cast<std::size_t>(e), slots_d.tidx[i], hit, v,
 					slots_d.mass, slots_d.q[i], slots_d.weight[i],
@@ -165,9 +166,14 @@ namespace Boundary
 					wall_face, pos, slots_d.pt[i], slots_d.q[i],
 					slots_d.weight[i], slots_d.prompt_by[i], v, slots_d.mass,
 					DeviceAdd {})};
+				// y and z wrapped into the zone if it's periodic in them
+				// (it can be past a periodic face as well as the wall)
+				const double y_wall {Zones::face(zones, zone, Zones::ymin)
+					== zone ? Zones::wrap_axis(zones, zone, 1, pos[1])
+					: pos[1]};
 				const double z_wall {Zones::face(zones, zone, Zones::zmin)
 					== zone ? Zones::wrap_z(zones, zone, pos[2]) : pos[2]};
-				if (self_sputter(e, z_wall)) state = 0;
+				if (self_sputter(e, y_wall, z_wall)) state = 0;
 			}
 
 			// Absorb particles that ended up in a cell inside the wall, and
@@ -186,7 +192,7 @@ namespace Boundary
 						slots_d.xidx[i], slots_d.yidx[i], slots_d.pt[i],
 						slots_d.q[i], slots_d.weight[i], slots_d.prompt_by[i],
 						v, slots_d.mass, DeviceAdd {})};
-					if (self_sputter(e, pos[2])) state = 0;
+					if (self_sputter(e, pos[1], pos[2])) state = 0;
 				}
 			}
 

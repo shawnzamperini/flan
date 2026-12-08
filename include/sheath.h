@@ -190,6 +190,10 @@ namespace Sheath
 			std::vector<double> n_R {};
 			std::vector<double> n_Z {};
 			std::vector<int> cartesian {};
+			std::vector<int> curvilinear {};
+			std::vector<double> n_phi {};
+			std::vector<double> frame_phi {};
+			std::vector<double> frame_c {};
 		} m_flat {};
 
 		/// Plasma cells next to the wall, sorted by cell_key, and the

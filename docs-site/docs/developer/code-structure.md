@@ -219,19 +219,36 @@ to its particles (`Boundary::Fates`) in device counters that
 `add_fates_from_device` reads after the run.
 
 Sputtering is shared through `include/sputtering_hd.h`: flat views of
-the surface elements, the yield table, the source and the deposition
-tallies (`ElementsView`, `YieldView`, `SourceView`, `DepositionView`),
-`sample_birth`, the deposition routines `add_at_wall_face` and
-`add_into_wall_cell`, and self-sputtering and reflection's `rebirth` on a
-`SelfView` (with `self_impact`, `roulette`, and for reflection
-`get_reflection`, `sample_reflected` and `reflected_direction`). The wall cells and wall faces with elements are
+the yield table, the source and the deposition tallies (`YieldView`,
+`SourceView`, `DepositionView`), `sample_birth`, the deposition routines
+`add_at_wall_face` and `add_into_wall_cell`, and self-sputtering and
+reflection's `rebirth` on a `SelfView` (with `self_impact`, `roulette`,
+and for reflection `get_reflection`, `sample_reflected` and
+`reflected_direction`). The wall cells and wall faces with elements are
 sorted keys searched by bisection, rather than hash maps, so the device
 can search the same arrays. The tallies are added to through an adder
-passed in: `omp atomic` on the CPU, `atomicAdd` on the GPU.
+passed in: `omp atomic` on the CPU, `atomicAdd` on the GPU. Starts,
+landings and rebirths work on a wall face of any axis, x, y or z.
+
+The surface elements themselves are shared through
+`include/wall_element_hd.h`, which both the sputtering and the sheath
+code read: `ElementsView` and `element_normal`, the unit normal at a
+point. On a toroidal zone the normal turns with the point's z (its
+toroidal angle). On a curvilinear (Gkeyll) zone it is turned to the
+angle the push gives the point (`element_angle`): each element keeps the
+push's angle at the 3 x 3 cell centers about it in its layer, and the
+angle at a point is interpolated from them as the push interpolates it
+(`rotated_interp_hd.h`), held at the outer centers. The push turns the
+background's vectors to that angle, so the particle's velocity, the
+field and the normal are all in one frame. Near a z face that frame is
+held at the end cells' centers, not the face's own angle. Where the
+source and the sheath dot the normal with the plasma cell's vectors,
+they use it at the cell's own angle (`SurfaceElement::normal_at_cell`).
 
 The sheath is shared through `include/sheath_hd.h`: `Model`, `Params`,
 the profiles (`potential`, `field`, `range`) and the sub-step count, and
-a `SheathView` of the wall elements and their `Params` per frame, with
+a `SheathView` of the wall elements (with their `ElementsView` for the
+normal) and their `Params` per frame, with
 the plasma cells next to the wall as sorted keys and each one's elements
 in CSR form. `distance`, `field_at` and `substeps` on a view are what
 `Sheath::Sheath`'s members call, and what the GPU's push

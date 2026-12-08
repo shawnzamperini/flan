@@ -27,55 +27,12 @@
 #include "constants.h"
 #include "host_device.h"
 #include "pcg32.h"
+#include "wall_element_hd.h"
 #include "zones_hd.h"
 
 
 namespace Sputtering
 {
-	/**
-	* The surface elements as flat arrays, one value per element (see
-	* SurfaceElement for what each is).
-	*/
-	struct ElementsView
-	{
-		std::size_t n {};				///< Number of elements
-		const int* zone {};				///< Zone of the plasma cell
-		const int* i {};				///< x index of the plasma cell
-		const int* j {};				///< y index of the plasma cell
-		const int* k {};				///< z index of the plasma cell
-		const int* face {};				///< Zones::Face on the wall
-		const double* n_R {};			///< R part of the normal
-		const double* n_Z {};			///< Z part of the normal
-		const double* phi_min {};		///< Toroidal angle at one side
-		const double* phi_max {};		///< At the other side
-		const int* cartesian {};		///< 1 on a Cartesian zone
-	};
-
-	/**
-	* Unit normal of an element into the plasma, in Cartesian (X, Y, Z),
-	* at toroidal angle z (SurfaceElement::normal_xyz).
-	*
-	* @param el The elements.
-	* @param e Index of the element.
-	* @param z Toroidal angle (rad), unused on a Cartesian zone.
-	* @param phi_sign Handedness of (R, phi, Z), +1 or -1.
-	* @param[out] n The normal, 3 values.
-	*/
-	FLAN_HD inline void element_normal(const ElementsView& el,
-		const std::size_t e, const double z, const double phi_sign, double* n)
-	{
-		if (el.cartesian[e])
-		{
-			n[0] = el.n_R[e];
-			n[1] = el.n_Z[e];
-			n[2] = 0.0;
-			return;
-		}
-		n[0] = el.n_R[e] * std::cos(z);
-		n[1] = el.n_R[e] * phi_sign * std::sin(z);
-		n[2] = el.n_Z[e];
-	}
-
 	/**
 	* Lower index of the interval of a grid that holds a value: one less
 	* than the first grid value greater than it (std::upper_bound), held to
@@ -503,6 +460,10 @@ namespace Sputtering
 		return v;
 	}
 
+	/// Values of cell_bounds per element: x_lo, x_hi, y_lo, y_hi, z_lo,
+	/// z_hi of its plasma cell
+	inline constexpr int n_cell_bounds {6};
+
 	/**
 	* What sample_birth needs from a Source, as flat arrays. idx is
 	* frame * (number of elements) + element.
@@ -516,8 +477,8 @@ namespace Sputtering
 		const double* cdf {};			///< Cumulative atoms/s per idx
 		const double* frame_lo {};		///< Start of each frame's window
 		const double* frame_hi {};		///< End of each frame's window
-		const double* cell_bounds {};	///< x_lo, x_hi, y_lo, y_hi per
-										///< element
+		const double* cell_bounds {};	///< x_lo, x_hi, y_lo, y_hi, z_lo,
+										///< z_hi per element
 		const double* e_sheath {};		///< Sheath energy (eV) per idx
 		const double* ti {};			///< Ion temperature (eV) per idx
 		const double* te {};			///< Electron temperature per idx
@@ -595,34 +556,35 @@ namespace Sputtering
 		b.t = s.frame_lo[b.frame] + rng.next_double()
 			* (s.frame_hi[b.frame] - s.frame_lo[b.frame]);
 
-		// 2. Place: uniform along the face, just inside the plasma cell
+		// 2. Place: uniform over the face, just inside the plasma cell.
+		// The first number places it along the face's other axis in the
+		// poloidal plane (or x on a z face), the second in the third axis:
+		// on a toroidal or Cartesian zone over the element's phi range,
+		// on a curvilinear one over the cell's z (or y on a z face).
 		constexpr double inset {1e-3};
-		const double x_lo {s.cell_bounds[4 * e]};
-		const double x_hi {s.cell_bounds[4 * e + 1]};
-		const double y_lo {s.cell_bounds[4 * e + 2]};
-		const double y_hi {s.cell_bounds[4 * e + 3]};
+		const double* cb {s.cell_bounds + n_cell_bounds * e};
+		const int axis {s.el.face[e] / 2};
+		const bool max_face {(s.el.face[e] & 1) == 1};
+		int a1 {};
+		int a2 {};
+		in_face_axes(s.el.face[e], a1, a2);
+		double p[3] {};
+		p[axis] = max_face ? cb[2 * axis + 1] - inset * (cb[2 * axis + 1]
+			- cb[2 * axis]) : cb[2 * axis] + inset * (cb[2 * axis + 1]
+			- cb[2 * axis]);
 		const double ux {rng.next_double()};
-		switch (s.el.face[e])
+		p[a1] = cb[2 * a1] + ux * (cb[2 * a1 + 1] - cb[2 * a1]);
+		const double uz {rng.next_double()};
+		if (s.el.curvilinear[e])
+			p[a2] = cb[2 * a2] + uz * (cb[2 * a2 + 1] - cb[2 * a2]);
+		else
 		{
-			case Zones::xmin:
-				b.x = x_lo + inset * (x_hi - x_lo);
-				b.y = y_lo + ux * (y_hi - y_lo);
-				break;
-			case Zones::xmax:
-				b.x = x_hi - inset * (x_hi - x_lo);
-				b.y = y_lo + ux * (y_hi - y_lo);
-				break;
-			case Zones::ymin:
-				b.x = x_lo + ux * (x_hi - x_lo);
-				b.y = y_lo + inset * (y_hi - y_lo);
-				break;
-			default:	// ymax
-				b.x = x_lo + ux * (x_hi - x_lo);
-				b.y = y_hi - inset * (y_hi - y_lo);
-				break;
+			p[a2] = s.el.phi_min[e] + uz * (s.el.phi_max[e]
+				- s.el.phi_min[e]);
 		}
-		b.z = s.el.phi_min[e] + rng.next_double()
-			* (s.el.phi_max[e] - s.el.phi_min[e]);
+		b.x = p[0];
+		b.y = p[1];
+		b.z = p[2];
 
 		// 3. Which ion sputtered it: with impurity projectiles, a channel
 		// (projectile, charge) in proportion to the atoms it sputters
@@ -712,9 +674,9 @@ namespace Sputtering
 		const double speed {std::sqrt(2.0 * b.e_atom * Constants::ev_to_j
 			/ s.imp_mass_kg)};
 
-		// 5. Direction: cosine about the normal at the atom's phi
+		// 5. Direction: cosine about the normal where the atom starts
 		double n[3];
-		element_normal(s.el, e, b.z, s.phi_sign, n);
+		element_normal(s.el, e, p, s.phi_sign, n);
 		const double u1 {rng.next_double()};
 		const double u2 {rng.next_double()};
 		double d[3];
@@ -739,15 +701,15 @@ namespace Sputtering
 
 	/**
 	* Packs the cell of a zone's wall face an element is on into one key:
-	* the zone, the face, the cell's index along the face (j for an x
-	* face, i for a y face) and its toroidal cell. It has its own lookup,
-	* so it can't clash with cell_key.
+	* the zone, the face and the cell's indices along the face's two axes
+	* (j and k for an x face, i and k for a y face, i and j for a z face).
+	* It has its own lookup, so it can't clash with cell_key.
 	*/
 	FLAN_HD inline std::uint64_t wall_face_key(const int zone, const int face,
 		const int i, const int j, const int k)
 	{
-		const bool x_face {face == Zones::xmin || face == Zones::xmax};
-		return cell_key(zone, face, x_face ? j : i, k);
+		const int axis {face / 2};
+		return cell_key(zone, face, axis == 0 ? j : i, axis == 2 ? j : k);
 	}
 
 	/**
@@ -845,20 +807,21 @@ namespace Sputtering
 	/**
 	* Adds an absorbed particle's impact energy and angle to the tallies
 	* (see Deposition::add_impact): the energy always, the angle from the
-	* element's normal at toroidal angle z if it landed on element e.
+	* element's normal where it landed if it landed on element e.
 	*
 	* @param d The tallies.
 	* @param v Its velocity (vX, vY, vZ) (m/s), or nullptr to add nothing.
 	* @param mass Its mass (kg).
 	* @param e Element it landed on, or -1.
-	* @param z Its toroidal angle, for the normal.
+	* @param pos Where it landed (computational), for the normal; not
+	*        read if e is -1.
 	* @param weight Its weight (atoms/s).
 	* @param add Adder, add(double* p, double value).
 	*/
 	template <typename Add>
 	FLAN_HD inline void add_impact(const DepositionView& d, const double* v,
-		const double mass, const long e, const double z, const double weight,
-		const Add& add)
+		const double mass, const long e, const double* pos,
+		const double weight, const Add& add)
 	{
 		if (v == nullptr) return;
 		const double v2 {v[0] * v[0] + v[1] * v[1] + v[2] * v[2]};
@@ -872,7 +835,8 @@ namespace Sputtering
 
 		// The normal points into the plasma, the velocity into the wall
 		double n[3];
-		element_normal(d.el, static_cast<std::size_t>(e), z, d.phi_sign, n);
+		element_normal(d.el, static_cast<std::size_t>(e), pos, d.phi_sign,
+			n);
 		const double c {std::fmin(1.0, std::fmax(-1.0, -(v[0] * n[0]
 			+ v[1] * n[1] + v[2] * n[2]) / std::sqrt(v2)))};
 		const double angle {std::acos(std::fabs(c)) * 180.0
@@ -960,7 +924,7 @@ namespace Sputtering
 			cell_key(zone, i, j, k))};
 		if (c < 0)
 		{
-			add_impact(d, v, mass, -1, 0.0, weight, add);
+			add_impact(d, v, mass, -1, nullptr, weight, add);
 			add(&d.scalars[dep_unassigned], weight);
 			return -1;
 		}
@@ -982,8 +946,9 @@ namespace Sputtering
 		if (prompt) add(&d.prompt[pick], weight);
 
 		// The staircase element's normal, at the middle of its phi range
-		add_impact(d, v, mass, pick, 0.5 * (d.el.phi_min[pick]
-			+ d.el.phi_max[pick]), weight, add);
+		const double mid[3] {0.0, 0.0, 0.5 * (d.el.phi_min[pick]
+			+ d.el.phi_max[pick])};
+		add_impact(d, v, mass, pick, mid, weight, add);
 		return pick;
 	}
 
@@ -991,13 +956,15 @@ namespace Sputtering
 	* Adds an atom absorbed at a wall face (see
 	* Deposition::add_at_wall_face): on the element at the cell of the
 	* face it crossed if there is one, otherwise only counted at the wall
-	* faces. z is wrapped first if the zone is periodic in z.
+	* faces.
 	*
 	* @param d The tallies.
 	* @param zones The background's zones.
 	* @param zone Zone whose face the atom crossed.
 	* @param face The face (Zones::Face).
 	* @param pos Its computational position past the face, 3 values.
+	*        Along the face's axes it's wrapped here if the zone is
+	*        periodic in them.
 	* @param pt Time since the atom was born (s).
 	* @param q Its charge.
 	* @param weight Its weight (atoms/s).
@@ -1019,26 +986,32 @@ namespace Sputtering
 
 		if (d.n_wall_faces > 0)
 		{
-			// Cell along the face and toroidal cell
-			const bool x_face {face == Zones::xmin || face == Zones::xmax};
-			const int along {x_face ? Zones::cell_index(zones, zone, 1, pos[1])
-				: Zones::cell_index(zones, zone, 0, pos[0])};
-			const double z {Zones::face(zones, zone, Zones::zmin) == zone
-				? Zones::wrap_z(zones, zone, pos[2]) : pos[2]};
-			const int k {Zones::cell_index(zones, zone, 2, z)};
+			// The cell along each of the face's axes, y and z wrapped
+			// first if the zone is periodic in them (the particle can be
+			// past a periodic face it crossed in the same step)
+			const int axis {face / 2};
+			double p[3] {pos[0], pos[1], pos[2]};
+			for (int a {1}; a < 3; ++a)
+			{
+				if (a != axis && Zones::face(zones, zone, 2 * a) == zone)
+					p[a] = Zones::wrap_axis(zones, zone, a, p[a]);
+			}
+			int idx[3] {};
+			for (int a {}; a < 3; ++a)
+				idx[a] = Zones::cell_index(zones, zone, a, p[a]);
 			const long c {find_key(d.wall_face_keys, d.n_wall_faces,
-				wall_face_key(zone, face, along, along, k))};
+				wall_face_key(zone, face, idx[0], idx[1], idx[2]))};
 			if (c >= 0)
 			{
 				const long e {d.wall_face_elems[c]};
 				add(&d.redeposited[e], weight);
 				if (prompt) add(&d.prompt[e], weight);
-				add_impact(d, v, mass, e, z, weight, add);
+				add_impact(d, v, mass, e, p, weight, add);
 				return e;
 			}
 		}
 
-		add_impact(d, v, mass, -1, 0.0, weight, add);
+		add_impact(d, v, mass, -1, nullptr, weight, add);
 		add(&d.scalars[dep_wall_face], weight);
 		return -1;
 	}
@@ -1171,8 +1144,8 @@ namespace Sputtering
 	struct SelfView
 	{
 		ElementsView el {};				///< The surface elements
-		const double* cell_bounds {};	///< x_lo, x_hi, y_lo, y_hi per
-										///< element
+		const double* cell_bounds {};	///< x_lo, x_hi, y_lo, y_hi, z_lo,
+										///< z_hi per element
 		const double* phi_wall {};		///< Sheath drop (V) per frame and
 										///< element (frame-major)
 		int nframes {};					///< Frames of phi_wall
@@ -1302,13 +1275,26 @@ namespace Sputtering
 		const double phi_wall {s.sheath_on ? 0.0
 			: s.phi_wall[static_cast<std::size_t>(t) * n_elem + e]};
 
-		// 1. Energy and angle, at the place it hit (held to the element's
-		// toroidal extent)
-		const double z {std::fmin(std::fmax(pos[2], std::fmin(
-			s.el.phi_min[e], s.el.phi_max[e])), std::fmax(s.el.phi_min[e],
-			s.el.phi_max[e]))};
+		// 1. Energy and angle, at the place it hit: held to the plasma
+		// cell across the face (the element's toroidal extent in z on a
+		// toroidal or Cartesian zone), and just inside the cell along the
+		// face's axis, where the atom would start
+		constexpr double inset {1e-3};
+		const double* cb {s.cell_bounds + n_cell_bounds * e};
+		const bool curv {s.el.curvilinear[e] != 0};
+		const double z_lo {curv ? cb[4] : std::fmin(s.el.phi_min[e],
+			s.el.phi_max[e])};
+		const double z_hi {curv ? cb[5] : std::fmax(s.el.phi_min[e],
+			s.el.phi_max[e])};
+		double p[3] {std::fmin(std::fmax(pos[0], cb[0]), cb[1]),
+			std::fmin(std::fmax(pos[1], cb[2]), cb[3]),
+			std::fmin(std::fmax(pos[2], z_lo), z_hi)};
+		const int axis {s.el.face[e] / 2};
+		p[axis] = (s.el.face[e] & 1) == 1 ? cb[2 * axis + 1] - inset
+			* (cb[2 * axis + 1] - cb[2 * axis]) : cb[2 * axis] + inset
+			* (cb[2 * axis + 1] - cb[2 * axis]);
 		double n[3];
-		element_normal(s.el, e, z, s.phi_sign, n);
+		element_normal(s.el, e, p, s.phi_sign, n);
 		const SelfImpact hit {self_impact(v, mass, n, q, phi_wall)};
 
 		// 2. Yield and reflection coefficient, and the tallies of the
@@ -1373,22 +1359,10 @@ namespace Sputtering
 			return r;
 		}
 
-		// 4. The atom: where it hit, just inside the plasma cell
-		constexpr double inset {1e-3};
-		const double x_lo {s.cell_bounds[4 * e]};
-		const double x_hi {s.cell_bounds[4 * e + 1]};
-		const double y_lo {s.cell_bounds[4 * e + 2]};
-		const double y_hi {s.cell_bounds[4 * e + 3]};
-		r.x = std::fmin(std::fmax(pos[0], x_lo), x_hi);
-		r.y = std::fmin(std::fmax(pos[1], y_lo), y_hi);
-		switch (s.el.face[e])
-		{
-			case Zones::xmin: r.x = x_lo + inset * (x_hi - x_lo); break;
-			case Zones::xmax: r.x = x_hi - inset * (x_hi - x_lo); break;
-			case Zones::ymin: r.y = y_lo + inset * (y_hi - y_lo); break;
-			default: r.y = y_hi - inset * (y_hi - y_lo); break;
-		}
-		r.z = z;
+		// 4. The atom: where it hit, just inside the plasma cell (step 1)
+		r.x = p[0];
+		r.y = p[1];
+		r.z = p[2];
 		r.zone = s.el.zone[e];
 		r.i = s.el.i[e];
 		r.j = s.el.j[e];

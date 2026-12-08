@@ -22,6 +22,7 @@
 
 #include "gpu_real.h"
 #include "host_device.h"
+#include "wall_element_hd.h"
 #include "zones_hd.h"
 
 namespace Sheath
@@ -261,7 +262,8 @@ namespace Sheath
 	/**
 	* A Sheath::Sheath as flat arrays (see that class): per wall element
 	* the plasma cell's zone, the face, the cell's extent across the face,
-	* its thickness along the element's normal and the normal; the Params
+	* its thickness along the element's normal and the normal (el); the
+	* Params
 	* of every frame and element (frame-major); and the plasma cells next
 	* to the wall, sorted by key, with each one's elements
 	* (cell_start[c] to cell_start[c + 1] in cell_elems, in element
@@ -279,9 +281,8 @@ namespace Sheath
 		const double* hi {};			///< Its upper edge
 		const double* thickness {};		///< Cell's thickness along the
 										///< normal (m)
-		const double* n_R {};			///< Normal, R (or X) part
-		const double* n_Z {};			///< Normal, Z (or Y) part
-		const int* cartesian {};		///< 1 on a Cartesian zone
+		Sputtering::ElementsView el {};	///< The elements' normals (only
+										///< what element_normal reads)
 		const Params* params {};		///< nframes * n_elem
 		std::size_t n_cells {};			///< Plasma cells next to the wall
 		const std::uint64_t* cell_keys {};	///< Sorted cell_key values
@@ -365,8 +366,8 @@ namespace Sheath
 	/**
 	* The sheath field at a particle (V/m, Cartesian), to add to the
 	* background's: 0 unless the particle's cell is next to the wall, and
-	* then the field of the nearest element along its normal (at the
-	* particle's toroidal angle on a non-Cartesian zone).
+	* then the field of the nearest element along its normal at the
+	* particle (Sputtering::element_normal).
 	*
 	* @param s The sheath.
 	* @param zone Zone of the particle's cell.
@@ -396,18 +397,11 @@ namespace Sheath
 		if (d > range(p, s.model)) return;
 
 		const T en {field<T>(p, s.model, d)};
-		const T n_R {static_cast<T>(s.n_R[e])};
-		const T n_Z {static_cast<T>(s.n_Z[e])};
-		if (s.cartesian[e])
-		{
-			E[0] = en * n_R;
-			E[1] = en * n_Z;
-			return;
-		}
-		const T phi {static_cast<T>(pos[2])};
-		E[0] = en * n_R * FlanMath::cos(phi);
-		E[1] = en * n_R * static_cast<T>(s.phi_sign) * FlanMath::sin(phi);
-		E[2] = en * n_Z;
+		double n[3];
+		Sputtering::element_normal(s.el, e, pos, s.phi_sign, n);
+		E[0] = en * static_cast<T>(n[0]);
+		E[1] = en * static_cast<T>(n[1]);
+		E[2] = en * static_cast<T>(n[2]);
 	}
 
 	/**

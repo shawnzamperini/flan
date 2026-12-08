@@ -203,16 +203,18 @@ namespace Sheath
 	* frame, and which elements each plasma cell next to the wall has.
 	*
 	* Each element's Params come from its plasma cell's Te, Ti, n_e and B,
-	* with theta from B and the element's normal (in the middle of its phi
-	* range), as Sputtering::Source does for the ion flux.
+	* with theta from B and the element's normal at the cell's angle
+	* (SurfaceElement::normal_at_cell), as Sputtering::Source does for the
+	* ion flux.
 	*
 	* A particle's distance from an element is measured across its cell:
 	* the fraction of the way from the element's face to the opposite face
 	* (in the computational coordinate across the face), times the cell's
 	* thickness along the element's normal, taken as 2 (c - m) . n with c
 	* the cell's center and m the middle of the face, in the poloidal
-	* plane (the X-Y plane on a Cartesian zone). On a Cartesian zone, and
-	* on any cell that is a rectangle in that plane, that's the exact
+	* plane (the X-Y plane on a Cartesian zone, and in 3D on a curvilinear
+	* zone, whose wall faces can be z faces). On a Cartesian zone, and on
+	* any cell that is a rectangle in that plane, that's the exact
 	* distance. Elements whose cell is thinner than 7 of the field's
 	* longest scale lengths in some frame are counted (num_thin): the field
 	* is cut off at the cell's far side there while still about 1e-3 of
@@ -265,8 +267,9 @@ namespace Sheath
 			// The cell's extent across the face
 			const int axis {static_cast<int>(el.face) / 2};
 			const auto& grid {axis == 0 ? zones.get_grid_x(el.zone)
-				: zones.get_grid_y(el.zone)};
-			const int idx {axis == 0 ? el.i : el.j};
+				: (axis == 1 ? zones.get_grid_y(el.zone)
+				: zones.get_grid_z(el.zone))};
+			const int idx {axis == 0 ? el.i : (axis == 1 ? el.j : el.k)};
 			s.lo = grid[idx];
 			s.hi = grid[idx + 1];
 
@@ -286,8 +289,27 @@ namespace Sheath
 					Y(el.zone, el.i, el.j, el.k));
 				cZ = Z(el.zone, el.i, el.j, el.k);
 			}
-			s.thickness = 2.0 * std::abs((cR - el.R_mid) * el.n_R
-				+ (cZ - el.Z_mid) * el.n_Z);
+			if (el.curvilinear)
+			{
+				// In 3D: the cell's center and the face's middle in
+				// Cartesian, and the normal there, all in the true
+				// geometry
+				const double c {std::cos(el.phi_mid)};
+				const double sn {std::sin(el.phi_mid)};
+				const auto n {el.normal_xyz(el.phi_mid, m_phi_sign)};
+				const double dX {X(el.zone, el.i, el.j, el.k)
+					- el.R_mid * c};
+				const double dY {Y(el.zone, el.i, el.j, el.k)
+					- m_phi_sign * el.R_mid * sn};
+				const double dZ {Z(el.zone, el.i, el.j, el.k) - el.Z_mid};
+				s.thickness = 2.0 * std::abs(dX * n[0] + dY * n[1]
+					+ dZ * n[2]);
+			}
+			else
+			{
+				s.thickness = 2.0 * std::abs((cR - el.R_mid) * el.n_R
+					+ (cZ - el.Z_mid) * el.n_Z);
+			}
 			if (!(s.thickness > 0.0))
 			{
 				Errors::fatal_error("Sheath: the plasma cell of a wall "
@@ -303,6 +325,12 @@ namespace Sheath
 			m_flat.n_R.push_back(s.n_R);
 			m_flat.n_Z.push_back(s.n_Z);
 			m_flat.cartesian.push_back(s.cartesian ? 1 : 0);
+			m_flat.curvilinear.push_back(el.curvilinear ? 1 : 0);
+			m_flat.n_phi.push_back(el.n_phi);
+			m_flat.frame_phi.insert(m_flat.frame_phi.end(),
+				el.frame_phi.begin(), el.frame_phi.end());
+			m_flat.frame_c.insert(m_flat.frame_c.end(), el.frame_c.begin(),
+				el.frame_c.end());
 		}
 
 		// Each plasma cell next to the wall and its elements, sorted by
@@ -333,8 +361,7 @@ namespace Sheath
 		{
 			const auto& el {els[e]};
 			const int z {el.zone};
-			const auto n {el.normal_xyz(0.5 * (el.phi_min + el.phi_max),
-				m_phi_sign)};
+			const auto n {el.normal_at_cell(m_phi_sign)};
 			const std::array<double, 3> B {bX(z, t, el.i, el.j, el.k),
 				bY(z, t, el.i, el.j, el.k), bZ(z, t, el.i, el.j, el.k)};
 			const double bmag {std::sqrt(B[0] * B[0] + B[1] * B[1]
@@ -940,9 +967,16 @@ namespace Sheath
 		v.lo = m_flat.lo.data();
 		v.hi = m_flat.hi.data();
 		v.thickness = m_flat.thickness.data();
-		v.n_R = m_flat.n_R.data();
-		v.n_Z = m_flat.n_Z.data();
-		v.cartesian = m_flat.cartesian.data();
+		v.el.n = m_elements.size();
+		v.el.zone = m_flat.zone.data();
+		v.el.face = m_flat.face.data();
+		v.el.n_R = m_flat.n_R.data();
+		v.el.n_Z = m_flat.n_Z.data();
+		v.el.cartesian = m_flat.cartesian.data();
+		v.el.curvilinear = m_flat.curvilinear.data();
+		v.el.n_phi = m_flat.n_phi.data();
+		v.el.frame_phi = m_flat.frame_phi.data();
+		v.el.frame_c = m_flat.frame_c.data();
 		v.params = m_params.data();
 		v.n_cells = m_cell_keys.size();
 		v.cell_keys = m_cell_keys.data();
@@ -999,9 +1033,7 @@ namespace Sheath
 		d.lo = copy_to_gpu(h.lo, h.n_elem);
 		d.hi = copy_to_gpu(h.hi, h.n_elem);
 		d.thickness = copy_to_gpu(h.thickness, h.n_elem);
-		d.n_R = copy_to_gpu(h.n_R, h.n_elem);
-		d.n_Z = copy_to_gpu(h.n_Z, h.n_elem);
-		d.cartesian = copy_to_gpu(h.cartesian, h.n_elem);
+		d.el = Sputtering::elements_to_gpu(h.el);
 		d.params = copy_to_gpu(h.params, m_params.size());
 		d.cell_keys = copy_to_gpu(h.cell_keys, h.n_cells);
 		d.cell_start = copy_to_gpu(h.cell_start, m_cell_start.size());
@@ -1029,9 +1061,7 @@ namespace Sheath
 		free_gpu(d.lo);
 		free_gpu(d.hi);
 		free_gpu(d.thickness);
-		free_gpu(d.n_R);
-		free_gpu(d.n_Z);
-		free_gpu(d.cartesian);
+		Sputtering::free_elements(d.el);
 		free_gpu(d.params);
 		free_gpu(d.cell_keys);
 		free_gpu(d.cell_start);

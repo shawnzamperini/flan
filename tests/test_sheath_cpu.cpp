@@ -19,6 +19,7 @@
 #include "slots.h"
 #include "sheath.h"
 #include "sputtering.h"
+#include "zwall_cases.h"
 
 namespace
 {
@@ -324,6 +325,74 @@ TEST(SheathField, SlabWall)
 	const Sheath::Sheath off(surface, bkg, Sheath::Model::off);
 	const auto E {off.field_at(0, 0, 3, 0, 5, {0.02, -0.025, 0.0})};
 	for (const double c : E) EXPECT_DOUBLE_EQ(c, 0.0);
+}
+
+// On the z ends of a curvilinear zone (ZWall), with B at 30 degrees to the
+// plates: theta = 60 degrees, a particle's distance is how far it is from
+// the plate in z (the cell's thickness along the normal is its length in
+// z), and the field points into the plate. With the normal tilted, the
+// field turns with the push's angle at the particle: ZWall::tor_phi, held
+// at the outer centers in y (the particle is below the first) and at the
+// end cell's center in z.
+TEST(SheathField, CurvilinearZFaces)
+{
+	const double side {0.05 / 8.0};
+	// Cell centers: x runs from 0, y and z from -2.5 cm
+	auto centre = [side](const int a, const int i)
+		{return (a == 0 ? 0.0 : -0.025) + (i + 0.5) * side;};
+	for (const double tilt : {0.0, 0.4})
+	{
+		const auto bkg {ZWall::background(30.0, tilt)};
+		const Sputtering::Surface surface(bkg);
+		const Sheath::Sheath sheath(surface, bkg, Sheath::Model::brooks);
+		ASSERT_EQ(sheath.size(), 128u);
+		if (tilt == 0.0) EXPECT_EQ(sheath.num_thin(), 0);
+		const double len {std::sqrt(1.25 * tilt * tilt + 1.0)};
+		for (const bool top : {false, true})
+		{
+			const int k {top ? 7 : 0};
+			const double into {top ? -1.0 : 1.0};
+			const double wall {top ? 0.025 : -0.025};
+			for (const double d : {0.0, 1e-5, 1e-3})
+			{
+				const std::array<double, 3> pos {centre(0, 3) + 0.3 * side,
+					-0.025 + 0.1 * side, wall + into * d};
+				std::size_t e {};
+				double dist {};
+				ASSERT_TRUE(sheath.distance(0, 3, 0, k, pos, e, dist));
+				// (With a tilt the hand-made plates aren't consistent
+				// with the cells, so only the untilted distance is exact)
+				if (tilt == 0.0) EXPECT_NEAR(dist, d, 1e-12);
+				const auto& el {surface.elements()[e]};
+				EXPECT_EQ(el.face, top ? Zones::zmax : Zones::zmin);
+				EXPECT_EQ(el.i, 3);
+				EXPECT_EQ(el.j, 0);
+
+				// theta from B (cos 30, 0, sin 30) and the normal at the
+				// cell's angle
+				const auto& p {sheath.params(0, e)};
+				if (tilt == 0.0)
+					EXPECT_NEAR(p.theta * 180.0 / pi, 60.0, 1e-9);
+
+				const double en {Sheath::field(p, Sheath::Model::brooks,
+					dist)};
+				const auto E {sheath.field_at(0, 0, 3, 0, k, pos)};
+				const double phi {ZWall::tor_phi(pos[0], centre(1, 0),
+					centre(2, k))};
+				const double nR {tilt / len};
+				const double nP {0.5 * tilt / len};
+				const std::array<double, 3> n {nR * std::cos(phi) - nP
+					* std::sin(phi), nR * std::sin(phi) + nP
+					* std::cos(phi), into / len};
+				for (int c {}; c < 3; ++c)
+				{
+					EXPECT_NEAR(E[c], en * n[c], 1e-9 * std::abs(en)
+						+ 1e-12) << tilt << " " << d << " " << c;
+				}
+				if (d < 1e-3) EXPECT_LT(E[2] * into, 0.0);
+			}
+		}
+	}
 }
 
 // A positive ion released at rest in front of the wall is pulled into it,

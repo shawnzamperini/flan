@@ -48,6 +48,7 @@
 #include "slots_device.h"
 #include "sputtering.h"
 #include "sputtering_hd.h"
+#include "zwall_cases.h"
 
 #include "boundary.cuh"
 #include "init_rngs.cuh"
@@ -202,6 +203,21 @@ TEST(SputteringCUDA, BirthsMatchCPUOnHermesTargets)
 	Background::Background bkg {MultiZone::hermes_background(dir)};
 	std::filesystem::remove_all(dir);
 
+	const Sputtering::Surface surface(bkg);
+	ASSERT_TRUE(surface.from_wall_faces());
+	const Sputtering::YieldTable table(d_on_w);
+	const Sputtering::Source source(surface, bkg, table, tungsten_options());
+	ASSERT_GT(source.source_rate(), 0.0);
+	births_match_cpu(bkg, source, 4000);
+}
+
+// The z ends of a curvilinear zone (zwall_cases.h), with the normals
+// tilted so the atoms' directions turn with the push's angle where they
+// start
+TEST(SputteringCUDA, BirthsMatchCPUOnCurvilinearZWalls)
+{
+	if (!std::filesystem::exists(d_on_w)) GTEST_SKIP() << d_on_w;
+	Background::Background bkg {ZWall::background(30.0, 0.4)};
 	const Sputtering::Surface surface(bkg);
 	ASSERT_TRUE(surface.from_wall_faces());
 	const Sputtering::YieldTable table(d_on_w);
@@ -531,6 +547,20 @@ TEST(SputteringCUDA, DepositionMatchesCPUAtHermesTargets)
 	const auto dir {temp_dir("sput_dep_hermes")};
 	Background::Background bkg {MultiZone::hermes_background(dir)};
 	std::filesystem::remove_all(dir);
+	const Sputtering::Surface surface(bkg);
+	ASSERT_TRUE(surface.from_wall_faces());
+
+	const auto cpu {deposition_matches_cpu(bkg, surface, 2000)};
+	EXPECT_GT(sum(cpu.redeposited()), 0.0);
+	EXPECT_GT(sum(cpu.prompt()), 0.0);
+	EXPECT_GT(sum(cpu.impact_angle()), 0.0);
+}
+
+// The z ends of a curvilinear zone: atoms land on the element at the cell
+// of the plate they cross, y wrapped first
+TEST(SputteringCUDA, DepositionMatchesCPUAtCurvilinearZWalls)
+{
+	Background::Background bkg {ZWall::background(30.0, 0.4)};
 	const Sputtering::Surface surface(bkg);
 	ASSERT_TRUE(surface.from_wall_faces());
 

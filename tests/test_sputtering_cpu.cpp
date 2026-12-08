@@ -47,7 +47,10 @@
 #include "s3x_test_files.h"
 #include "sheath.h"
 #include "slots.h"
+#include "rotated_interp_hd.h"
 #include "sputtering.h"
+#include "zones_hd.h"
+#include "zwall_cases.h"
 #include "vectors.h"
 #include "zones.h"
 
@@ -3575,4 +3578,263 @@ TEST_F(SputteringTable, ImpurityBirthsSheath)
 	EXPECT_NEAR(sum(source.projectile_sputtering_ion_angle(1)), o_rate,
 		1e-9 * o_rate);
 	EXPECT_NEAR(source.projectile_sputtering_charge(1), 3.0, 1e-12);
+}
+
+// -----------------------------------------------------------------
+// Walls on the z ends of a curvilinear zone (ZWall, as Gkeyll's targets)
+// -----------------------------------------------------------------
+
+namespace
+{
+	constexpr double zw_side {0.05 / 8.0};
+
+	/// Lower edge of the ZWall box along an axis (x runs from 0, y and z
+	/// from -2.5 cm)
+	double zw_lo(const int axis) {return axis == 0 ? 0.0 : -0.025;}
+
+	/// Center of cell i along an axis of the ZWall box
+	double zw_centre(const int axis, const int i)
+		{return zw_lo(axis) + (i + 0.5) * zw_side;}
+
+	/// The push's toroidal angle at a point in an end cell (layer k): the
+	/// cell centers' angle interpolated in x and y, held at the outer
+	/// centers, and at the layer's center in z
+	double zw_push_angle(const double x, const double y, const int k)
+	{
+		auto hold = [](const int a, const double c)
+			{return std::clamp(c, zw_centre(a, 0), zw_centre(a, 7));};
+		return ZWall::tor_phi(hold(0, x), hold(1, y), zw_centre(2, k));
+	}
+
+	/// The normal of a ZWall plate (into the plasma) at angle phi
+	std::array<double, 3> zw_normal(const double tilt, const bool top,
+		const double phi)
+	{
+		const double len {std::sqrt(1.25 * tilt * tilt + 1.0)};
+		const double nR {tilt / len};
+		const double nP {0.5 * tilt / len};
+		return {nR * std::cos(phi) - nP * std::sin(phi), nR * std::sin(phi)
+			+ nP * std::cos(phi), (top ? -1.0 : 1.0) / len};
+	}
+}
+
+// One curvilinear element per cell face of the two plates, on the end
+// cells, with the push's angle at the 3 x 3 cell centers about each (the
+// cell's own in the middle, a missing neighbor's taken as the cell's)
+TEST(ZWall, Surface)
+{
+	const auto bkg {ZWall::background()};
+	const Sputtering::Surface surface(bkg);
+	EXPECT_TRUE(surface.from_wall_faces());
+	ASSERT_EQ(surface.size(), 128u);
+	EXPECT_NEAR(surface.total_area(), 2.0 * 0.05 * 0.05, 1e-14);
+	for (const auto& e : surface.elements())
+	{
+		EXPECT_TRUE(e.curvilinear);
+		const bool top {e.face == Zones::zmax};
+		ASSERT_TRUE(top || e.face == Zones::zmin);
+		EXPECT_EQ(e.k, top ? 7 : 0);
+		for (int d1 {-1}; d1 <= 1; ++d1)
+			for (int d2 {-1}; d2 <= 1; ++d2)
+			{
+				const int i {std::clamp(e.i + d1, 0, 7)};
+				const int j {std::clamp(e.j + d2, 0, 7)};
+				EXPECT_NEAR(e.frame_phi[3 * (d1 + 1) + d2 + 1],
+					ZWall::tor_phi(zw_centre(0, i), zw_centre(1, j),
+					zw_centre(2, e.k)), 1e-12);
+			}
+		EXPECT_NEAR(e.frame_c[1], zw_centre(0, e.i), 1e-15);
+		EXPECT_NEAR(e.frame_c[4], zw_centre(1, e.j), 1e-15);
+		EXPECT_NEAR(e.frame_c[2] - e.frame_c[0], 2.0 * zw_side, 1e-15);
+		EXPECT_NEAR(e.frame_c[5] - e.frame_c[3], 2.0 * zw_side, 1e-15);
+	}
+}
+
+// The normal at a point turns with the push's angle there, and on a
+// toroidal or Cartesian element nothing changed
+TEST(ZWall, ElementNormal)
+{
+	const double tilt {0.4};
+	const auto bkg {ZWall::background(30.0, tilt)};
+	const Sputtering::Surface surface(bkg);
+	const auto view {surface.view()};
+	pcg32 rng(3, 1);
+	for (std::size_t e {}; e < surface.size(); ++e)
+	{
+		const auto& el {surface.elements()[e]};
+		const bool top {el.face == Zones::zmax};
+		for (int n {}; n < 4; ++n)
+		{
+			// Anywhere over the face, a little way into the cell
+			const double pos[3] {(el.i + rng.next_double()) * zw_side,
+				-0.025 + (el.j + rng.next_double()) * zw_side,
+				top ? 0.025 - 1e-4 : -0.025 + 1e-4};
+			const double phi {zw_push_angle(pos[0], pos[1], el.k)};
+			EXPECT_NEAR(Sputtering::element_angle(view, e, pos), phi,
+				1e-12);
+
+			// The same as the push's own interpolation of the angle
+			// (rotated_interp_hd.h, with the push's neighbors)
+			const auto zv {bkg.get_zones().view()};
+			RotatedInterp::Box box {};
+			RotatedInterp::build_box(zv, 0, el.i, Zones::neighbor_index(zv,
+				0, 0, pos[0], el.i), el.j, Zones::neighbor_index(zv, 0, 1,
+				pos[1], el.j), el.k, Zones::neighbor_index(zv, 0, 2, pos[2],
+				el.k), box);
+			const std::size_t base {RotatedInterp::frame_base(zv, 1, 0, 0)};
+			double a[8];
+			for (int c {}; c < 8; ++c)
+			{
+				a[c] = bkg.get_tor_angle().get_data()[base
+					+ box.local[c]];
+			}
+			EXPECT_NEAR(RotatedInterp::tri(box, a, pos[0], pos[1], pos[2]),
+				phi, 1e-12);
+			double nv[3];
+			Sputtering::element_normal(view, e, pos, 1.0, nv);
+			const auto want {zw_normal(tilt, top, phi)};
+			for (int c {}; c < 3; ++c) EXPECT_NEAR(nv[c], want[c], 1e-12);
+		}
+		// For dot products with the cell's vectors: the cell's angle
+		const auto at_cell {el.normal_at_cell(1.0)};
+		const auto want {zw_normal(tilt, top, ZWall::tor_phi(
+			zw_centre(0, el.i), zw_centre(1, el.j), zw_centre(2, el.k)))};
+		for (int c {}; c < 3; ++c) EXPECT_NEAR(at_cell[c], want[c], 1e-12);
+	}
+}
+
+// Atoms start on the z faces: x and y uniform over the cell, z a
+// thousandth of a cell from the plate, moving into the plasma about the
+// normal at the push's angle where they start
+TEST_F(SputteringTable, ZWallBirths)
+{
+	write(constant_table(0.02));
+	const Sputtering::YieldTable table(m_path);
+	for (const double tilt : {0.0, 0.4})
+	{
+		const auto bkg {ZWall::background(30.0, tilt)};
+		const Sputtering::Surface surface(bkg);
+		const Sputtering::Source source(surface, bkg, table,
+			ZWall::options());
+		ASSERT_GT(source.source_rate(), 0.0);
+
+		pcg32 rng(11, 3);
+		std::array<double, 2> x_sum {};
+		std::array<int, 2> count {};
+		for (int n {}; n < 4000; ++n)
+		{
+			const auto b {source.sample_birth(rng)};
+			const auto& el {surface.elements()[b.element]};
+			EXPECT_GT(source.rate()[b.frame * surface.size() + b.element],
+				0.0);
+			const bool top {el.face == Zones::zmax};
+			EXPECT_NEAR(b.z, top ? 0.025 - 1e-3 * zw_side
+				: -0.025 + 1e-3 * zw_side, 1e-15);
+			EXPECT_GE(b.x, el.i * zw_side - 1e-15);
+			EXPECT_LE(b.x, (el.i + 1) * zw_side + 1e-15);
+			EXPECT_GE(b.y, -0.025 + el.j * zw_side - 1e-15);
+			EXPECT_LE(b.y, -0.025 + (el.j + 1) * zw_side + 1e-15);
+			const auto nv {zw_normal(tilt, top, zw_push_angle(b.x, b.y,
+				el.k))};
+			EXPECT_GT(b.vX * nv[0] + b.vY * nv[1] + b.vZ * nv[2], 0.0);
+			const double fx {b.x / zw_side - el.i};
+			x_sum[top] += fx;
+			++count[top];
+		}
+		// Uniform across the cell: the mean fraction 1/2
+		for (int t {}; t < 2; ++t)
+		{
+			if (count[t] < 100) continue;
+			EXPECT_NEAR(x_sum[t] / count[t], 0.5, 4.0 * std::sqrt(1.0
+				/ 12.0 / count[t])) << tilt << " " << t;
+		}
+	}
+}
+
+// Landings on the z faces go on the element of the cell crossed, with y
+// wrapped first (the zone is periodic in y); a crossing of an x face,
+// which has no elements, is only counted
+TEST(ZWall, Deposition)
+{
+	const auto bkg {ZWall::background()};
+	const Zones::Zones& zones {bkg.get_zones()};
+	const Sputtering::Surface surface(bkg);
+	Sputtering::Deposition dep(surface, 74);
+	auto find = [&](const int i, const int j, const Zones::Face f)
+	{
+		for (std::size_t e {}; e < surface.size(); ++e)
+		{
+			const auto& el {surface.elements()[e]};
+			if (el.i == i && el.j == j && el.face == f) return e;
+		}
+		return surface.size();
+	};
+	const std::size_t low {find(2, 5, Zones::zmin)};
+	const std::size_t high {find(6, 1, Zones::zmax)};
+	const std::size_t wrapped {find(4, 0, Zones::zmax)};
+	ASSERT_LT(low, surface.size());
+	ASSERT_LT(high, surface.size());
+	ASSERT_LT(wrapped, surface.size());
+
+	dep.add_at_wall_face(zones, 0, Zones::zmin, {zw_centre(0, 2) + 0.1
+		* zw_side, zw_centre(1, 5), -0.0251}, 1e-6, 1, 1.0);
+	dep.add_at_wall_face(zones, 0, Zones::zmax, {zw_centre(0, 6),
+		zw_centre(1, 1) - 0.4 * zw_side, 0.0252}, 1e-6, 1, 2.0);
+	dep.add_at_wall_face(zones, 0, Zones::zmax, {zw_centre(0, 4),
+		0.025 + 0.3 * zw_side, 0.0251}, 1e-6, 1, 4.0);
+	dep.add_at_wall_face(zones, 0, Zones::xmin, {-0.0001, 0.0, 0.0}, 1e-6,
+		1, 8.0);
+
+	EXPECT_DOUBLE_EQ(dep.redeposited()[low], 1.0);
+	EXPECT_DOUBLE_EQ(dep.redeposited()[high], 2.0);
+	EXPECT_DOUBLE_EQ(dep.redeposited()[wrapped], 4.0);
+	EXPECT_DOUBLE_EQ(dep.wall_face(), 8.0);
+	EXPECT_DOUBLE_EQ(dep.total(), 15.0);
+}
+
+// A W ion landing on a z plate carries on as an atom it sputtered, just
+// inside the end cell where it hit, moving back into the plasma
+TEST_F(SputteringTable, ZWallRebirth)
+{
+	write(constant_table(0.02));
+	write(self_table(0.5), m_self_path);
+	auto opts {ZWall::options()};
+	opts.set_imp_num(100);
+	opts.set_sput_self("on");
+	opts.set_sput_self_min_weight(0.1);
+	opts.set_sput_self_max_gen(3);
+	const auto bkg {ZWall::background()};
+	const Sputtering::Surface surface(bkg);
+	const Sputtering::Source source(surface, bkg,
+		Sputtering::YieldTable {m_path}, opts);
+	Sputtering::SelfSource self(source, Sputtering::YieldTable {m_self_path},
+		opts, false);
+	std::size_t e {surface.size()};
+	for (std::size_t k {}; k < surface.size(); ++k)
+	{
+		const auto& el {surface.elements()[k]};
+		if (el.i == 2 && el.j == 5 && el.face == Zones::zmax) e = k;
+	}
+	ASSERT_LT(e, surface.size());
+
+	const double mass {183.84 * Constants::amu_to_kg};
+	const Sputtering::Impact impact {{0.0, 0.0, 1e4}, mass};
+	const std::array<double, 3> pos {zw_centre(0, 2) + 0.2 * zw_side,
+		zw_centre(1, 5) - 0.3 * zw_side, 0.0251};
+	pcg32 rng(5, 2);
+	for (int n {}; n < 100; ++n)
+	{
+		const auto r {self.rebirth(e, 0, pos, impact, 3,
+			source.source_rate() / 100.0, 0, rng)};
+		ASSERT_TRUE(r.alive);
+		EXPECT_NEAR(r.x, pos[0], 1e-15);
+		EXPECT_NEAR(r.y, pos[1], 1e-15);
+		EXPECT_NEAR(r.z, 0.025 - 1e-3 * zw_side, 1e-15);
+		EXPECT_EQ(r.i, 2);
+		EXPECT_EQ(r.j, 5);
+		EXPECT_EQ(r.k, 7);
+		EXPECT_LT(r.vZ, 0.0);
+	}
+	// Normal incidence onto the plate
+	EXPECT_NEAR(self.mean_angle(), 0.0, 1e-9);
 }

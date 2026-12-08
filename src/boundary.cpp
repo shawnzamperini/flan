@@ -310,16 +310,17 @@ namespace Boundary
 			double turn {};
 
 			// Self-sputtering or reflection off element e, which the
-			// particle just landed on at (pos[0], pos[1], z_wall). If it
+			// particle just landed on at (pos[0], y_wall, z_wall). If it
 			// carries on as an atom it sputtered or a reflected one, the
 			// slot gets that atom (its time goes on) and true is returned.
 			auto self_sputter = [&](const long e,
-				const Sputtering::Impact& impact, const double z_wall)
+				const Sputtering::Impact& impact, const double y_wall,
+				const double z_wall)
 			{
 				if (self == nullptr || e < 0) return false;
 				const Sputtering::Rebirth r {self->rebirth(
 					static_cast<std::size_t>(e), slots.tidx()[i],
-					{pos[0], pos[1], z_wall}, impact, slots.q()[i],
+					{pos[0], y_wall, z_wall}, impact, slots.q()[i],
 					slots.weight()[i], slots.generation()[i], rng,
 					slots.reflections()[i], slots.pt()[i],
 					slots.prompt_by()[i])};
@@ -385,9 +386,15 @@ namespace Boundary
 				const long e {deposition->add_at_wall_face(zones, zone, face,
 					{pos[0], pos[1], pos[2]}, slots.pt()[i], slots.q()[i],
 					slots.weight()[i], slots.prompt_by()[i], &impact)};
+				// y and z wrapped into the zone if it's periodic in them
+				// (it can be past a periodic face as well as the wall)
+				const auto zv {zones.view()};
+				const double y_wall {zones.get_face(zone, Zones::ymin)
+					== zone ? ::Zones::wrap_axis(zv, zone, 1, pos[1])
+					: pos[1]};
 				const double z_wall {zones.get_face(zone, Zones::zmin)
 					== zone ? zones.wrap_z(zone, pos[2]) : pos[2]};
-				if (self_sputter(e, impact, z_wall)) state = 0;
+				if (self_sputter(e, impact, y_wall, z_wall)) state = 0;
 			}
 
 			// Absorb particles that ended up in a cell inside the wall
@@ -406,7 +413,7 @@ namespace Boundary
 						slots.xidx()[i], slots.yidx()[i], slots.pt()[i],
 						slots.q()[i], slots.weight()[i],
 						slots.prompt_by()[i], &impact)};
-					if (self_sputter(e, impact, pos[2])) state = 0;
+					if (self_sputter(e, impact, pos[1], pos[2])) state = 0;
 				}
 			}
 

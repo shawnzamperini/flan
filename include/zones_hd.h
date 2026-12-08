@@ -358,6 +358,27 @@ namespace Zones
 	}
 
 	/**
+	* Wraps a coordinate into a zone's range in one dimension, for a zone
+	* that is periodic in it.
+	*
+	* @param v The zones.
+	* @param zone Zone whose range to wrap into.
+	* @param dim Dimension: 0 = x, 1 = y, 2 = z.
+	* @param c Coordinate to wrap, any number of periods away.
+	* @return c plus a whole number of periods, in [lo, lo + period).
+	*/
+	FLAN_HD inline double wrap_axis(const ZonesView& v, const int zone,
+		const int dim, const double c)
+	{
+		const double* e {zone_edges(v, zone, dim)};
+		const double lo {e[0]};
+		const double period {e[v.n[dim][zone]] - lo};
+		double w {std::fmod(c - lo, period)};
+		if (w < 0.0) w += period;
+		return lo + w;
+	}
+
+	/**
 	* Wraps a z coordinate into a zone's z range, for a zone that is
 	* periodic in z (see Zones::wrap_z).
 	*
@@ -369,12 +390,7 @@ namespace Zones
 	FLAN_HD inline double wrap_z(const ZonesView& v, const int zone,
 		const double z)
 	{
-		const double* e {zone_edges(v, zone, 2)};
-		const double lo {e[0]};
-		const double period {e[v.n[2][zone]] - lo};
-		double w {std::fmod(z - lo, period)};
-		if (w < 0.0) w += period;
-		return lo + w;
+		return wrap_axis(v, zone, 2, z);
 	}
 
 	/**

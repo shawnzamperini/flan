@@ -706,6 +706,12 @@ namespace Sputtering
 			m_flat.phi_min.push_back(el.phi_min);
 			m_flat.phi_max.push_back(el.phi_max);
 			m_flat.cartesian.push_back(el.cartesian ? 1 : 0);
+			m_flat.curvilinear.push_back(el.curvilinear ? 1 : 0);
+			m_flat.n_phi.push_back(el.n_phi);
+			m_flat.frame_phi.insert(m_flat.frame_phi.end(),
+				el.frame_phi.begin(), el.frame_phi.end());
+			m_flat.frame_c.insert(m_flat.frame_c.end(), el.frame_c.begin(),
+				el.frame_c.end());
 		}
 	}
 
@@ -729,6 +735,10 @@ namespace Sputtering
 		v.phi_min = m_flat.phi_min.data();
 		v.phi_max = m_flat.phi_max.data();
 		v.cartesian = m_flat.cartesian.data();
+		v.curvilinear = m_flat.curvilinear.data();
+		v.n_phi = m_flat.n_phi.data();
+		v.frame_phi = m_flat.frame_phi.data();
+		v.frame_c = m_flat.frame_c.data();
 		return v;
 	}
 
@@ -874,6 +884,8 @@ namespace Sputtering
 	void Surface::find_curvilinear_faces(const Background::Background& bkg)
 	{
 		const Zones::Zones& zones {bkg.get_zones()};
+		const bool has_angle {bkg.has_tor_angle()};
+		const auto& tor_angle {bkg.get_tor_angle()};
 		for (const Background::WallFace& wf : bkg.get_wall_faces())
 		{
 			m_wall_faces = true;
@@ -934,6 +946,36 @@ namespace Sputtering
 					e.corner_phi.end());
 				e.phi_max = *std::max_element(e.corner_phi.begin(),
 					e.corner_phi.end());
+
+				// The push's angle at the cell centers about it, in its
+				// layer, for its normal at a point (element_angle); a
+				// neighbor past the zone's edge takes the cell's own
+				// angle and a center one cell width out
+				for (int d1 {-1}; d1 <= 1; ++d1)
+				for (int d2 {-1}; d2 <= 1; ++d2)
+				{
+					std::array<int, 3> c {idx};
+					c[a1] = std::clamp(i1 + d1, 0, wf.n1 - 1);
+					c[a2] = std::clamp(i2 + d2, 0, wf.n2 - 1);
+					e.frame_phi[3 * (d1 + 1) + d2 + 1] = has_angle
+						? tor_angle(wf.zone, c[0], c[1], c[2]) : wf.phi[n];
+				}
+				auto centre = [&](const int axis, const int i0, const int d)
+				{
+					const int ic {i0 + d};
+					if (ic >= 0 && ic < zones.get_n(wf.zone, axis))
+						return zones.center(wf.zone, axis, ic);
+					const auto& g {axis == 0 ? zones.get_grid_x(wf.zone)
+						: (axis == 1 ? zones.get_grid_y(wf.zone)
+						: zones.get_grid_z(wf.zone))};
+					return zones.center(wf.zone, axis, i0) + d * (g[i0 + 1]
+						- g[i0]);
+				};
+				for (int d {-1}; d <= 1; ++d)
+				{
+					e.frame_c[d + 1] = centre(a1, i1, d);
+					e.frame_c[3 + d + 1] = centre(a2, i2, d);
+				}
 
 				e.n_R = wf.n_R[n];
 				e.n_phi = wf.n_phi[n];
@@ -1684,12 +1726,11 @@ namespace Sputtering
 			const int k {el.k};
 			const std::size_t idx {t * n_elem + e};
 
-			// The element's normal in Cartesian coordinates, in the middle
-			// of its phi range. Positions are (R cos phi,
-			// phi_sign R sin phi, Z), with the background's phi_sign, so
-			// R_hat is (cos phi, phi_sign sin phi, 0).
-			const Vec3 n_wall {el.normal_xyz(
-				0.5 * (el.phi_min + el.phi_max), m_phi_sign)};
+			// The element's normal in Cartesian coordinates, at the angle
+			// of its plasma cell's vectors (normal_at_cell). Positions are
+			// (R cos phi, phi_sign R sin phi, Z), with the background's
+			// phi_sign, so R_hat is (cos phi, phi_sign sin phi, 0).
+			const Vec3 n_wall {el.normal_at_cell(m_phi_sign)};
 
 			// Plasma in the element's plasma cell
 			const double n_i {std::max(static_cast<double>(
@@ -2117,16 +2158,17 @@ namespace Sputtering
 			f.lambda.push_back(proj.lambda);
 		}
 
-		// Computational x and y edges of each element's plasma cell, for
-		// placing atoms on its face
+		// Computational x, y and z edges of each element's plasma cell,
+		// for placing atoms on its face
 		const Zones::Zones& zones {bkg.get_zones()};
 		m_cell_bounds.reserve(n_elem);
 		for (const SurfaceElement& el : m_surface.elements())
 		{
 			const auto& gx {zones.get_grid_x(el.zone)};
 			const auto& gy {zones.get_grid_y(el.zone)};
+			const auto& gz {zones.get_grid_z(el.zone)};
 			m_cell_bounds.push_back({gx[el.i], gx[el.i + 1], gy[el.j],
-				gy[el.j + 1]});
+				gy[el.j + 1], gz[el.k], gz[el.k + 1]});
 		}
 
 		// Atoms sputtered off each element in each frame's window, added
@@ -2350,7 +2392,8 @@ namespace Sputtering
 	* Computational x and y edges of each element's plasma cell,
 	* {x_lo, x_hi, y_lo, y_hi}, one per element.
 	*/
-	const std::vector<std::array<double, 4>>& Source::cell_bounds() const
+	const std::vector<std::array<double, n_cell_bounds>>&
+		Source::cell_bounds() const
 		{return m_cell_bounds;}
 
 	/**
@@ -3663,40 +3706,55 @@ namespace Sputtering
 			cudaFree(const_cast<std::remove_const_t<T>*>(p));
 			p = nullptr;
 		}
+	}
 
-		/// Copies the elements to the current GPU
-		ElementsView elements_to_gpu(const ElementsView& h)
-		{
-			ElementsView d {};
-			d.n = h.n;
-			d.zone = copy_to_gpu(h.zone, h.n, "elements");
-			d.i = copy_to_gpu(h.i, h.n, "elements");
-			d.j = copy_to_gpu(h.j, h.n, "elements");
-			d.k = copy_to_gpu(h.k, h.n, "elements");
-			d.face = copy_to_gpu(h.face, h.n, "elements");
-			d.n_R = copy_to_gpu(h.n_R, h.n, "elements");
-			d.n_Z = copy_to_gpu(h.n_Z, h.n, "elements");
-			d.phi_min = copy_to_gpu(h.phi_min, h.n, "elements");
-			d.phi_max = copy_to_gpu(h.phi_max, h.n, "elements");
-			d.cartesian = copy_to_gpu(h.cartesian, h.n, "elements");
-			return d;
-		}
+	/**
+	* Copies surface elements to the current GPU (the sources, the
+	* deposition, self-sputtering and the sheath each hold a copy).
+	*
+	* @param h The elements on the host.
+	* @return The copy, to free with free_elements.
+	*/
+	ElementsView elements_to_gpu(const ElementsView& h)
+	{
+		ElementsView d {};
+		d.n = h.n;
+		d.zone = copy_to_gpu(h.zone, h.n, "elements");
+		d.i = copy_to_gpu(h.i, h.n, "elements");
+		d.j = copy_to_gpu(h.j, h.n, "elements");
+		d.k = copy_to_gpu(h.k, h.n, "elements");
+		d.face = copy_to_gpu(h.face, h.n, "elements");
+		d.n_R = copy_to_gpu(h.n_R, h.n, "elements");
+		d.n_Z = copy_to_gpu(h.n_Z, h.n, "elements");
+		d.phi_min = copy_to_gpu(h.phi_min, h.n, "elements");
+		d.phi_max = copy_to_gpu(h.phi_max, h.n, "elements");
+		d.cartesian = copy_to_gpu(h.cartesian, h.n, "elements");
+		d.curvilinear = copy_to_gpu(h.curvilinear, h.n, "elements");
+		d.n_phi = copy_to_gpu(h.n_phi, h.n, "elements");
+		d.frame_phi = copy_to_gpu(h.frame_phi, n_frame_phi * h.n,
+			"elements");
+		d.frame_c = copy_to_gpu(h.frame_c, n_frame_c * h.n, "elements");
+		return d;
+	}
 
-		/// Frees elements copied by elements_to_gpu
-		void free_elements(ElementsView& d)
-		{
-			free_gpu(d.zone);
-			free_gpu(d.i);
-			free_gpu(d.j);
-			free_gpu(d.k);
-			free_gpu(d.face);
-			free_gpu(d.n_R);
-			free_gpu(d.n_Z);
-			free_gpu(d.phi_min);
-			free_gpu(d.phi_max);
-			free_gpu(d.cartesian);
-			d.n = 0;
-		}
+	/// Frees elements copied by elements_to_gpu
+	void free_elements(ElementsView& d)
+	{
+		free_gpu(d.zone);
+		free_gpu(d.i);
+		free_gpu(d.j);
+		free_gpu(d.k);
+		free_gpu(d.face);
+		free_gpu(d.n_R);
+		free_gpu(d.n_Z);
+		free_gpu(d.phi_min);
+		free_gpu(d.phi_max);
+		free_gpu(d.cartesian);
+		free_gpu(d.curvilinear);
+		free_gpu(d.n_phi);
+		free_gpu(d.frame_phi);
+		free_gpu(d.frame_c);
+		d.n = 0;
 	}
 #endif
 
@@ -3736,7 +3794,7 @@ namespace Sputtering
 		d.cdf = copy_to_gpu(h.cdf, h.n_idx, "source cdf");
 		d.frame_lo = copy_to_gpu(h.frame_lo, m_frame_lo.size(), "frames");
 		d.frame_hi = copy_to_gpu(h.frame_hi, m_frame_hi.size(), "frames");
-		d.cell_bounds = copy_to_gpu(h.cell_bounds, 4 * h.el.n,
+		d.cell_bounds = copy_to_gpu(h.cell_bounds, n_cell_bounds * h.el.n,
 			"cell bounds");
 		d.e_sheath = copy_to_gpu(h.e_sheath, h.n_idx, "source");
 		d.ti = copy_to_gpu(h.ti, h.n_idx, "source");
@@ -4010,7 +4068,7 @@ namespace Sputtering
 		SelfView& d {out.view};
 		d = h;
 		d.el = elements_to_gpu(h.el);
-		d.cell_bounds = copy_to_gpu(h.cell_bounds, 4 * n_elem,
+		d.cell_bounds = copy_to_gpu(h.cell_bounds, n_cell_bounds * n_elem,
 			"self-sputtering");
 		d.phi_wall = copy_to_gpu(h.phi_wall, m_source->phi_wall().size(),
 			"self-sputtering");

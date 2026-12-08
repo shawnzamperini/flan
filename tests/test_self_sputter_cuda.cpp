@@ -48,6 +48,7 @@
 #include "slots.h"
 #include "slots_device.h"
 #include "sputtering.h"
+#include "zwall_cases.h"
 #include "sputtering_hd.h"
 
 #include "boundary.cuh"
@@ -353,6 +354,18 @@ TEST(SelfSputterCUDA, MatchesCPUAtHermesTargets)
 	const auto dir {temp_dir("self_hermes")};
 	Background::Background bkg {MultiZone::hermes_background(dir)};
 	std::filesystem::remove_all(dir);
+	EXPECT_GT(self_sputter_matches_cpu(bkg, false, false).first, 50);
+	const auto [n_self, n_refl] {self_sputter_matches_cpu(bkg, false, true)};
+	EXPECT_GT(n_self, 50);
+	EXPECT_GT(n_refl, 10);
+}
+
+// The z ends of a curvilinear zone (zwall_cases.h), with the normals
+// tilted, the drop added to ions' impact energy
+TEST(SelfSputterCUDA, MatchesCPUAtCurvilinearZWalls)
+{
+	if (!std::filesystem::exists(w_on_w)) GTEST_SKIP() << w_on_w;
+	Background::Background bkg {ZWall::background(30.0, 0.4)};
 	EXPECT_GT(self_sputter_matches_cpu(bkg, false, false).first, 50);
 	const auto [n_self, n_refl] {self_sputter_matches_cpu(bkg, false, true)};
 	EXPECT_GT(n_self, 50);

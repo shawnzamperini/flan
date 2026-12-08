@@ -45,6 +45,7 @@
 #include "slots.h"
 #include "slots_device.h"
 #include "sputtering.h"
+#include "zwall_cases.h"
 
 #include "boris.cuh"
 
@@ -71,24 +72,23 @@ namespace
 			const auto& gx {zones.get_grid_x(zone)};
 			const auto& gy {zones.get_grid_y(zone)};
 			const auto& gz {zones.get_grid_z(zone)};
-			double x {gx[el.i] + rng.next_double() * (gx[el.i + 1]
-				- gx[el.i])};
-			double y {gy[el.j] + rng.next_double() * (gy[el.j + 1]
-				- gy[el.j])};
-			const double z {gz[el.k] + rng.next_double() * (gz[el.k + 1]
+			double c[3] {gx[el.i] + rng.next_double() * (gx[el.i + 1]
+				- gx[el.i]), gy[el.j] + rng.next_double() * (gy[el.j + 1]
+				- gy[el.j]), gz[el.k] + rng.next_double() * (gz[el.k + 1]
 				- gz[el.k])};
 			const double f {reach * rng.next_double()};
-			switch (el.face)
-			{
-				case Zones::xmin: x = gx[el.i] + f * (gx[el.i + 1]
-					- gx[el.i]); break;
-				case Zones::xmax: x = gx[el.i + 1] - f * (gx[el.i + 1]
-					- gx[el.i]); break;
-				case Zones::ymin: y = gy[el.j] + f * (gy[el.j + 1]
-					- gy[el.j]); break;
-				default: y = gy[el.j + 1] - f * (gy[el.j + 1]
-					- gy[el.j]); break;
-			}
+
+			// A fraction f of the cell from the element's face, along the
+			// face's axis
+			const int axis {static_cast<int>(el.face) / 2};
+			const auto& g {axis == 0 ? gx : (axis == 1 ? gy : gz)};
+			const int idx {axis == 0 ? el.i : (axis == 1 ? el.j : el.k)};
+			const double w {g[idx + 1] - g[idx]};
+			c[axis] = (static_cast<int>(el.face) & 1) == 1
+				? g[idx + 1] - f * w : g[idx] + f * w;
+			const double x {c[0]};
+			const double y {c[1]};
+			const double z {c[2]};
 			const double t {times.front() + (times.back() - times.front())
 				* rng.next_double()};
 			slots.set_state(p, 0);
@@ -238,6 +238,22 @@ TEST(SheathCUDA, SlabBrooksMatchesCPU)
 		true)};
 	EXPECT_GT(stepped, 500);
 	EXPECT_GT(most, 100);
+}
+
+// The z ends of a curvilinear zone (zwall_cases.h), Brooks, with the
+// normals tilted so the field turns with the push's angle
+TEST(SheathCUDA, CurvilinearZWallsMatchCPU)
+{
+	Background::Background bkg {ZWall::background(30.0, 0.4)};
+	const Sputtering::Surface surface(bkg);
+	const Sheath::Sheath sheath(surface, bkg, Sheath::Model::brooks);
+	const Slots::Slots slots {near_wall(bkg, surface, 3000, 0.1, 2e4)};
+
+	push_matches_cpu(bkg, sheath, slots, 1e-8, false);
+	const auto [stepped, most] {push_matches_cpu(bkg, sheath, slots, 1e-8,
+		true)};
+	EXPECT_GT(stepped, 500);
+	EXPECT_GT(most, 10);
 }
 
 // HERMES targets, Borodkina, on a wedge with field-aligned zones
