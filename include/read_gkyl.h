@@ -13,6 +13,7 @@
 
 #include "background.h"
 #include "flan_types.h"
+#include "gkyl_geometry.h"
 #include "options.h"
 #include "vectors.h"
 
@@ -29,6 +30,8 @@ namespace Gkyl
 
 	Background::Background read_gkyl(const Options::Options& opts);
 	
+	void report_geometry(const GkylGeometry::Basis& basis);
+
 	std::string get_read_gkyl_py();
 
 	std::vector<double> load_times();
@@ -45,10 +48,11 @@ namespace Gkyl
 	std::vector<double> cell_centers(std::vector<double>& grid);
 
 	template <typename T>
-	void read_data_pgkyl(const std::string& species, 
+	bool read_data_pgkyl(const std::string& species, 
 		const std::string& data_type, grid_data_t& grid_data, 
 		Vectors::Vector4D<T>& gkyl_data, const Options::Options& opts, 
-		const double species_mass_amu=0, const bool force_load=false);
+		const double species_mass_amu=0, const bool force_load=false,
+		const bool optional=false);
 
 	// Calcuate the electric field using the gradient of gkyl_vp. This must
 	// be run after read_potential.
@@ -75,15 +79,16 @@ namespace Gkyl
 		Vectors::Vector4D<T>& gkyl_bmag, const Options::Options& opts);
 
 	template <typename T>
-	void read_covariant_comp_b(grid_data_t& grid_data, 
+	bool read_covariant_comp_b(grid_data_t& grid_data, 
 		Vectors::Vector4D<T>& gkyl_b_x, Vectors::Vector4D<T>& gkyl_b_y,
 		Vectors::Vector4D<T>& gkyl_b_z, const Options::Options& opts);
 
 	template <typename T>
-	void read_magnetic_field(grid_data_t& grid_data, 
-		Vectors::Vector4D<T>& gkyl_bX, Vectors::Vector4D<T>& gkyl_bY, 
-		Vectors::Vector4D<T>& gkyl_bZ, Vectors::Vector4D<T>& gkyl_bR,
-		Vectors::Vector4D<T>& gkyl_bmag, const Options::Options& opts);
+	void magnetic_field_from_basis(grid_data_t& grid_data,
+		const GkylGeometry::Basis& basis, Vectors::Vector4D<T>& gkyl_bX,
+		Vectors::Vector4D<T>& gkyl_bY, Vectors::Vector4D<T>& gkyl_bZ,
+		Vectors::Vector4D<T>& gkyl_bR, Vectors::Vector4D<T>& gkyl_bmag,
+		const Options::Options& opts);
 
 	template <typename T>
 	void calc_magnetic_field(grid_data_t& grid_data, 
@@ -98,23 +103,12 @@ namespace Gkyl
 		const Options::Options& opts);
 
 	template <typename T>
-	void read_jacobian(grid_data_t& grid_data, 
-		Vectors::Vector4D<T>& gkyl_J, const Options::Options& opts);
-
-	template <typename T>
-	void read_gij(grid_data_t& grid_data, 
+	bool read_gij(grid_data_t& grid_data, 
 		Vectors::Vector4D<T>& gkyl_gij, const Options::Options& opts,
 		const std::string& idx);
 
-	template <typename T>
-	void read_tangent_basis(grid_data_t& grid_data, 
-		Vectors::Vector4D<T>& gkyl_dxdz, const Options::Options& opts,
-		const std::string& idx);
-
-	template <typename T>
-	void read_reciprocal_basis(grid_data_t& grid_data, 
-		Vectors::Vector4D<T>& gkyl_dzdx, const Options::Options& opts,
-		const std::string& idx);
+	GkylGeometry::Nodes read_nodes(grid_data_t& grid_data,
+		const Options::Options& opts);
 
 	std::string get_calc_elec_field_py();
 
@@ -138,6 +132,10 @@ namespace Gkyl
 		const Vectors::Vector4D<T>& gkyl_dzdX, 
 		const Vectors::Vector4D<T>& gkyl_dzdY, 
 		const Vectors::Vector4D<T>& gkyl_dzdZ,
+		const Vectors::Vector4D<double>& gkyl_bX,
+		const Vectors::Vector4D<double>& gkyl_bY,
+		const Vectors::Vector4D<double>& gkyl_bZ,
+		Vectors::Vector4D<double>& gkyl_epar,
 		const Options::Options& opts);
 
 	void calc_cell_XYZ_centers(grid_data_t& grid_data, 

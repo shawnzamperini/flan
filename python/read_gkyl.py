@@ -4,8 +4,23 @@
 # in by Flan to do its calculations.
 import postgkyl as pgkyl
 import argparse
+import os
 import sys
 import numpy as np
+
+
+def fail(message):
+	"""
+	Print an error and exit with a nonzero status, so Flan stops the run
+	instead of going on without the data.
+
+	Parameters
+	----------
+	message : str
+		What went wrong.
+	"""
+	print("read_gkyl.py: " + message, file=sys.stderr)
+	sys.exit(1)
 
 
 # Parameters that are time-independent
@@ -159,7 +174,7 @@ def load_binary_params(args):
 			comp = 3
 			value_scale = 1.0
 		else:
-			print("Error! vperp_sq is only available with BiMaxwellian files")
+			fail("vperp_sq is only available with BiMaxwellian files")
 
 	# Parallel thermal velocity squared (T_par / m), the same way. Used with
 	# vperp_sq and the third moments for the parallel heat flux.
@@ -169,7 +184,7 @@ def load_binary_params(args):
 			comp = 2
 			value_scale = 1.0
 		else:
-			print("Error! vpar_sq is only available with BiMaxwellian files")
+			fail("vpar_sq is only available with BiMaxwellian files")
 
 	# Third moments, for the parallel heat flux. Gkeyll saves them when
 	# GKYL_F_MOMENT_M3PAR and GKYL_F_MOMENT_M3PERP are in a species'
@@ -353,10 +368,9 @@ def load_binary_path(args, data_dname, frame):
 		# It seems the bmag file does not include this info, so it needs to
 		# be passed in. This conditional statement allows this.
 		if(args.gkyl_basis_type != "serendipity" or not  args.gkyl_poly_order):
-			print("Error! Must pass in the interpolation basis type" + \
-				" (gkyl_basis_type) and poly order (gkyl_poly_order)" + \
-				" when saving the magnetic field data. Only " + \
-				"serendipity is supported so far.")
+			fail("the interpolation basis type (gkyl_basis_type) and"
+				" poly order (gkyl_poly_order) must be passed in for the"
+				" geometry data. Only serendipity is supported so far.")
 
 	return path
 
@@ -394,6 +408,8 @@ def load_binary(path, args, comp, value_scale=1.0):
 	"""
 	# Note: This accepts a comp argument but it is ignored for binary
 	# filetypes. Very tricky. It is passed in below during interpolate. 
+	if not os.path.isfile(path):
+		fail(path + " not found")
 	data = pgkyl.data.GData(path)
 
 	# Set the basis_type and poly_order if not included. It's really on
@@ -415,7 +431,7 @@ def load_binary(path, args, comp, value_scale=1.0):
 		interp_data = pgkyl.data.GInterpModal(data, data.ctx["poly_order"],
 			"ms")
 	else:
-		print("Error! basis_type = {:} not supported yet."
+		fail("basis_type = {:} not supported yet."
 			.format(data.ctx["basis_type"]))
 
 	# Only time-dependent data has time in it
@@ -558,7 +574,7 @@ def save_csv(args, times, grid, values, values_ftype="csv"):
 			np.array(values).astype(np.float64).tofile(f)
 	
 	else:
-		print("Error! Unrecognized format for values: {}".format(values_ftype))
+		fail("unrecognized format for values: {}".format(values_ftype))
 
 	# Save the interpolation settings
 	header = (
@@ -571,6 +587,62 @@ def save_csv(args, times, grid, values, values_ftype="csv"):
 		f.write(header)
 		f.write(args.gkyl_basis_type + "\n")
 		f.write(str(args.gkyl_poly_order) + "\n")
+
+
+def save_nodes(args):
+	"""
+	Save the positions of the grid nodes (the cell corners) for Flan to
+	build the geometry from.
+
+	The nodes file holds (R, Z, phi) at each corner of Gkeyll's
+	configuration-space grid for the tokamak and mirror geometries. The
+	positions go to bkg_from_pgkyl_nodes.bin in the usual binary format,
+	with the component (R, Z, phi) as the leading dimension, and the
+	geometry type and the computational coordinates of the nodes to
+	bkg_from_pgkyl_nodes_info.csv. The times and grid files of the other
+	data are left alone, since the nodes are on their own grid.
+
+	Parameters
+	----------
+	args : Whatever parser.parse_args() returns
+		Contains all the arguments passed when calling read_gkyl.py
+	"""
+	path = args.gkyl_dir + "/" + args.gkyl_case_name + "-nodes.gkyl"
+	if not os.path.isfile(path):
+		fail(path + " not found")
+	data = pgkyl.data.GData(path)
+	values = np.asarray(data.get_values(), dtype=np.float64)
+	if values.ndim != 4 or values.shape[-1] != 3:
+		fail("{} should hold 3 components on a 3D grid, but has shape {}"
+			.format(path, values.shape))
+
+	# Gkeyll writes the nodes on a grid with the configuration-space
+	# bounds and one cell per node, so postgkyl's grid isn't where the
+	# nodes are: node i is at lower + i (upper - lower) / (n - 1), the
+	# cell corners (and, for p = 2, the edge midpoints).
+	lower, upper = data.get_bounds()
+	grid = [np.linspace(lower[d], upper[d], values.shape[d])
+		for d in range(3)]
+	geometry_type = data.ctx.get("geometry_type")
+	if geometry_type is None:
+		fail(path + " has no geometry_type in its metadata")
+
+	with open("bkg_from_pgkyl_nodes.bin", "wb") as f:
+		np.array([3, *values.shape[:3]], dtype=np.int32).tofile(f)
+		np.moveaxis(values, -1, 0).astype(np.float64).tofile(f)
+
+	header = (
+		"# The geometry type of the Gkeyll run (its gkyl_geometry_id) and\n"
+		"# the computational coordinates of the nodes in x, y and z. The\n"
+		"# first value line is the geometry type, the second the number\n"
+		"# of nodes in each direction, then the coordinates.\n"
+		)
+	with open("bkg_from_pgkyl_nodes_info.csv", "w") as f:
+		f.write(header)
+		f.write("{:d}\n".format(int(geometry_type)))
+		f.write("{:d} {:d} {:d}\n".format(*[len(g) for g in grid]))
+		for g in grid:
+			np.savetxt(f, np.asarray(g, dtype=np.float64))
 
 
 def main():
@@ -592,7 +664,8 @@ def main():
 		"reciprocal_basis_xX", "reciprocal_basis_xY", "reciprocal_basis_xZ",
 		"reciprocal_basis_yX", "reciprocal_basis_yY", "reciprocal_basis_yZ",
 		"reciprocal_basis_zX", "reciprocal_basis_zY", "reciprocal_basis_zZ",
-		"covariant_comp_b_x", "covariant_comp_b_y", "covariant_comp_b_z"]
+		"covariant_comp_b_x", "covariant_comp_b_y", "covariant_comp_b_z",
+		"nodes"]
 
 	# Parse command line arguments
 	parser = argparse.ArgumentParser(
@@ -627,12 +700,17 @@ def main():
 	# Parse arguments
 	args = parser.parse_args()
 
+	# The node positions have their own format (see save_nodes)
+	if args.gkyl_data_type == "nodes":
+		save_nodes(args)
+		return
+
 	# Load binary file, specifying which components in the binary file has
 	# the data we're after.
 	if (args.gkyl_file_type == "binary"):
 		times, grid, values = load_binary_wrapper(args)
 	else:
-		print("Error! Only binary Gkyell files (.gkyl) are currently supported.")
+		fail("only binary Gkeyll files (.gkyl) are currently supported.")
 
 	# Save to binary file with numpy.
 	save_csv(args, times, grid, values, values_ftype="binary")

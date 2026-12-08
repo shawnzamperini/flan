@@ -352,12 +352,24 @@ namespace Collisions
 		double bZ {};
 		if (q_par_e != 0.0 || q_par_i != 0.0)
 		{
-			bX = Interpolate::interpolate_field_4d(bkg_d.bX, stencil_4d, t,
-				x, y, z);
-			bY = Interpolate::interpolate_field_4d(bkg_d.bY, stencil_4d, t,
-				x, y, z);
-			bZ = Interpolate::interpolate_field_4d(bkg_d.bZ, stencil_4d, t,
-				x, y, z);
+			if (bkg_d.tor_angle != nullptr)
+			{
+				double B[3];
+				Interpolate::interp_vec3_rotated(bkg_d, bkg_d.bX, bkg_d.bY,
+					bkg_d.bZ, stencil_4d, zone, t, x, y, z, B);
+				bX = B[0];
+				bY = B[1];
+				bZ = B[2];
+			}
+			else
+			{
+				bX = Interpolate::interpolate_field_4d(bkg_d.bX, stencil_4d,
+					t, x, y, z);
+				bY = Interpolate::interpolate_field_4d(bkg_d.bY, stencil_4d,
+					t, x, y, z);
+				bZ = Interpolate::interpolate_field_4d(bkg_d.bZ, stencil_4d,
+					t, x, y, z);
+			}
 		}
 
 		slots_d.coll_ne[i] = static_cast<GpuReal>(ne);

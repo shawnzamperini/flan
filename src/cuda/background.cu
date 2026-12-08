@@ -136,6 +136,14 @@ namespace Background
 		if (!m_q_par_e.get_data().empty())
 			copy_field(bkg_d.q_par_e, m_q_par_e, N_4D, "q_par_e");
 
+		// The toroidal angle of the points and E_par, for turning vectors
+		// to the particle's angle (rotated_interp_hd.h)
+		if (has_tor_angle())
+		{
+			copy_field(bkg_d.tor_angle, m_tor_angle, N_3D, "tor_angle");
+			copy_field(bkg_d.epar, m_epar, N_4D, "epar");
+		}
+
 		// The wall mask, for absorbing particles that end up inside the
 		// wall (check_bounds_kernel)
 		if (!m_chi.get_data().empty())
@@ -196,6 +204,8 @@ namespace Background
 		cudaFree(bkg_d.chi);     bkg_d.chi = nullptr;
 		cudaFree(bkg_d.q_par_i); bkg_d.q_par_i = nullptr;
 		cudaFree(bkg_d.q_par_e); bkg_d.q_par_e = nullptr;
+		cudaFree(bkg_d.tor_angle); bkg_d.tor_angle = nullptr;
+		cudaFree(bkg_d.epar);    bkg_d.epar = nullptr;
 
 		cudaFree(bkg_d.dxdX);    bkg_d.dxdX = nullptr;
 		cudaFree(bkg_d.dxdY);    bkg_d.dxdY = nullptr;

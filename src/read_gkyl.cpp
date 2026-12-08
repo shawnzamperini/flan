@@ -11,11 +11,14 @@
 * read_gkyl.py again, so delete the files to regenerate the background.
 */
 
+#include <algorithm>
+#include <array>
 #include <cmath>
 #include <filesystem>
 #include <fstream>
 #include <functional>  // For std::multiplies
 #include <iostream>
+#include <numbers>
 #include <numeric>     // For std::accumulate
 #include <omp.h>
 #include <string>
@@ -28,6 +31,7 @@
 #include "constants.h"
 #include "errors.h"
 #include "flan_types.h"
+#include "gkyl_geometry.h"
 #include "options.h"
 #include "output.h"
 #include "read_bkg.h"
@@ -228,7 +232,7 @@ namespace Gkyl
 				+ limit(cond.limit_alpha_i) + " (i)");
 		}
 
-		Output::Progress progress((bimax ? 14 : 11) + (moments ? 2 : 0)
+		Output::Progress progress((bimax ? 12 : 9) + (moments ? 2 : 0)
 			+ (conduction ? 1 : 0), false);
 		progress.step("electron density");
 		read_elec_density(grid_data, gkyl_ne, opts);
@@ -268,76 +272,77 @@ namespace Gkyl
 		// Geometry
 		// --------------------
 
-		progress.step("Jacobian");
-		read_jacobian(grid_data, gkyl_J, opts);
+		// The basis vectors, Jacobian and toroidal angle at each point,
+		// from the positions of Gkeyll's grid nodes (see GkylGeometry).
+		// Gkeyll's own basis files (dxdz, dzdx, jacobgeo) aren't read: in
+		// some tokamak geometries the poloidal part of their e_z has the
+		// wrong sign past the top of a flux surface.
+		progress.step("geometry from the grid nodes");
+		GkylGeometry::Basis basis {GkylGeometry::basis_from_nodes(
+			read_nodes(grid_data, opts), std::get<1>(grid_data),
+			std::get<2>(grid_data), std::get<3>(grid_data))};
+		report_geometry(basis);
 
-		// Metric coefficients. Each has its own vector. Not actually used in
-		// Flan but it can be useful in post-analysis.
+		// The field needs e_z, so the basis is moved out only after it
+		progress.step("magnetic field");
+		magnetic_field_from_basis(grid_data, basis, gkyl_bX, gkyl_bY,
+			gkyl_bZ, gkyl_bR, gkyl_bmag, opts);
+
+		gkyl_J = std::move(basis.J);
+		std::array<Vectors::Vector4D<double>*, 9> tang {&gkyl_dXdx,
+			&gkyl_dYdx, &gkyl_dZdx, &gkyl_dXdy, &gkyl_dYdy, &gkyl_dZdy,
+			&gkyl_dXdz, &gkyl_dYdz, &gkyl_dZdz};
+		std::array<Vectors::Vector4D<double>*, 9> recp {&gkyl_dxdX,
+			&gkyl_dxdY, &gkyl_dxdZ, &gkyl_dydX, &gkyl_dydY, &gkyl_dydZ,
+			&gkyl_dzdX, &gkyl_dzdY, &gkyl_dzdZ};
+		for (int n {}; n < 9; ++n)
+		{
+			*tang[n] = std::move(basis.tang[n]);
+			*recp[n] = std::move(basis.recp[n]);
+		}
+
+		// Metric coefficients and covariant components of b, if Gkeyll
+		// saved them. Not used in Flan, but saved for post-analysis.
+		// All six components come from one Gkeyll file, so stop at the
+		// first that's missing.
 		progress.step("metric coefficients");
-		read_gij(grid_data, gkyl_gij_00, opts, "00");
-		read_gij(grid_data, gkyl_gij_01, opts, "01");
-		read_gij(grid_data, gkyl_gij_02, opts, "02");
-		read_gij(grid_data, gkyl_gij_11, opts, "11");
-		read_gij(grid_data, gkyl_gij_12, opts, "12");
-		read_gij(grid_data, gkyl_gij_22, opts, "22");
-
-		// Tangent (covariant) basis vectors (dX/dx). We don't actually need
-		// these, but they're included here for completeness just in case
-		// they become needed.
-		progress.step("tangent basis vectors");
-		read_tangent_basis(grid_data, gkyl_dXdx, opts, "Xx");
-		read_tangent_basis(grid_data, gkyl_dYdx, opts, "Yx");
-		read_tangent_basis(grid_data, gkyl_dZdx, opts, "Zx");
-		read_tangent_basis(grid_data, gkyl_dXdy, opts, "Xy");
-		read_tangent_basis(grid_data, gkyl_dYdy, opts, "Yy");
-		read_tangent_basis(grid_data, gkyl_dZdy, opts, "Zy");
-		read_tangent_basis(grid_data, gkyl_dXdz, opts, "Xz");
-		read_tangent_basis(grid_data, gkyl_dYdz, opts, "Yz");
-		read_tangent_basis(grid_data, gkyl_dZdz, opts, "Zz");
-
-		// Reciprocal (contravariant) basis vectors (dx/dX)
-		progress.step("reciprocal basis vectors");
-		read_reciprocal_basis(grid_data, gkyl_dxdX, opts, "xX");
-		read_reciprocal_basis(grid_data, gkyl_dxdY, opts, "xY");
-		read_reciprocal_basis(grid_data, gkyl_dxdZ, opts, "xZ");
-		read_reciprocal_basis(grid_data, gkyl_dydX, opts, "yX");
-		read_reciprocal_basis(grid_data, gkyl_dydY, opts, "yY");
-		read_reciprocal_basis(grid_data, gkyl_dydZ, opts, "yZ");
-		read_reciprocal_basis(grid_data, gkyl_dzdX, opts, "zX");
-		read_reciprocal_basis(grid_data, gkyl_dzdY, opts, "zY");
-		read_reciprocal_basis(grid_data, gkyl_dzdZ, opts, "zZ");
-
-		// Covariant components of the magnetic field
+		const bool have_gij {read_gij(grid_data, gkyl_gij_00, opts, "00")
+			&& read_gij(grid_data, gkyl_gij_01, opts, "01")
+			&& read_gij(grid_data, gkyl_gij_02, opts, "02")
+			&& read_gij(grid_data, gkyl_gij_11, opts, "11")
+			&& read_gij(grid_data, gkyl_gij_12, opts, "12")
+			&& read_gij(grid_data, gkyl_gij_22, opts, "22")};
+		if (!have_gij)
+		{
+			for (auto* g : {&gkyl_gij_00, &gkyl_gij_01, &gkyl_gij_02,
+				&gkyl_gij_11, &gkyl_gij_12, &gkyl_gij_22})
+			{
+				*g = Vectors::Vector4D<double> {};
+			}
+			Output::detail("Metric coefficients (gij) not saved by Gkeyll, "
+				"skipped.");
+		}
 		progress.step("covariant components of b");
-		read_covariant_comp_b(grid_data, gkyl_b_x, gkyl_b_y, gkyl_b_z, opts);
+		if (!read_covariant_comp_b(grid_data, gkyl_b_x, gkyl_b_y, gkyl_b_z,
+			opts))
+		{
+			Output::detail("Covariant components of b not saved by Gkeyll, "
+				"skipped.");
+		}
 
 		// --------------------
 		// Fields
 		// --------------------
 
-		// Calculate Cartesian components of the magnetic field. The function
-		// calc_magnetic_field uses the covariant components of B and the
-		// reciprocal basis vectors to calculate the Cartesian components of
-		// B, but it is problematic in that it is not clear if Bmag is baked
-		// into the covariant components or not. So instead we use
-		// read_magnetic_field, where it loads the Cartesian unit vector,
-		// rescales it to 1.0 magnitude and then multiplies each component
-		// by Bmag. It seems to work fine, but keep an eye on it.
-		progress.step("magnetic field");
-		//calc_magnetic_field(grid_data, gkyl_bX, gkyl_bY, gkyl_bZ, gkyl_bR,
-		//	gkyl_b_x, gkyl_b_y, gkyl_b_z, gkyl_dxdX, gkyl_dxdY, gkyl_dxdZ,
-		//	gkyl_dydX, gkyl_dydY, gkyl_dydZ, gkyl_dzdX, gkyl_dzdY, gkyl_dzdZ,
-		//	opts);
-		read_magnetic_field(grid_data, gkyl_bX, gkyl_bY, gkyl_bZ, gkyl_bR,
-			gkyl_bmag, opts);
-
 		// At this point we can calculate gradient fields (E, gradB)
 		progress.step("gradients of the fields");
+		Vectors::Vector4D<double> gkyl_epar {};
 		calc_gradients(grid_data, gkyl_vp, gkyl_eX, gkyl_eY, gkyl_eZ,
 			gkyl_emag, gkyl_bmag, gkyl_dbdX, gkyl_dbdY, gkyl_dbdZ,
 			gkyl_dxdX, gkyl_dxdY, gkyl_dxdZ,
 			gkyl_dydX, gkyl_dydY, gkyl_dydZ,
-			gkyl_dzdX, gkyl_dzdY, gkyl_dzdZ, opts);
+			gkyl_dzdX, gkyl_dzdY, gkyl_dzdZ, gkyl_bX, gkyl_bY, gkyl_bZ,
+			gkyl_epar, opts);
 
 		// Electric field gradient (optional)
 		if (opts.calc_grad_elec_int() == 1)
@@ -417,6 +422,14 @@ namespace Gkyl
 		bkg.set_radial_coord(0);
 		Zones::Zones zones {Background::single_zone(gkyl_x, gkyl_y, gkyl_z,
 			gkyl_grid_x, gkyl_grid_y, gkyl_grid_z, opts)};
+
+		// Gkeyll's periodic y faces are a toroidal wedge apart, so a
+		// particle wrapping in y turns with the torus
+		if (zones.get_face(0, Zones::ymin) == 0
+			&& zones.get_face(0, Zones::ymax) == 0)
+		{
+			zones.set_y_turn(0, basis.dphi_dy);
+		}
 		bkg.move_into_zones(zones);
 		bkg.move_into_ne(gkyl_ne);
 		bkg.move_into_te(gkyl_te);
@@ -472,19 +485,40 @@ namespace Gkyl
 		Vectors::Vector3D gkyl_J_3D {gkyl_J.slice_dim1(0)};
 		bkg.move_into_J(gkyl_J_3D);
 
-		// Likewise for the 6 metric coefficient arrays
-		Vectors::Vector3D gkyl_gij_00_3D {gkyl_gij_00.slice_dim1(0)};
-		bkg.move_into_gij_00(gkyl_gij_00_3D);
-		Vectors::Vector3D gkyl_gij_01_3D {gkyl_gij_01.slice_dim1(0)};
-		bkg.move_into_gij_01(gkyl_gij_01_3D);
-		Vectors::Vector3D gkyl_gij_02_3D {gkyl_gij_02.slice_dim1(0)};
-		bkg.move_into_gij_02(gkyl_gij_02_3D);
-		Vectors::Vector3D gkyl_gij_11_3D {gkyl_gij_11.slice_dim1(0)};
-		bkg.move_into_gij_11(gkyl_gij_11_3D);
-		Vectors::Vector3D gkyl_gij_12_3D {gkyl_gij_12.slice_dim1(0)};
-		bkg.move_into_gij_12(gkyl_gij_12_3D);
-		Vectors::Vector3D gkyl_gij_22_3D {gkyl_gij_22.slice_dim1(0)};
-		bkg.move_into_gij_22(gkyl_gij_22_3D);
+		// Likewise for the 6 metric coefficient arrays, each only if
+		// Gkeyll saved it
+		auto have = [](const Vectors::Vector4D<double>& v)
+			{return !v.get_data().empty();};
+		if (have(gkyl_gij_00))
+		{
+			Vectors::Vector3D gkyl_gij_00_3D {gkyl_gij_00.slice_dim1(0)};
+			bkg.move_into_gij_00(gkyl_gij_00_3D);
+		}
+		if (have(gkyl_gij_01))
+		{
+			Vectors::Vector3D gkyl_gij_01_3D {gkyl_gij_01.slice_dim1(0)};
+			bkg.move_into_gij_01(gkyl_gij_01_3D);
+		}
+		if (have(gkyl_gij_02))
+		{
+			Vectors::Vector3D gkyl_gij_02_3D {gkyl_gij_02.slice_dim1(0)};
+			bkg.move_into_gij_02(gkyl_gij_02_3D);
+		}
+		if (have(gkyl_gij_11))
+		{
+			Vectors::Vector3D gkyl_gij_11_3D {gkyl_gij_11.slice_dim1(0)};
+			bkg.move_into_gij_11(gkyl_gij_11_3D);
+		}
+		if (have(gkyl_gij_12))
+		{
+			Vectors::Vector3D gkyl_gij_12_3D {gkyl_gij_12.slice_dim1(0)};
+			bkg.move_into_gij_12(gkyl_gij_12_3D);
+		}
+		if (have(gkyl_gij_22))
+		{
+			Vectors::Vector3D gkyl_gij_22_3D {gkyl_gij_22.slice_dim1(0)};
+			bkg.move_into_gij_22(gkyl_gij_22_3D);
+		}
 
 		// Likewise for the reciprocal basis vectors
 		Vectors::Vector3D gkyl_dxdX_3D {gkyl_dxdX.slice_dim1(0)};
@@ -526,17 +560,88 @@ namespace Gkyl
 		Vectors::Vector3D gkyl_dZdz_3D {gkyl_dZdz.slice_dim1(0)};
 		bkg.move_into_dZdz(gkyl_dZdz_3D);
 
-		// Likewise for the covariant components of magnetic field
-		Vectors::Vector3D gkyl_b_x_3D {gkyl_b_x.slice_dim1(0)};
-		bkg.move_into_b_x(gkyl_b_x_3D);
-		Vectors::Vector3D gkyl_b_y_3D {gkyl_b_y.slice_dim1(0)};
-		bkg.move_into_b_y(gkyl_b_y_3D);
-		Vectors::Vector3D gkyl_b_z_3D {gkyl_b_z.slice_dim1(0)};
-		bkg.move_into_b_z(gkyl_b_z_3D);
+		// Likewise for the covariant components of magnetic field, if
+		// Gkeyll saved them
+		if (have(gkyl_b_x))
+		{
+			Vectors::Vector3D gkyl_b_x_3D {gkyl_b_x.slice_dim1(0)};
+			bkg.move_into_b_x(gkyl_b_x_3D);
+			Vectors::Vector3D gkyl_b_y_3D {gkyl_b_y.slice_dim1(0)};
+			bkg.move_into_b_y(gkyl_b_y_3D);
+			Vectors::Vector3D gkyl_b_z_3D {gkyl_b_z.slice_dim1(0)};
+			bkg.move_into_b_z(gkyl_b_z_3D);
+		}
+
+		// The parallel electric field, and the toroidal angle of each
+		// point, which the push rotates vectors with
+		bkg.move_into_epar(gkyl_epar);
+		bkg.move_into_tor_angle(basis.phi);
 
 		// Okay to return by value since C++11 uses move semantics here.
 		return bkg;
 	}
+
+	/**
+	* Reports on the geometry built from the nodes: how far phi turns
+	* across a z cell (verbose), and warnings for jumps in the geometry and
+	* for a Jacobian that changes sign.
+	*
+	* @param basis Geometry from GkylGeometry::basis_from_nodes.
+	*/
+	void report_geometry(const GkylGeometry::Basis& basis)
+	{
+		Output::detail("Geometry: from the grid nodes; phi turns by up to "
+			+ Output::num(basis.max_dphi) + " rad over a z cell, and by "
+			+ Output::num(basis.dphi_dy) + " rad per unit y.");
+		if (basis.dphi_dy_spread > 1e-3)
+		{
+			Output::warn("The toroidal angle across the y period of the "
+				"Gkeyll grid varies by up to "
+				+ Output::num(basis.dphi_dy_spread) + " rad, so the "
+				"periodic y faces aren't one toroidal wedge apart. Flan "
+				"turns particles that wrap in y by the mean.");
+		}
+		if (basis.max_dphi > 1.5 * std::numbers::pi)
+		{
+			Output::warn("The toroidal angle turns by up to "
+				+ Output::num(basis.max_dphi) + " rad over a z cell of the "
+				"Gkeyll grid. Turns of 2 pi or more can't be told apart from "
+				"smaller ones, so the geometry may be wrong there; a finer "
+				"Gkeyll grid along z avoids it.");
+		}
+		// Folds (a Jacobian of the other sign) inside the jumps are part
+		// of them; anywhere else they are their own problem.
+		const int n_total {basis.n_positive_J + basis.n_negative_J};
+		const int n_minority {std::min(basis.n_positive_J,
+			basis.n_negative_J)};
+		const int n_fold_split {basis.n_negative_J < basis.n_positive_J
+			? basis.n_negative_J_split : 0};
+		if (!basis.split_cells.empty())
+		{
+			std::string cells {};
+			for (const int k : basis.split_cells)
+			{
+				cells += (cells.empty() ? "" : ", ") + std::to_string(k);
+			}
+			Output::warn("The Gkeyll geometry jumps across z cell"
+				+ std::string(basis.split_cells.size() > 1 ? "s " : " ")
+				+ cells + " (counted from 0): much longer than the cells "
+				"beside it, so the nodes skip part of the field line, e.g. "
+				"a flux surface top cut off by the zmax of the Gkeyll "
+				"geometry input." + (n_fold_split > 0 ? " The grid also "
+				"folds over itself there." : "") + " Flan takes a straight "
+				"line between the nodes across it. Rerunning the Gkeyll "
+				"geometry fixes it.");
+		}
+		if (n_minority > n_fold_split)
+		{
+			Output::warn("The Jacobian of the Gkeyll geometry changes sign ("
+				+ Output::count(n_minority - n_fold_split) + " of "
+				+ Output::count(n_total) + " points have the other sign), "
+				"so the grid folds over itself somewhere.");
+		}
+	}
+
 
 	/**
 	* Returns the full path to read_gkyl.py, which is used to interface with
@@ -946,6 +1051,11 @@ namespace Gkyl
 	* Either way, the times, grid edges and cell centers in grid_data are
 	* also loaded.
 	*
+	* If read_gkyl.py fails (it prints why and exits with an error status,
+	* e.g., when a file is missing), the run is stopped for needed data.
+	* Optional data is skipped instead, without read_gkyl.py's message: the
+	* caller notes what was skipped.
+	*
 	* @tparam T Floating-point type of the values.
 	* @param species Name of the Gkeyll species. Not used by data that isn't
 	*        species-specific.
@@ -959,12 +1069,17 @@ namespace Gkyl
 	*        the temperature.
 	* @param force_load If true, call read_gkyl.py even if the file already
 	*        exists.
+	* @param optional If true, a failure to read the data skips it instead
+	*        of stopping the run.
+	* @return True if the data was read, false if optional data was
+	*         skipped.
 	*/
 	template <typename T>
-	void read_data_pgkyl(const std::string& species,
+	bool read_data_pgkyl(const std::string& species,
 		const std::string& data_type, grid_data_t& grid_data,
 		Vectors::Vector4D<T>& gkyl_data, const Options::Options& opts,
-		const double species_mass_amu, const bool force_load)
+		const double species_mass_amu, const bool force_load,
+		const bool optional)
 	{
 		// Check if file already exists and load it to save time. Can force
 		// loading if we want to circumvent this. Account for the fact that
@@ -1004,7 +1119,7 @@ namespace Gkyl
 			std::get<2>(grid_data) = cell_centers(std::get<5>(grid_data));
 			std::get<3>(grid_data) = cell_centers(std::get<6>(grid_data));
 
-			return;
+			return true;
 		}
 
 		// Ensure READ_GKYL_PY is defined, returning it if so.
@@ -1066,10 +1181,23 @@ namespace Gkyl
 				<< " --gkyl_poly_order=" << interp_settings[1];
 		}
 
-		// Execute the command to save the files
+		// Execute the command to save the files. read_gkyl.py prints what
+		// went wrong and exits with an error status if it can't. For
+		// optional data that message is dropped: the caller says, in Flan's
+		// own output, what was skipped.
+		if (optional) read_gkyl_cmd_ss << " 2>/dev/null";
 		std::string tmp_str {read_gkyl_cmd_ss.str()};
 		const char* read_gkyl_cmd {tmp_str.c_str()};
-		[[maybe_unused]] int sys_result {system(read_gkyl_cmd)};
+		const int sys_result {system(read_gkyl_cmd)};
+		if (sys_result != 0)
+		{
+			if (optional) return false;
+			const std::string what {(is_species_data(data_type)
+				? species + " " : std::string {}) + data_type};
+			Errors::fatal_error("read_gkyl.py couldn't read the Gkeyll "
+				+ what + " from " + opts.gkyl_dir() + " (see its message "
+				"above).");
+		}
 
 		// Load the times for each frame in a vector<double>
 		//gkyl_times = {load_times()};
@@ -1107,6 +1235,7 @@ namespace Gkyl
 			Vectors::Vector4D<T> tmp_data {load_values<T>(data_type)};
 			gkyl_data.move_into_data(tmp_data);
 		}
+		return true;
 	}
 
 
@@ -1201,8 +1330,7 @@ namespace Gkyl
 
 
 	/**
-	* Reads in the magnetic field magnitude (T). Currently unused, since
-	* read_magnetic_field loads it.
+	* Reads in the magnetic field magnitude (T).
 	*
 	* @tparam T Floating-point type of the values.
 	* @param grid_data Tuple of the time and grid vectors (see read_gkyl).
@@ -1224,7 +1352,9 @@ namespace Gkyl
 
 
 	/**
-	* Reads in the covariant components of the magnetic field.
+	* Reads in the covariant components of the magnetic field, if Gkeyll
+	* saved them. They aren't used by the push, only saved for analysis, so
+	* if any is missing all three are left empty.
 	*
 	* @tparam T Floating-point type of the values.
 	* @param grid_data Tuple of the time and grid vectors (see read_gkyl).
@@ -1232,132 +1362,179 @@ namespace Gkyl
 	* @param gkyl_b_y Array the y component is moved into.
 	* @param gkyl_b_z Array the z component is moved into.
 	* @param opts Simulation options.
+	* @return True if they were read.
 	*/
 	template <typename T>
-	void read_covariant_comp_b(grid_data_t& grid_data,
+	bool read_covariant_comp_b(grid_data_t& grid_data,
 		Vectors::Vector4D<T>& gkyl_b_x, Vectors::Vector4D<T>& gkyl_b_y,
 		Vectors::Vector4D<T>& gkyl_b_z, const Options::Options& opts)
 	{
 		using namespace std::string_literals;
 
-		read_data_pgkyl("null"s, "covariant_comp_b_x", grid_data, gkyl_b_x,
-			opts);
-		read_data_pgkyl("null"s, "covariant_comp_b_y", grid_data, gkyl_b_y,
-			opts);
-		read_data_pgkyl("null"s, "covariant_comp_b_z", grid_data, gkyl_b_z,
-			opts);
+		const bool have {
+			read_data_pgkyl("null"s, "covariant_comp_b_x", grid_data,
+				gkyl_b_x, opts, 0.0, false, true)
+			&& read_data_pgkyl("null"s, "covariant_comp_b_y", grid_data,
+				gkyl_b_y, opts, 0.0, false, true)
+			&& read_data_pgkyl("null"s, "covariant_comp_b_z", grid_data,
+				gkyl_b_z, opts, 0.0, false, true)};
+		if (!have)
+		{
+			gkyl_b_x = Vectors::Vector4D<T> {};
+			gkyl_b_y = Vectors::Vector4D<T> {};
+			gkyl_b_z = Vectors::Vector4D<T> {};
+		}
+		return have;
 	}
 
 
 	/**
-	* Reads in the magnetic field and calculates its Cartesian components.
+	* Calculates the Cartesian components of the magnetic field from the
+	* node geometry and Gkeyll's field magnitude.
 	*
-	* Gkeyll provides the Cartesian components of the magnetic field unit
-	* vector and the magnitude. The unit vector is not guaranteed to have a
-	* magnitude of 1.0 at the cell centers, so each one is renormalized to
-	* 1.0 and then multiplied by the magnitude. The number of unit vectors
-	* with a magnitude outside [0.95, 1.05] is printed. bR is the magnitude
-	* of the X-Y components.
+	* Gkeyll's coordinates are field aligned, with B along the tangent
+	* vector e_z, so b = s e_z / |e_z| with s = +1 or -1 the direction of B
+	* along z. Gkeyll's own unit vector (bcart) is built from its e_z,
+	* which in some tokamak geometries has the wrong poloidal sign past the
+	* top of a flux surface, so it isn't used for b. If it was saved, it
+	* gives s (from the median of b . e_z, which that error doesn't flip)
+	* and a check that the geometry is field aligned: the angle between it
+	* and e_z is summarized at verbose output, with a warning if its median
+	* is over 10 degrees. Without it, s = +1, which is Gkeyll's convention
+	* (B^z = B / sqrt(g_33) > 0).
 	*
 	* @tparam T Floating-point type of the values.
 	* @param grid_data Tuple of the time and grid vectors (see read_gkyl).
-	* @param gkyl_bX Array the X component (T) is moved into.
-	* @param gkyl_bY Array the Y component (T) is moved into.
-	* @param gkyl_bZ Array the Z component (T) is moved into.
+	* @param basis Geometry from the nodes (GkylGeometry::basis_from_nodes).
+	* @param gkyl_bX Array the X component (T) is stored in.
+	* @param gkyl_bY Array the Y component (T) is stored in.
+	* @param gkyl_bZ Array the Z component (T) is stored in.
 	* @param gkyl_bR Array sqrt(bX^2 + bY^2) (T) is stored in.
 	* @param gkyl_bmag Array the magnitude (T) is moved into.
 	* @param opts Simulation options.
 	*/
 	template <typename T>
-	void read_magnetic_field(grid_data_t& grid_data,
-		Vectors::Vector4D<T>& gkyl_bX, Vectors::Vector4D<T>& gkyl_bY,
-		Vectors::Vector4D<T>& gkyl_bZ, Vectors::Vector4D<T>& gkyl_bR,
-		Vectors::Vector4D<T>& gkyl_bmag, const Options::Options& opts)
+	void magnetic_field_from_basis(grid_data_t& grid_data,
+		const GkylGeometry::Basis& basis, Vectors::Vector4D<T>& gkyl_bX,
+		Vectors::Vector4D<T>& gkyl_bY, Vectors::Vector4D<T>& gkyl_bZ,
+		Vectors::Vector4D<T>& gkyl_bR, Vectors::Vector4D<T>& gkyl_bmag,
+		const Options::Options& opts)
 	{
 		using namespace std::string_literals;
 
-		// There is no species name with the magnetic field files so just
-		// putting a placeholder string. The script handles things.
-		// These are actually the unit vector components of the magnetic field
-		// so call once for each component. We multiply by the magnitude
-		// later.
-		read_data_pgkyl("null"s, "magnetic_unit_X", grid_data, gkyl_bX, opts);
-		read_data_pgkyl("null"s, "magnetic_unit_Y", grid_data, gkyl_bY, opts);
-		read_data_pgkyl("null"s, "magnetic_unit_Z", grid_data, gkyl_bZ, opts);
-
-		// Resize space for R component of magnetic field
-		read_data_pgkyl("null"s, "magnetic_unit_X", grid_data, gkyl_bR, opts);
-		//gkyl_bR = Vectors::Vector4D<T>(gkyl_bX.get_dim1(), gkyl_bX.get_dim2(),
-		//	gkyl_bX.get_dim3(), gkyl_bX.get_dim4());
-
-		// Load the magnetic field magnitude at each location
-		//Vectors::Vector4D<double> gkyl_bmag {};
 		read_data_pgkyl("null"s, "magnetic_magnitude", grid_data, gkyl_bmag,
 			opts);
-
-		constexpr double unit_tol_min {0.95};
-		constexpr double unit_tol_max {1.05};
-		int outside_tol {};
-
-		int tdim {static_cast<int>(std::get<0>(grid_data).size())};
-		int xdim {static_cast<int>(std::get<1>(grid_data).size())};
-		int ydim {static_cast<int>(std::get<2>(grid_data).size())};
-		int zdim {static_cast<int>(std::get<3>(grid_data).size())};
-
-		// The unit vector is actually a bit finnicky on the gkyl side of
-		// things. It's not actually guaranteed to be 1.0 magnitude at the
-		// cell centers which I guess is where it's calculated. So right now we
-		// just hope the relative sizes of each component are mostly correct,
-		// renormalize to 1.0 unit vector magnitude before multiplying by bmag.
-		#pragma omp parallel for reduction(+:outside_tol)
-		for (int i = 0; i < tdim; ++i)  // t
+		const int tdim {gkyl_bmag.get_dim1()};
+		const int xdim {gkyl_bmag.get_dim2()};
+		const int ydim {gkyl_bmag.get_dim3()};
+		const int zdim {gkyl_bmag.get_dim4()};
+		if (xdim != basis.J.get_dim2() || ydim != basis.J.get_dim3()
+			|| zdim != basis.J.get_dim4())
 		{
-		for (int j {}; j < xdim; ++j)  // x
-		{
-		for (int k {}; k < ydim; ++k)  // y
-		{
-		for (int l {}; l < zdim; ++l)  // z
-		{
-			// Unit vector magnitude. Ideally 1.0, but life is not always so
-			// gentle. If the unit vector is just straight up wrong, then this
-			// throws off the entire simulation. Need to ask a Gkeyll
-			// developer if it's going to be correct or not.
-			double unit_mag {std::sqrt(gkyl_bX(i,j,k,l) * gkyl_bX(i,j,k,l)
-				+ gkyl_bY(i,j,k,l) * gkyl_bY(i,j,k,l)
-				+ gkyl_bZ(i,j,k,l) * gkyl_bZ(i,j,k,l))};
+			Errors::fatal_error("The Gkeyll field magnitude and the node "
+				"geometry are on different grids.");
+		}
 
-			// Record if outside tolerance range.
-			if (unit_mag < unit_tol_min || unit_mag > unit_tol_max)
-				outside_tol += 1;
+		// e_z at a point
+		auto ez = [&basis](const int j, const int k, const int l)
+		{
+			return std::array<double, 3> {basis.tang[6](0,j,k,l),
+				basis.tang[7](0,j,k,l), basis.tang[8](0,j,k,l)};
+		};
 
-			// Renormalize each component, and multiply by the magnetic
-			// field magnitude for each component.
-			gkyl_bX(i,j,k,l) = gkyl_bX(i,j,k,l) * gkyl_bmag(i,j,k,l)
-				/ unit_mag;
-			gkyl_bY(i,j,k,l) = gkyl_bY(i,j,k,l) * gkyl_bmag(i,j,k,l)
-				/ unit_mag;
-			gkyl_bZ(i,j,k,l) = gkyl_bZ(i,j,k,l) * gkyl_bmag(i,j,k,l)
-				/ unit_mag;
+		// Gkeyll's unit vector, if saved: the direction of B along e_z,
+		// and the alignment check
+		double sign {1.0};
+		Vectors::Vector4D<T> ux {}, uy {}, uz {};
+		const bool have_bcart {
+			read_data_pgkyl("null"s, "magnetic_unit_X", grid_data, ux, opts,
+				0.0, false, true)
+			&& read_data_pgkyl("null"s, "magnetic_unit_Y", grid_data, uy,
+				opts, 0.0, false, true)
+			&& read_data_pgkyl("null"s, "magnetic_unit_Z", grid_data, uz,
+				opts, 0.0, false, true)};
+		if (have_bcart)
+		{
+			std::vector<double> cosines {};
+			cosines.reserve(static_cast<std::size_t>(xdim) * ydim * zdim);
+			for (int j {}; j < xdim; ++j)
+			for (int k {}; k < ydim; ++k)
+			for (int l {}; l < zdim; ++l)
+			{
+				const auto e {ez(j, k, l)};
+				const double u[3] {ux(0,j,k,l), uy(0,j,k,l), uz(0,j,k,l)};
+				const double norm {std::sqrt(e[0] * e[0] + e[1] * e[1]
+					+ e[2] * e[2]) * std::sqrt(u[0] * u[0] + u[1] * u[1]
+					+ u[2] * u[2])};
+				if (norm > 0.0)
+				{
+					cosines.push_back((e[0] * u[0] + e[1] * u[1]
+						+ e[2] * u[2]) / norm);
+				}
+			}
+			if (!cosines.empty())
+			{
+				auto mid {cosines.begin() + cosines.size() / 2};
+				std::nth_element(cosines.begin(), mid, cosines.end());
+				const double median_cos {*mid};
+				sign = median_cos < 0.0 ? -1.0 : 1.0;
+				std::vector<double> angles(cosines.size());
+				for (std::size_t n {}; n < cosines.size(); ++n)
+				{
+					angles[n] = std::acos(std::clamp(sign * cosines[n], -1.0,
+						1.0)) * 180.0 / std::numbers::pi;
+				}
+				auto amid {angles.begin() + angles.size() / 2};
+				std::nth_element(angles.begin(), amid, angles.end());
+				const double median_angle {*amid};
+				const double max_angle {*std::max_element(angles.begin(),
+					angles.end())};
+				Output::detail("Magnetic field: along "
+					+ std::string(sign > 0.0 ? "+" : "-") + "e_z; Gkeyll's "
+					"unit vector is " + Output::num(median_angle) + " deg "
+					"from it (median), " + Output::num(max_angle) + " max.");
+				if (median_angle > 10.0)
+				{
+					Output::warn("Gkeyll's magnetic field is "
+						+ Output::num(median_angle) + " degrees from the "
+						"field line (e_z) on average, so the geometry may "
+						"not be field aligned. Flan takes B along e_z.");
+				}
+			}
+		}
+		else
+		{
+			Output::detail("Magnetic field: along +e_z (Gkeyll's unit "
+				"vector not saved).");
+		}
 
-			// R component of magnetic field
-			gkyl_bR(i,j,k,l) = std::sqrt(gkyl_bX(i,j,k,l) * gkyl_bX(i,j,k,l)
-				+ gkyl_bY(i,j,k,l) * gkyl_bY(i,j,k,l));
+		gkyl_bX.resize(tdim, xdim, ydim, zdim);
+		gkyl_bY.resize(tdim, xdim, ydim, zdim);
+		gkyl_bZ.resize(tdim, xdim, ydim, zdim);
+		gkyl_bR.resize(tdim, xdim, ydim, zdim);
+
+		#pragma omp parallel for collapse(2)
+		for (int i = 0; i < tdim; ++i)
+		{
+		for (int j = 0; j < xdim; ++j)
+		{
+		for (int k {}; k < ydim; ++k)
+		{
+		for (int l {}; l < zdim; ++l)
+		{
+			const auto e {ez(j, k, l)};
+			const double len {std::sqrt(e[0] * e[0] + e[1] * e[1]
+				+ e[2] * e[2])};
+			const double scale {len > 0.0 ? sign * gkyl_bmag(i,j,k,l) / len
+				: 0.0};
+			gkyl_bX(i,j,k,l) = scale * e[0];
+			gkyl_bY(i,j,k,l) = scale * e[1];
+			gkyl_bZ(i,j,k,l) = scale * e[2];
+			gkyl_bR(i,j,k,l) = std::hypot(gkyl_bX(i,j,k,l),
+				gkyl_bY(i,j,k,l));
 		}
 		}
 		}
-		}
-
-		// Let user know how many were out of bounds. TBD if this is useful.
-		if (outside_tol)
-		{
-			double outside_tol_perc {static_cast<double>(outside_tol)
-				/ static_cast<double>(tdim* xdim * ydim * zdim) * 100};
-			Output::detail("Magnetic field: the unit vector's length was "
-				"outside [" + Output::exact(unit_tol_min) + ", "
-				+ Output::exact(unit_tol_max) + "] in "
-				+ Output::count(outside_tol) + " cells ("
-				+ Output::percent(outside_tol_perc / 100.0, 1) + "), and "
-				"was normalized there.");
 		}
 	}
 
@@ -1473,37 +1650,19 @@ namespace Gkyl
 
 
 	/**
-	* Reads in the Jacobian of the coordinate system.
-	*
-	* @tparam T Floating-point type of the values.
-	* @param grid_data Tuple of the time and grid vectors (see read_gkyl).
-	* @param gkyl_J Array the Jacobian is moved into.
-	* @param opts Simulation options.
-	*/
-	template <typename T>
-	void read_jacobian(grid_data_t& grid_data,
-		Vectors::Vector4D<T>& gkyl_J, const Options::Options& opts)
-	{
-		using namespace std::string_literals;
-
-		// Call pgkyl to load data into gkyl_J. There is no species
-		// name with the Jacobian file so just putting a placeholder
-		// string. The script handles things.
-		read_data_pgkyl("null"s, "jacobian", grid_data, gkyl_J, opts);
-	}
-
-
-	/**
-	* Reads in one component of the metric coefficients, g_ij.
+	* Reads in one component of the metric coefficients, g_ij, if Gkeyll
+	* saved them. They aren't used by the push, only saved for analysis, so
+	* a missing one is left empty.
 	*
 	* @tparam T Floating-point type of the values.
 	* @param grid_data Tuple of the time and grid vectors (see read_gkyl).
 	* @param gkyl_gij Array the component is moved into.
 	* @param opts Simulation options.
 	* @param idx Which component to read: 00, 01, 02, 11, 12 or 22.
+	* @return True if it was read.
 	*/
 	template <typename T>
-	void read_gij(grid_data_t& grid_data,
+	bool read_gij(grid_data_t& grid_data,
 		Vectors::Vector4D<T>& gkyl_gij, const Options::Options& opts,
 		const std::string& idx)
 	{
@@ -1514,63 +1673,66 @@ namespace Gkyl
 		std::string metric_coeff_str {"metric_coeff"};
 		metric_coeff_str += idx;
 
-		read_data_pgkyl("null"s, metric_coeff_str, grid_data, gkyl_gij, opts);
+		return read_data_pgkyl("null"s, metric_coeff_str, grid_data,
+			gkyl_gij, opts, 0.0, false, true);
 	}
 
 
 	/**
-	* Reads in one component of the tangent (covariant) basis vectors,
-	* e.g., dX/dx.
+	* Reads the positions of Gkeyll's grid nodes, which the geometry is
+	* built from (see GkylGeometry).
 	*
-	* @tparam T Floating-point type of the values.
+	* read_gkyl.py saves them to bkg_from_pgkyl_nodes.bin as (component,
+	* x, y, z) with the components (R, Z, phi), and the geometry type and
+	* the computational coordinates of the nodes to
+	* bkg_from_pgkyl_nodes_info.csv.
+	*
 	* @param grid_data Tuple of the time and grid vectors (see read_gkyl).
-	* @param gkyl_dxdz Array the component is moved into.
 	* @param opts Simulation options.
-	* @param idx Which component to read, as [physical][computational],
-	*        e.g., Xx for dX/dx.
+	* @return The nodes.
 	*/
-	template <typename T>
-	void read_tangent_basis(grid_data_t& grid_data,
-		Vectors::Vector4D<T>& gkyl_dxdz, const Options::Options& opts,
-		const std::string& idx)
+	GkylGeometry::Nodes read_nodes(grid_data_t& grid_data,
+		const Options::Options& opts)
 	{
 		using namespace std::string_literals;
 
-		// Assign the correct string for the vector needed. idx is one of
-		// Xx, Yx, Zx, Xy, Yy, Zy, Xz, Yz, Zz.
-		std::string tangent_basis_str {"tangent_basis_"};
-		tangent_basis_str += idx;
+		GkylGeometry::Nodes nodes {};
+		read_data_pgkyl("null"s, "nodes", grid_data, nodes.pos, opts);
 
-		read_data_pgkyl("null"s, tangent_basis_str, grid_data,
-			gkyl_dxdz, opts);
-	}
-
-
-	/**
-	* Reads in one component of the reciprocal (contravariant) basis
-	* vectors, e.g., dx/dX.
-	*
-	* @tparam T Floating-point type of the values.
-	* @param grid_data Tuple of the time and grid vectors (see read_gkyl).
-	* @param gkyl_dzdx Array the component is moved into.
-	* @param opts Simulation options.
-	* @param idx Which component to read, as
-	*        [computational][physical], e.g., xX for dx/dX.
-	*/
-	template <typename T>
-	void read_reciprocal_basis(grid_data_t& grid_data,
-		Vectors::Vector4D<T>& gkyl_dzdx, const Options::Options& opts,
-		const std::string& idx)
-	{
-		using namespace std::string_literals;
-
-		// Assign the correct string for the vector needed. idx is one of
-		// xX, xY, xZ, yX, yY, yZ, zX, zY, zZ.
-		std::string reciprocal_basis_str {"reciprocal_basis_"};
-		reciprocal_basis_str += idx;
-
-		read_data_pgkyl("null"s, reciprocal_basis_str, grid_data,
-			gkyl_dzdx, opts);
+		const std::string fname {"bkg_from_pgkyl_nodes_info.csv"};
+		std::ifstream f {fname};
+		if (!f)
+		{
+			Errors::fatal_error("Couldn't open " + fname + ". Delete "
+				"bkg_from_pgkyl_nodes.bin to have it made again.");
+		}
+		std::vector<double> numbers {};
+		std::string line {};
+		while (std::getline(f, line))
+		{
+			if (line.starts_with("#")) continue;
+			std::stringstream ss {line};
+			double v {};
+			while (ss >> v) numbers.push_back(v);
+		}
+		if (numbers.size() < 4)
+		{
+			Errors::fatal_error(fname + " is incomplete.");
+		}
+		nodes.geometry_type = static_cast<int>(numbers[0]);
+		std::size_t at {4};
+		for (int d {}; d < 3; ++d)
+		{
+			const auto n {static_cast<std::size_t>(numbers[1 + d])};
+			if (numbers.size() < at + n)
+			{
+				Errors::fatal_error(fname + " is incomplete.");
+			}
+			nodes.coords[d].assign(numbers.begin() + at,
+				numbers.begin() + at + n);
+			at += n;
+		}
+		return nodes;
 	}
 
 
@@ -1635,6 +1797,10 @@ namespace Gkyl
 	* @param gkyl_dzdX Reciprocal basis vector component dz/dX.
 	* @param gkyl_dzdY Reciprocal basis vector component dz/dY.
 	* @param gkyl_dzdZ Reciprocal basis vector component dz/dZ.
+	* @param gkyl_bX Magnetic field X component (T), for E_par.
+	* @param gkyl_bY Magnetic field Y component (T).
+	* @param gkyl_bZ Magnetic field Z component (T).
+	* @param gkyl_epar Array E_par = b . E (V/m) is stored in.
 	* @param opts Simulation options.
 	*/
 	template <typename T>
@@ -1657,6 +1823,10 @@ namespace Gkyl
 		const Vectors::Vector4D<T>& gkyl_dzdX,
 		const Vectors::Vector4D<T>& gkyl_dzdY,
 		const Vectors::Vector4D<T>& gkyl_dzdZ,
+		const Vectors::Vector4D<double>& gkyl_bX,
+		const Vectors::Vector4D<double>& gkyl_bY,
+		const Vectors::Vector4D<double>& gkyl_bZ,
+		Vectors::Vector4D<double>& gkyl_epar,
 		const Options::Options& opts)
 	{
 
@@ -1679,6 +1849,9 @@ namespace Gkyl
 			gkyl_vp.get_dim3(), gkyl_vp.get_dim4());
 		gkyl_dbdZ.resize(gkyl_vp.get_dim1(), gkyl_vp.get_dim2(),
 			gkyl_vp.get_dim3(), gkyl_vp.get_dim4());
+		gkyl_epar.resize(gkyl_vp.get_dim1(), gkyl_vp.get_dim2(),
+			gkyl_vp.get_dim3(), gkyl_vp.get_dim4());
+		const int tdim_b {gkyl_bX.get_dim1()};
 
 		// Calculate dx, dy, dz, hence assuming a uniform grid, but this
 		// can easily be generalized into arbitrary spacing if needed.
@@ -1769,13 +1942,8 @@ namespace Gkyl
 			}
 
 			// Assemble Cartesian X,Y,Z gradient. This is Eq. 2.6.35 in
-			// D'haeseleer.
-			// Warning! I've found a landmine that you need to be careful
-			// with, a result of something slipping through the cracks in how
-			// data is read in. The basis vectors are actually 3D data that's
-			// stored in 4D arrays. This ends up meaning only i=0 has the data
-			// in it, and it's undefined everywhere else! I need to convert
-			// these to 3D arrays.
+			// D'haeseleer. The basis vectors are time independent, one
+			// time slice (index 0) of the 4D arrays.
 			double dVpdX {dVpdx * gkyl_dxdX(0,j,k,l)
 				+ dVpdy * gkyl_dydX(0,j,k,l) + dVpdz * gkyl_dzdX(0,j,k,l)};
 			double dVpdY {dVpdx * gkyl_dxdY(0,j,k,l)
@@ -1800,6 +1968,20 @@ namespace Gkyl
 			// Also store electric field magnitude
 			gkyl_emag(i,j,k,l) = std::sqrt(dVpdX * dVpdX + dVpdY * dVpdY
 				+ dVpdZ * dVpdZ);
+
+			// The parallel field, b . E. The basis is dual and b lies along
+			// e_z, so b . grad x = b . grad y = 0 here and this is
+			// -(dVp/dz) (b . grad z) = -(dVp/dz) / |e_z| exactly: the radial
+			// field, thousands of times larger, doesn't leak into it. It is
+			// kept as its own array, since interpolating E and b separately
+			// to a particle would mix that radial field back in.
+			const int ib {std::min(i, tdim_b - 1)};
+			const double bx {gkyl_bX(ib,j,k,l)};
+			const double by {gkyl_bY(ib,j,k,l)};
+			const double bz {gkyl_bZ(ib,j,k,l)};
+			const double bm {std::sqrt(bx * bx + by * by + bz * bz)};
+			gkyl_epar(i,j,k,l) = bm > 0.0 ? -(bx * dVpdX + by * dVpdY
+				+ bz * dVpdZ) / bm : 0.0;
 		}
 		}
 		}

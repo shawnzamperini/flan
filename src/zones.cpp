@@ -461,6 +461,7 @@ namespace Zones
 			f.flags.push_back((is_toroidal(zone) ? flag_toroidal : 0)
 				| (is_cartesian(zone) ? flag_cartesian : 0)
 				| (is_wedge(zone) ? flag_wedge : 0));
+			f.y_turn.push_back(y_turn(zone));
 
 			if (has_z_shift(zone))
 			{
@@ -504,6 +505,7 @@ namespace Zones
 		, edges {other.edges}
 		, cell_offset {other.cell_offset}
 		, flags {other.flags}
+		, y_turn {other.y_turn}
 		, z_shift_offset {other.z_shift_offset}
 		, z_shift {other.z_shift}
 		, core_offset {other.core_offset}
@@ -548,6 +550,7 @@ namespace Zones
 		m_view.faces = faces.data();
 		m_view.cell_offset = cell_offset.data();
 		m_view.flags = flags.data();
+		m_view.y_turn = y_turn.data();
 		m_view.z_shift_offset = z_shift_offset.data();
 		m_view.z_shift = z_shift.data();
 		m_view.core_offset = core_offset.data();
@@ -1167,6 +1170,45 @@ namespace Zones
 	}
 
 	/**
+	* Marks a zone whose periodic y faces join points a toroidal wedge
+	* apart, as on a Gkeyll grid, where y is a field-line label and the
+	* toroidal angle changes by dphi_dy per unit y at fixed x and z. A
+	* particle that wraps in y is moved the wedge's width around the torus,
+	* so its Cartesian velocity is turned about Z with it (see
+	* Boundary::check_bounds). Unlike set_toroidal, y isn't an angle
+	* itself, so nothing else about the zone changes.
+	*
+	* Gkeyll backgrounds have no ghost cells, so interpolation never
+	* reaches across the y faces and ghost values don't need turning.
+	*
+	* @param zone Zone to mark.
+	* @param dphi_dy Toroidal angle per unit y (rad), as the toroidal angle
+	*        of the points (Background::Background::get_tor_angle) runs:
+	*        X = R cos(phi), Y = R sin(phi).
+	*/
+	void Zones::set_y_turn(const int zone, const double dphi_dy)
+	{
+		if (zone < 0 || zone >= get_nzones())
+		{
+			Errors::fatal_error("Zones::set_y_turn: there is no zone "
+				+ std::to_string(zone) + ".");
+		}
+		if (std::ssize(m_y_turn) < get_nzones())
+			m_y_turn.resize(get_nzones());
+		m_y_turn[zone] = dphi_dy;
+		rebuild_flat();
+	}
+
+	/**
+	* @param zone Zone to check.
+	* @return The zone's toroidal angle per unit y (set_y_turn), or 0.
+	*/
+	double Zones::y_turn(const int zone) const
+	{
+		return zone < std::ssize(m_y_turn) ? m_y_turn[zone] : 0.0;
+	}
+
+	/**
 	* @return True if any zone is a toroidal wedge (is_wedge).
 	*/
 	bool Zones::any_wedge() const
@@ -1207,6 +1249,7 @@ namespace Zones
 		for (auto& v : m_z_shift) Utilities::mpi_broadcast_vector(v, 0, comm);
 		Utilities::mpi_broadcast_vector(m_toroidal, 0, comm);
 		Utilities::mpi_broadcast_vector(m_cartesian, 0, comm);
+		Utilities::mpi_broadcast_vector(m_y_turn, 0, comm);
 		m_ghost_cells.clear();
 		rebuild_flat();
 	}
@@ -1260,7 +1303,8 @@ namespace Zones
 				+ bytes(m_flat.edges[dim]);
 		}
 		n += bytes(m_flat.faces) + bytes(m_flat.cell_offset)
-			+ bytes(m_flat.flags) + bytes(m_flat.z_shift_offset)
+			+ bytes(m_flat.flags) + bytes(m_flat.y_turn)
+			+ bytes(m_flat.z_shift_offset)
 			+ bytes(m_flat.z_shift) + bytes(m_flat.core_offset)
 			+ bytes(m_flat.core_zones);
 		return n;
@@ -1287,6 +1331,8 @@ namespace Zones
 		d.cell_offset = copy_to_device(m_flat.cell_offset,
 			"Zones::to_device: cell offsets");
 		d.flags = copy_to_device(m_flat.flags, "Zones::to_device: flags");
+		d.y_turn = copy_to_device(m_flat.y_turn,
+			"Zones::to_device: y turns");
 		d.z_shift_offset = copy_to_device(m_flat.z_shift_offset,
 			"Zones::to_device: zShift offsets");
 		d.z_shift = copy_to_device(m_flat.z_shift,
@@ -1330,6 +1376,7 @@ namespace Zones
 		release(v.faces);
 		release(v.cell_offset);
 		release(v.flags);
+		release(v.y_turn);
 		release(v.z_shift_offset);
 		release(v.z_shift);
 		release(v.core_offset);

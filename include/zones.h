@@ -61,6 +61,7 @@ namespace Zones
 		std::array<std::vector<double>, 3> edges {};
 		std::vector<std::size_t> cell_offset {};
 		std::vector<int> flags {};
+		std::vector<double> y_turn {};
 		std::vector<long long> z_shift_offset {};
 		std::vector<double> z_shift {};
 		std::vector<int> core_offset {};
@@ -119,6 +120,11 @@ namespace Zones
 		/// 1 for zones whose x, y and z are the Cartesian X, Y and Z in
 		/// meters (see set_cartesian), 0 otherwise. Empty if no zone is.
 		std::vector<int> m_cartesian {};
+
+		/// Toroidal angle per unit y of zones whose periodic y faces join
+		/// points a wedge apart around the torus (see set_y_turn), 0
+		/// otherwise. Empty if no zone has one.
+		std::vector<double> m_y_turn {};
 
 		/// Every ghost cell and its sources, built by fill_ghosts the first
 		/// time it's needed and cleared whenever the zones change
@@ -238,6 +244,10 @@ namespace Zones
 		void set_cartesian(const int zone);
 
 		bool is_cartesian(const int zone) const;
+
+		void set_y_turn(const int zone, const double dphi_dy);
+
+		double y_turn(const int zone) const;
 
 		bool is_wedge(const int zone) const;
 

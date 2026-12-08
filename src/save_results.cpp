@@ -864,6 +864,11 @@ namespace SaveResults
 		save_vector_3d(geo_group, bkg.get_J(), "J", dim2, 
 			dim3, dim4, "Jacobian", "()");
 
+		// Toroidal angle, continuous over the grid (Gkeyll only)
+		save_vector_3d(geo_group, bkg.get_tor_angle(), "tor_angle", dim2,
+			dim3, dim4, "toroidal angle of each point, continuous over the "
+			"grid", "(rad)");
+
 		// Metric coefficients
 		save_vector_3d(geo_group, bkg.get_gij_00(), "gij_00", dim2, 
 			dim3, dim4, "metric coefficient (00)", "(?)");
@@ -982,6 +987,9 @@ namespace SaveResults
 			dim1, dim2, dim3, dim4, "electric field (Y)", "(V/m)");
 		save_vector_4d(bkg_group, bkg.get_eZ(), "E_Z", 
 			dim1, dim2, dim3, dim4, "electric field (Z)", "(V/m)");
+		save_vector_4d(bkg_group, bkg.get_epar(), "E_par",
+			dim1, dim2, dim3, dim4, "parallel electric field b . E, kept "
+			"on its own (Gkeyll only)", "(V/m)");
 
 		// Background (ion) flow
 		save_vector_4d(bkg_group, bkg.get_uX(), "Ui_X", 
@@ -1245,6 +1253,8 @@ namespace SaveResults
 			{&bkg.get_Y(), "Y", "Y cell centers", "(m)"},
 			{&bkg.get_Z(), "Z", "Z cell centers", "(m)"},
 			{&bkg.get_J(), "J", "Jacobian", "()"},
+			{&bkg.get_tor_angle(), "tor_angle", "toroidal angle of each "
+				"point, continuous over the grid (Gkeyll only)", "(rad)"},
 			{&bkg.get_gij_00(), "gij_00", "metric coefficient (00)", "(?)"},
 			{&bkg.get_gij_01(), "gij_01", "metric coefficient (01)", "(?)"},
 			{&bkg.get_gij_02(), "gij_02", "metric coefficient (02)", "(?)"},
@@ -1297,6 +1307,8 @@ namespace SaveResults
 			{&bkg.get_eX(), "E_X", "electric field (X)", "(V/m)"},
 			{&bkg.get_eY(), "E_Y", "electric field (Y)", "(V/m)"},
 			{&bkg.get_eZ(), "E_Z", "electric field (Z)", "(V/m)"},
+			{&bkg.get_epar(), "E_par", "parallel electric field b . E, "
+				"kept on its own (Gkeyll only)", "(V/m)"},
 			{&bkg.get_uX(), "Ui_X", "background flow (X)", "(m/s)"},
 			{&bkg.get_uY(), "Ui_Y", "background flow (Y)", "(m/s)"},
 			{&bkg.get_uZ(), "Ui_Z", "background flow (Z)", "(m/s)"},

@@ -1,6 +1,10 @@
 # Gkeyll Geometry and Electric Field Plan
 
-**Status:** G0 done; decisions 1 to 3 settled (2026-12-07). Next: G2.
+**Status:** G0 done; decisions 1 to 3 settled (2026-12-07). In progress:
+G3. G2a (the reader) and G2b (the push) are done and checked on the test
+run (see each). The reader: the bases are dual to rounding,
+$E_\parallel$ matches $-(\partial\phi/\partial z)/|\mathbf{e}_z|$ to
+rounding, and $J$ matches `jacobgeo` closely away from the jump.
 
 This is a development plan. When it is finished the page is removed and
 what is worth keeping moves to the user and developer docs.
@@ -86,8 +90,9 @@ be wrong on this background.
    - $\phi$ is unwrapped along $z$ on the assumption that it changes in one
      direction along a field line, which holds unless the toroidal field
      reverses (in a mirror $\phi$ doesn't change along the field line at
-     all). A change of $2\pi$ or more in one cell can't be resolved, and
-     stops the run.
+     all). A change of $2\pi$ or more in one cell can't be told apart
+     from a smaller one, so it can't be detected: the largest change is
+     reported at verbose output, with a warning above $1.5\pi$.
    - The vectors are kept in cylindrical components and turned into
      Cartesian ones with the local $\phi$, never interpolated as Cartesian
      components, which rotate by up to radians inside a cell.
@@ -166,29 +171,77 @@ scratch notes.
 
 Settle decisions 1 to 3 with the user, from G0. Done 2026-12-07.
 
-### G2: the reader
+### G2a: the reader
 
 - Read the `nodes` file and its `geometry_type`; stop on a type other
   than tokamak or mirror.
 - Build the basis as decision 1 says, as 3D arrays (no time index), at
   the points where Flan stores its background: unwrap $\phi$, find jumps
   in the node spacing (warn, split the spline there), take derivatives in
-  cylindrical components, then turn them into Cartesian ones.
-- $\mathbf{b}$ from $\mathbf{e}_z$ in place of `bcart`. Check at the start
-  of the run that the background's field direction lies along
-  $\mathbf{e}_z$: a summary line at verbose, a warning if it doesn't.
-- `calc_gradients`: $\mathbf{E}_\perp$ and $\nabla B$ from the node
-  basis, $E_\parallel$ as decision 2 says. The conduction's
-  $\mathbf{b}\cdot\nabla z$ becomes $1/|\mathbf{e}_z|$ from the same
-  basis.
-- Stop reading `dxdz`, `dzdx`, `bcart` and `jacobgeo` where they are no
-  longer needed. If `dxdz` is present, compare it with the node basis
-  (verbose output only).
+  cylindrical components, then turn them into Cartesian ones. Store the
+  toroidal angle of each point too (for G2b).
+- $\mathbf{b}$ from $\mathbf{e}_z$ in place of `bcart`. `bcart`, if
+  present, only gives the sign of $\mathbf{b}$ along $\mathbf{e}_z$ and
+  the alignment check (a summary line at verbose, a warning if the median
+  angle is large).
+- `calc_gradients`: $\mathbf{E}$ and $\nabla B$ from the node basis. At
+  the grid points $\mathbf{b}\cdot\nabla x = \mathbf{b}\cdot\nabla y = 0$
+  exactly, so $\mathbf{b}\cdot\mathbf{E} = -(\partial\phi/\partial z)/
+  |\mathbf{e}_z|$ there. Also store $E_\parallel$ as its own scalar (for
+  G2b). The conduction's $\mathbf{b}\cdot\nabla z$ becomes
+  $1/|\mathbf{e}_z|$ from the same basis.
+- Stop reading `dxdz`, `dzdx` and `jacobgeo`; $J$ comes from the node
+  basis. (No comparison with `dxdz`: off its Gauss points it isn't
+  meaningful.)
+- A grid that folds over itself (a Jacobian of the other sign) is
+  reported with the jump it lies in, or on its own if it lies elsewhere.
 - Decision 3: check the result of each `read_gkyl.py` call; stop the run
   (`Errors::fatal_error`) when it fails on a needed file, naming the file,
   and skip optional data (such as `gij`) cleanly, with a note at verbose.
-- The GPU uses the background arrays as built on the CPU, so no GPU code
-  is expected to change; check that.
+  `read_gkyl.py` exits with an error status on any failure.
+
+### G2b: the push
+
+Found while starting G2: the push interpolates $\mathbf{B}$, $\mathbf{E}$,
+the flow and the reciprocal basis at the particle as Cartesian components
+between neighbouring points, on the CPU and the GPU. Along a Gkeyll field
+line those points can be a radian or more apart in $\phi$, so this has the
+same problem as the reader had. And even with each field right at the
+grid points, interpolating $\mathbf{E}$ and $\mathbf{b}$ separately mixes
+the radial field, thousands of times larger, into $\mathbf{b}\cdot
+\mathbf{E}$ through the small change of $\mathbf{b}$ between points.
+
+- Background: an optional toroidal angle at each point. Where it is set,
+  every interpolated vector sample is rotated about $Z$ from its point's
+  angle to the particle's before the samples are blended (as the HERMES
+  field-aligned interpolation already does with $z$). The particle's
+  angle is interpolated from the same array without wrapping across
+  periodic faces.
+- The push takes $E_\parallel$ from its own array and rebuilds
+  $\mathbf{E} = \mathbf{E}_\perp + E_\parallel\mathbf{b}$ at the particle,
+  with $\mathbf{E}_\perp$ the interpolated $\mathbf{E}$ less its part along
+  the interpolated $\mathbf{b}$.
+- The same on the GPU (`boris.cu`, `collisions.cu`), with a `*_gpu`
+  check. Backgrounds without the angle array (slab, SOLEDGE3X, HERMES)
+  are unchanged.
+- Found during G2b: Gkeyll's periodic $y$ faces are a toroidal wedge
+  apart ($\phi = \pm y + f(x, z)$ in the supported geometries), but a
+  particle that wrapped in $y$ kept its Cartesian velocity. The zones now
+  carry a turn per unit $y$ (`Zones::set_y_turn`, measured from the nodes
+  across the $y$ period), and the boundary code turns the velocity about
+  $Z$ on a wrap, as it already did for wedges in $z$. Gkeyll backgrounds
+  have no ghost cells, so interpolation never reaches across the $y$
+  faces.
+
+Done: the shared routine is `rotated_interp_hd.h` (CPU push,
+`Background::interp_vec3`, GPU push and collisions). Checked at random
+points inside cells of the test run against interpolating Cartesian
+components directly: the interpolated $\mathbf{B}$ keeps its length,
+$\mathbf{b}\cdot\mathbf{E}$ equals the interpolated $E_\parallel$ to
+rounding (directly, the error was many times $E_\parallel$ itself), and
+the tilt of $\mathbf{b}$ out of the flux surface drops by about three
+orders of magnitude. CPU and GPU runs agree within the noise;
+`reg_drifts` passes on both.
 
 ### G3: tests
 

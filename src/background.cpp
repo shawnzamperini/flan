@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "background.h"
+#include "rotated_interp_hd.h"
 #include "background_device.h"
 #include "errors.h"
 #include "flan_types.h"
@@ -170,6 +171,30 @@ namespace Background
 		{return m_grid_Z;}
 	const Vectors::ZonedVector<double>& Background::get_J() const
 		{return m_J;}
+
+	/**
+	* The parallel electric field b . E (V/m), where the background keeps it
+	* on its own (Gkeyll), else empty. Interpolating E and b separately
+	* would mix the much larger perpendicular field into b . E.
+	*/
+	const Vectors::ZonedVector<double>& Background::get_epar() const
+		{return m_epar;}
+
+	/**
+	* The toroidal angle of each point (rad), continuous over the grid,
+	* where the background has one (Gkeyll), else empty. Vectors are
+	* rotated about Z with it when they are interpolated.
+	*/
+	const Vectors::ZonedVector<double>& Background::get_tor_angle() const
+		{return m_tor_angle;}
+
+	/**
+	* @return True if the background has the toroidal angle of its points
+	*         (get_tor_angle), so vectors are turned with it when they're
+	*         interpolated (see rotated_interp_hd.h).
+	*/
+	bool Background::has_tor_angle() const
+		{return !m_tor_angle.get_data().empty();}
 	///@}
 
 	/**
@@ -758,6 +783,12 @@ namespace Background
 		m_emag = Vectors::ZonedVector<double>(std::move(emag));
 	}
 
+	void Background::move_into_epar(Vectors::Vector4D<double>& epar)
+	{
+		set_dims(epar, "epar");
+		m_epar = Vectors::ZonedVector<double>(std::move(epar));
+	}
+
 	void Background::move_into_gradeX(Vectors::Vector4D<double>& gradeX)
 	{
 		set_dims(gradeX, "gradeX");
@@ -853,6 +884,11 @@ namespace Background
 		// Need a Vector3D version of set_dims
 		//set_dims(J, "J");
 		m_J = Vectors::ZonedVector<double>(std::move(J));
+	}
+
+	void Background::move_into_tor_angle(Vectors::Vector3D<double>& tor_angle)
+	{
+		m_tor_angle = Vectors::ZonedVector<double>(std::move(tor_angle));
 	}
 
 	void Background::move_into_gij_00(Vectors::Vector3D<double>& gij_00)
@@ -1407,8 +1443,10 @@ namespace Background
 	*
 	* In a zone with a zShift table, the vector is interpolated along the
 	* field line, with each sample rotated to the point's toroidal angle
-	* (see Utilities::interp_aligned). Otherwise each component is
-	* interpolated with interp_4d, as before.
+	* (see Utilities::interp_aligned). On a background with the toroidal
+	* angle of its points (has_tor_angle), each corner is turned to the
+	* point's angle before it's interpolated (see rotated_interp_hd.h).
+	* Otherwise each component is interpolated with interp_4d, as before.
 	*
 	* @param vX X component, as (zone, t, x, y, z).
 	* @param vY Y component.
@@ -1418,6 +1456,9 @@ namespace Background
 	* @param x0 x-coordinate of the point.
 	* @param y0 y-coordinate of the point.
 	* @param z0 z-coordinate of the point.
+	* @param aligned If false, a zone with a zShift table is interpolated
+	*        like any other (for B and the geometry, which aren't stretched
+	*        along the field line).
 	* @return {vX, vY, vZ} at the point.
 	*/
 	std::array<double, 3> Background::interp_vec3(
@@ -1425,12 +1466,45 @@ namespace Background
 		const Vectors::ZonedVector<double>& vY,
 		const Vectors::ZonedVector<double>& vZ, const int zone,
 		const double t0, const double x0, const double y0,
-		const double z0) const
+		const double z0, const bool aligned) const
 	{
-		if (m_zones.has_z_shift(zone))
+		if (aligned && m_zones.has_z_shift(zone))
 		{
 			return Utilities::interp_aligned<double, 3>({&vX, &vY, &vZ},
 				zone, m_zones, m_times, t0, x0, y0, z0, m_phi_sign);
+		}
+		if (has_tor_angle())
+		{
+			// The same cells and time weight as interp_4d
+			const auto [ix0, ix1] = m_zones.bracket(zone, 0, x0);
+			const auto [iy0, iy1] = m_zones.bracket(zone, 1, y0);
+			const auto [iz0, iz1] = m_zones.bracket(zone, 2, z0);
+			RotatedInterp::Box b {};
+			const auto& view {m_zones.view()};
+			RotatedInterp::build_box(view, zone, ix0, ix1, iy0, iy1, iz0, iz1,
+				b);
+			double cs[8], sn[8];
+			RotatedInterp::corner_turns(m_tor_angle.get_data().data(),
+				RotatedInterp::frame_base(view, 1, zone, 0), b, x0, y0, z0,
+				cs, sn);
+
+			const double tc {std::clamp(t0, m_times.front(), m_times.back())};
+			const auto [it0, it1] = Utilities::bracket_indices(m_times, tc);
+			const int tdim {static_cast<int>(m_times.size())};
+			double v0[3], v1[3];
+			RotatedInterp::vec_frame(vX.get_data().data(),
+				vY.get_data().data(), vZ.get_data().data(),
+				RotatedInterp::frame_base(view, tdim, zone, it0), b, cs, sn,
+				x0, y0, z0, v0);
+			if (it1 == it0) return {v0[0], v0[1], v0[2]};
+			RotatedInterp::vec_frame(vX.get_data().data(),
+				vY.get_data().data(), vZ.get_data().data(),
+				RotatedInterp::frame_base(view, tdim, zone, it1), b, cs, sn,
+				x0, y0, z0, v1);
+			const double w {(tc - m_times[it0])
+				/ (m_times[it1] - m_times[it0])};
+			return {v0[0] + w * (v1[0] - v0[0]), v0[1] + w * (v1[1] - v0[1]),
+				v0[2] + w * (v1[2] - v0[2])};
 		}
 		return {interp_4d(vX, zone, t0, x0, y0, z0),
 			interp_4d(vY, zone, t0, x0, y0, z0),
@@ -1546,6 +1620,7 @@ namespace Background
 		m_grid_Y.broadcast(comm);
 		m_grid_Z.broadcast(comm);
 		m_J.broadcast(comm);
+		m_tor_angle.broadcast(comm);
 		m_gij_00.broadcast(comm);
 		m_gij_01.broadcast(comm);
 		m_gij_02.broadcast(comm);
@@ -1600,6 +1675,7 @@ namespace Background
 		m_eY.broadcast(comm);
 		m_eZ.broadcast(comm);
 		m_emag.broadcast(comm);
+		m_epar.broadcast(comm);
 		m_uX.broadcast(comm);
 		m_uY.broadcast(comm);
 		m_uZ.broadcast(comm);

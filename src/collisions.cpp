@@ -598,10 +598,10 @@ namespace Collisions
 				if (q_par != 0.0)
 				{
 					double b[3] {};
-					eps = skew_at(q_par, ne, T, mass_kg,
-						bkg.interp_4d(bkg.get_bX(), zone, t, x, y, z),
-						bkg.interp_4d(bkg.get_bY(), zone, t, x, y, z),
-						bkg.interp_4d(bkg.get_bZ(), zone, t, x, y, z), b);
+					const auto B {bkg.interp_vec3(bkg.get_bX(), bkg.get_bY(),
+						bkg.get_bZ(), zone, t, x, y, z, false)};
+					eps = skew_at(q_par, ne, T, mass_kg, B[0], B[1], B[2],
+						b);
 					bX = b[0];
 					bY = b[1];
 					bZ = b[2];

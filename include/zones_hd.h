@@ -115,6 +115,11 @@ namespace Zones
 		/// flag_* bits per zone (nzones values)
 		const int* flags;
 
+		/// Toroidal angle per unit y (rad) of each zone whose periodic y
+		/// faces are a toroidal wedge apart, else 0 (nzones values; see
+		/// Zones::set_y_turn)
+		const double* y_turn;
+
 		/**
 		* Start of each zone's zShift table in z_shift, or -1 for a zone
 		* without one (nzones values). The table covers the zone's x-y

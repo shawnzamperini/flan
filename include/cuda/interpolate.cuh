@@ -30,6 +30,7 @@
 #include "background_device.h"
 
 #include "interp_hd.h"
+#include "rotated_interp_hd.h"
 #include "utilities.cuh"
 #include "utilities_hd.h"
 #include "zones_hd.h"
@@ -371,8 +372,9 @@ namespace Interpolate
 	*
 	* In a zone with a zShift table the vector is interpolated along the
 	* field line, each sample rotated to the point's toroidal angle (as
-	* Background::interp_vec3 on the CPU). Elsewhere each component is
-	* interpolated with the stencil.
+	* Background::interp_vec3 on the CPU). On a background with tor_angle
+	* each corner is turned to the point's angle (interp_vec3_rotated).
+	* Elsewhere each component is interpolated with the stencil.
 	*
 	* @param bkg_d Background plasma on the device.
 	* @param fX X component, flattened 4D field on the device.
@@ -386,6 +388,89 @@ namespace Interpolate
 	* @param z Computational z coordinate of the point.
 	* @param[out] out The X, Y and Z components.
 	*/
+	/**
+	* The box of rotated_interp_hd.h from a stencil (the same corners).
+	*
+	* @param s Stencil from build_stencil_3d or build_stencil_4d.
+	* @return The box.
+	*/
+	__device__ __forceinline__
+	RotatedInterp::Box to_box(const InterpolationStencil& s)
+	{
+		RotatedInterp::Box b;
+		for (int c {}; c < 8; ++c) b.local[c] = s.local[c];
+		b.x0 = s.x0;  b.y0 = s.y0;  b.z0 = s.z0;
+		b.dx = s.dx;  b.dy = s.dy;  b.dz = s.dz;
+		return b;
+	}
+
+
+	/**
+	* The turn from each corner's toroidal angle to the point's
+	* (RotatedInterp::corner_turns), on a background with tor_angle.
+	*
+	* @param bkg_d Background plasma on the device.
+	* @param zone Zone the point is in.
+	* @param b Box from to_box.
+	* @param x Computational x coordinate of the point.
+	* @param y Computational y coordinate of the point.
+	* @param z Computational z coordinate of the point.
+	* @param[out] cs Cosine of each corner's turn.
+	* @param[out] sn Sine of each corner's turn.
+	*/
+	__device__ __forceinline__
+	void corner_turns(const Background::BackgroundDevice& bkg_d,
+		const int zone, const RotatedInterp::Box& b, double x, double y,
+		double z, GpuReal cs[8], GpuReal sn[8])
+	{
+		RotatedInterp::corner_turns(bkg_d.tor_angle,
+			RotatedInterp::frame_base(bkg_d.zones, 1, zone, 0), b, x, y, z,
+			cs, sn);
+	}
+
+
+	/**
+	* Interpolates a Cartesian vector (4D) with each corner turned to the
+	* point's toroidal angle, trilinear in space and linear in time as
+	* interpolate_field_4d.
+	*
+	* @param bkg_d Background plasma on the device, with tor_angle.
+	* @param fX X component, flattened 4D field on the device.
+	* @param fY Y component.
+	* @param fZ Z component.
+	* @param s Stencil from build_stencil_4d, built at this point.
+	* @param zone Zone the point is in.
+	* @param t Time of the point (s).
+	* @param x Computational x coordinate of the point.
+	* @param y Computational y coordinate of the point.
+	* @param z Computational z coordinate of the point.
+	* @param[out] out The X, Y and Z components.
+	*/
+	__device__ __forceinline__
+	void interp_vec3_rotated(const Background::BackgroundDevice& bkg_d,
+		const GpuReal* fX, const GpuReal* fY, const GpuReal* fZ,
+		const InterpolationStencil& s, const int zone, double t, double x,
+		double y, double z, double out[3])
+	{
+		const RotatedInterp::Box b {to_box(s)};
+		GpuReal cs[8], sn[8];
+		corner_turns(bkg_d, zone, b, x, y, z, cs, sn);
+		GpuReal v0[3], v1[3];
+		RotatedInterp::vec_frame(fX, fY, fZ, s.base0, b, cs, sn, x, y, z,
+			v0);
+		if (s.frame_dt == 0.0)
+		{
+			for (int k {}; k < 3; ++k) out[k] = v0[k];
+			return;
+		}
+		RotatedInterp::vec_frame(fX, fY, fZ, s.base1, b, cs, sn, x, y, z,
+			v1);
+		const GpuReal w {static_cast<GpuReal>(t - s.t0)
+			/ static_cast<GpuReal>(s.frame_dt)};
+		for (int k {}; k < 3; ++k) out[k] = v0[k] + w * (v1[k] - v0[k]);
+	}
+
+
 	__device__ __forceinline__
 	void interp_plasma_vec3(const Background::BackgroundDevice& bkg_d,
 		const GpuReal* fX, const GpuReal* fY, const GpuReal* fZ,
@@ -398,6 +483,11 @@ namespace Interpolate
 			Utilities::interp_aligned_flat<GpuReal, 3>(fields, bkg_d.zones,
 				bkg_d.times, bkg_d.tdim, zone, t, x, y, z, bkg_d.phi_sign,
 				out);
+			return;
+		}
+		if (bkg_d.tor_angle != nullptr)
+		{
+			interp_vec3_rotated(bkg_d, fX, fY, fZ, s, zone, t, x, y, z, out);
 			return;
 		}
 		out[0] = interpolate_field_4d(fX, s, t, x, y, z);

@@ -496,13 +496,21 @@ namespace Boundary
 			}
 
 			// Periodic. Wrapping in z around a toroidal wedge moves the
-			// particle a wedge's width around the torus.
+			// particle a wedge's width around the torus, and so does
+			// wrapping in y on a Gkeyll grid (Zones::set_y_turn). The turn
+			// is multiplied by phi_sign below; y_turn is a real angle, so
+			// it's multiplied by phi_sign here too (phi_sign^2 = 1).
 			else if (code == zone)
 			{
 				const double before {pos[a]};
 				pos[a] = periodic_bc(pos[a], lo, hi);
 				if (a == 2 && (zones.flags[zone] & Zones::flag_wedge))
 					turn += pos[a] - before;
+				else if (a == 1 && zones.y_turn[zone] != 0.0)
+				{
+					turn += p.phi_sign * zones.y_turn[zone]
+						* (pos[a] - before);
+				}
 			}
 
 			// Another zone, entered if past the face

@@ -69,6 +69,8 @@ namespace Background
 		Vectors::ZonedVector<double> m_eY {};
 		Vectors::ZonedVector<double> m_eZ {};
 		Vectors::ZonedVector<double> m_emag {};
+		Vectors::ZonedVector<double> m_epar {};	///< b . E (V/m), kept on its
+								///< own where the background has it (Gkeyll)
 		Vectors::ZonedVector<double> m_uX {};
 		Vectors::ZonedVector<double> m_uY {};
 		Vectors::ZonedVector<double> m_uZ {};
@@ -79,6 +81,9 @@ namespace Background
 		Vectors::ZonedVector<double> m_grid_Y {};
 		Vectors::ZonedVector<double> m_grid_Z {};
 		Vectors::ZonedVector<double> m_J {};
+		Vectors::ZonedVector<double> m_tor_angle {};	///< Toroidal angle of
+								///< each point (rad), continuous over the
+								///< grid, where the background has it (Gkeyll)
 		Vectors::ZonedVector<double> m_gij_00 {};
 		Vectors::ZonedVector<double> m_gij_01 {};
 		Vectors::ZonedVector<double> m_gij_02 {};
@@ -179,6 +184,7 @@ namespace Background
 		const Vectors::ZonedVector<double>& get_eY() const;
 		const Vectors::ZonedVector<double>& get_eZ() const;
 		const Vectors::ZonedVector<double>& get_emag() const;
+		const Vectors::ZonedVector<double>& get_epar() const;
 		Vectors::ZonedVector<double>& get_eX();
 		Vectors::ZonedVector<double>& get_eY();
 		Vectors::ZonedVector<double>& get_eZ();
@@ -199,6 +205,8 @@ namespace Background
 		const Vectors::ZonedVector<double>& get_grid_Y() const;
 		const Vectors::ZonedVector<double>& get_grid_Z() const;
 		const Vectors::ZonedVector<double>& get_J() const;
+		const Vectors::ZonedVector<double>& get_tor_angle() const;
+		bool has_tor_angle() const;
 		const Vectors::ZonedVector<double>& get_gij_00() const;
 		const Vectors::ZonedVector<double>& get_gij_01() const;
 		const Vectors::ZonedVector<double>& get_gij_02() const;
@@ -283,6 +291,7 @@ namespace Background
 		void move_into_eY(Vectors::Vector4D<double>& eY);
 		void move_into_eZ(Vectors::Vector4D<double>& eZ);
 		void move_into_emag(Vectors::Vector4D<double>& emag);
+		void move_into_epar(Vectors::Vector4D<double>& epar);
 		void move_into_gradeX(Vectors::Vector4D<double>& gradeX); 
 		void move_into_gradeY(Vectors::Vector4D<double>& gradeY);
 		void move_into_gradeZ(Vectors::Vector4D<double>& gradeZ);
@@ -296,6 +305,7 @@ namespace Background
 		void move_into_grid_Y(Vectors::Vector3D<double>& grid_Y);
 		void move_into_grid_Z(Vectors::Vector3D<double>& grid_Z);
 		void move_into_J(Vectors::Vector3D<double>& J);
+		void move_into_tor_angle(Vectors::Vector3D<double>& tor_angle);
 		void move_into_gij_00(Vectors::Vector3D<double>& gij_00);
 		void move_into_gij_01(Vectors::Vector3D<double>& gij_01);
 		void move_into_gij_02(Vectors::Vector3D<double>& gij_02);
@@ -394,7 +404,8 @@ namespace Background
 			const Vectors::ZonedVector<double>& vY,
 			const Vectors::ZonedVector<double>& vZ, const int zone,
 			const double t0, const double x0, const double y0,
-			const double z0) const;
+			const double z0,
+			const bool aligned = true) const;
 
 		std::array<double, 3> interp_u(const int zone, const double t0,
 			const double x0, const double y0, const double z0) const;

@@ -95,6 +95,16 @@ namespace Background
 		GpuReal* dzdY;	///< Reciprocal basis vector grad z, Y component
 		GpuReal* dzdZ;	///< Reciprocal basis vector grad z, Z component
 
+		/// Toroidal angle of each point (rad), 3D, continuous over the
+		/// grid, or nullptr if the background has none. Vectors are turned
+		/// with it when they're interpolated (rotated_interp_hd.h).
+		GpuReal* tor_angle;
+
+		/// Parallel electric field b . E (V/m), 4D, or nullptr if the
+		/// background doesn't keep it on its own (it does wherever it has
+		/// tor_angle)
+		GpuReal* epar;
+
 	};  // BackgroundDevice
 
 }  // namespace Background

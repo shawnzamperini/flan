@@ -17,6 +17,7 @@
 
 #include "background.h"
 #include "boris.h"
+#include "rotated_interp_hd.h"
 #include "constants.h"
 #include "indices.h"
 #include "options.h"
@@ -28,6 +29,33 @@
 
 namespace Boris
 {
+
+	/**
+	* The box of cell centers around a particle for rotated_interp_hd.h,
+	* from the same neighbors as the rest of the push.
+	*
+	* @param bkg Background plasma.
+	* @param zone Zone containing the particle.
+	* @param xidx x index of the cell containing the particle.
+	* @param yidx y index of the cell containing the particle.
+	* @param zidx z index of the cell containing the particle.
+	* @param x Computational x coordinate of the particle.
+	* @param y Computational y coordinate of the particle.
+	* @param z Computational z coordinate of the particle.
+	* @return The box.
+	*/
+	RotatedInterp::Box particle_box(const Background::Background& bkg,
+		const int zone, const int xidx, const int yidx, const int zidx,
+		const double x, const double y, const double z)
+	{
+		const auto& zones {bkg.get_zones()};
+		RotatedInterp::Box b {};
+		RotatedInterp::build_box(zones.view(), zone, xidx,
+			zones.neighbor_index(zone, 0, x, xidx), yidx,
+			zones.neighbor_index(zone, 1, y, yidx), zidx,
+			zones.neighbor_index(zone, 2, z, zidx), b);
+		return b;
+	}
 
 	/**
 	* Interpolates the reciprocal (contravariant) basis vectors at the particle
@@ -67,6 +95,33 @@ namespace Boris
 			y, yidx)};
 		const int zidx_neighbor {bkg.get_zones().neighbor_index(zone, 2,
 			z, zidx)};
+
+		// On a background whose points are at different toroidal angles,
+		// each corner's vectors are turned to the particle's angle first
+		// (see rotated_interp_hd.h)
+		if (bkg.has_tor_angle())
+		{
+			const RotatedInterp::Box b {particle_box(bkg, zone, xidx, yidx,
+				zidx, x, y, z)};
+			const std::size_t base {RotatedInterp::frame_base(
+				bkg.get_zones().view(), 1, zone, 0)};
+			double cs[8], sn[8];
+			RotatedInterp::corner_turns(bkg.get_tor_angle().get_data().data(),
+				base, b, x, y, z, cs, sn);
+			const std::array<const Vectors::ZonedVector<double>*, 9> rb {
+				&bkg.get_dxdX(), &bkg.get_dxdY(), &bkg.get_dxdZ(),
+				&bkg.get_dydX(), &bkg.get_dydY(), &bkg.get_dydZ(),
+				&bkg.get_dzdX(), &bkg.get_dzdY(), &bkg.get_dzdZ()};
+			std::array<double, 9> out {};
+			for (int a {}; a < 3; ++a)
+			{
+				RotatedInterp::vec_frame(rb[3 * a]->get_data().data(),
+					rb[3 * a + 1]->get_data().data(),
+					rb[3 * a + 2]->get_data().data(), base, b, cs, sn, x, y,
+					z, &out[3 * a]);
+			}
+			return out;
+		}
 
 		// x, y, z coordinates of two bounding vertices to interpolate 
 		// between. Note these are not grid vertices, but rather are formed
@@ -334,9 +389,48 @@ namespace Boris
 		// B is axisymmetric and is still interpolated here.
 		const bool aligned {bkg.get_zones().has_z_shift(zone)};
 
+		// On a background whose points are at different toroidal angles
+		// (Gkeyll), B and E are interpolated with each corner turned to the
+		// particle's angle, and E is rebuilt from E_perp and E_par (see
+		// rotated_interp_hd.h)
+		const bool rotated {!aligned && bkg.has_tor_angle()};
+		if (rotated)
+		{
+			const auto& view {bkg.get_zones().view()};
+			const int tdim {static_cast<int>(bkg.get_times().size())};
+			const RotatedInterp::Box b {particle_box(bkg, zone, xidx, yidx,
+				zidx, slots.x()[i], slots.y()[i], slots.z()[i])};
+			double cs[8], sn[8];
+			RotatedInterp::corner_turns(bkg.get_tor_angle().get_data().data(),
+				RotatedInterp::frame_base(view, 1, zone, 0), b, slots.x()[i],
+				slots.y()[i], slots.z()[i], cs, sn);
+			const RotatedInterp::PushFields<double> f {
+				bkg.get_bX().get_data().data(), bkg.get_bY().get_data().data(),
+				bkg.get_bZ().get_data().data(),
+				bkg.get_bmag().get_data().data(),
+				bkg.get_eX().get_data().data(), bkg.get_eY().get_data().data(),
+				bkg.get_eZ().get_data().data(),
+				bkg.get_epar().get_data().data()};
+			double v0[RotatedInterp::n_push], v1[RotatedInterp::n_push];
+			RotatedInterp::push_frame(f, RotatedInterp::frame_base(view, tdim,
+				zone, tidx), b, cs, sn, slots.x()[i], slots.y()[i],
+				slots.z()[i], v0);
+			RotatedInterp::push_frame(f, RotatedInterp::frame_base(view, tdim,
+				zone, tidx_neighbor), b, cs, sn, slots.x()[i], slots.y()[i],
+				slots.z()[i], v1);
+
+			// Linear in time, as below
+			const double w {frame_dt != 0.0
+				? (slots.t()[i] - bkg.get_times()[tidx]) / frame_dt : 0.0};
+			double v[RotatedInterp::n_push];
+			for (int k {}; k < RotatedInterp::n_push; ++k)
+				v[k] = v0[k] + w * (v1[k] - v0[k]);
+			RotatedInterp::assemble(v, B_local.data(), E_local.data());
+		}
+
 		// Loop through each B/E component, performing a trilinear interpolation
 		// to get the local value of each. First loop is to choose B or E.
-		for (int j = 0; j < (aligned ? 1 : 2); ++j) 
+		for (int j = 0; j < (rotated ? 0 : aligned ? 1 : 2); ++j) 
 		{ 
 			// Index out (B or E), dereference and assign to comps. This is 
 			// an object the same as B and E above.

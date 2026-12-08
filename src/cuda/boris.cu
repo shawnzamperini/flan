@@ -105,76 +105,120 @@ namespace Boris
 			{Interpolate::build_stencil_4d(bkg_d, zone, tidx, xidx, yidx, zidx, t, x, 
 			y, z)};
 
-		// Interpolate reciprocal basis vectors
+		// On a background whose points are at different toroidal angles
+		// (Gkeyll), each corner's vectors are turned to the particle's
+		// angle, and E is rebuilt from E_perp and E_par
+		// (rotated_interp_hd.h), as push_one_cpu
 		// 0-2: dxdX, dxdY, dxdZ
 		// 3-5: dydX, dydY, dydZ
 		// 6-8: dzdX, dzdY, dzdZ
 		GpuReal rbv[9];
-		rbv[0] = Interpolate::interpolate_field_3d(bkg_d.dxdX, stencil_3d, x, y, z);
-		rbv[1] = Interpolate::interpolate_field_3d(bkg_d.dxdY, stencil_3d, x, y, z);
-		rbv[2] = Interpolate::interpolate_field_3d(bkg_d.dxdZ, stencil_3d, x, y, z);
-		rbv[3] = Interpolate::interpolate_field_3d(bkg_d.dydX, stencil_3d, x, y, z);
-		rbv[4] = Interpolate::interpolate_field_3d(bkg_d.dydY, stencil_3d, x, y, z);
-		rbv[5] = Interpolate::interpolate_field_3d(bkg_d.dydZ, stencil_3d, x, y, z);
-		rbv[6] = Interpolate::interpolate_field_3d(bkg_d.dzdX, stencil_3d, x, y, z);
-		rbv[7] = Interpolate::interpolate_field_3d(bkg_d.dzdY, stencil_3d, x, y, z);
-		rbv[8] = Interpolate::interpolate_field_3d(bkg_d.dzdZ, stencil_3d, x, y, z);
-
-		// Interpolate E and B components and magnitudes
 		GpuReal E[4];
-		E[0] = Interpolate::interpolate_field_4d(bkg_d.eX, stencil_4d, t, x, y, z);
-		E[1] = Interpolate::interpolate_field_4d(bkg_d.eY, stencil_4d, t, x, y, z);
-		E[2] = Interpolate::interpolate_field_4d(bkg_d.eZ, stencil_4d, t, x, y, z);
-		E[3] = Interpolate::interpolate_field_4d(bkg_d.emag, stencil_4d, t, x, y, z);
-
 		GpuReal B[4];
-		B[0] = Interpolate::interpolate_field_4d(bkg_d.bX, stencil_4d, t, x, y, z);
-		B[1] = Interpolate::interpolate_field_4d(bkg_d.bY, stencil_4d, t, x, y, z);
-		B[2] = Interpolate::interpolate_field_4d(bkg_d.bZ, stencil_4d, t, x, y, z);
-		B[3] = Interpolate::interpolate_field_4d(bkg_d.bmag, stencil_4d, t, x, y, z);
-
-		// We interpolated the magnitude as well. This is because there is
-		// no guarantee that the interpolated vector will have the same
-		// magnitude (in fact it almost certainly shrinks). We are faced
-		// with a choice:
-		//   a) Leave as-is. B/E are continuous at cell boundaries, but
-		//      the magnitude will be off. The size of the gyro-orbit will
-		//      be affected as a result.
-		//   b) Scale via the interpolated magnitude. B/E will be 
-		//      discontinuous at cell boundaries, but definitely not as
-		//      discontinuous as without interpolation. Gyro-orbit will
-		//      be more physically correct.
-		// We choose option b), because getting the gyro-orbit correct is
-		// central to Flan. Slight discontinuities are not ideal, but the
-		// particle spends order of magnitude more time not crossing 
-		// a boundary, therefore option b) also minimizes numerical
-		// diffusion in that sense as well by ensuring the gyro-orbit is
-		// as correct as possible.
-		//
-		// We do not do this for the reciprocal basis vector. 
-		// The reason is subtle and kind of tricky, but it has to do with
-		// not destroying the orthogonality anymore than we have from
-		// interpolating.
-
-		// Compute magnitude of interpolated vectors
-		const GpuReal calc_Emag {FlanMath::sqrt(E[0]*E[0] + E[1]*E[1]
-			+ E[2]*E[2])};
-		const GpuReal calc_Bmag {FlanMath::sqrt(B[0]*B[0] + B[1]*B[1]
-			+ B[2]*B[2])};
-
-		// Branch-free mask: 1.0 if calc_mag > 0, else 0.0
-		const GpuReal Emask = (calc_Emag > GpuReal(0));
-		const GpuReal Bmask = (calc_Bmag > GpuReal(0));
-
-		// Scale vector components using interpolated magnitude. fmax prevents 
-		// divide-by-zero
-		// 1e-30 is a normal number in float too
-		const GpuReal Edenom = FlanMath::fmax(calc_Emag, GpuReal(1e-30));
-		const GpuReal Bdenom = FlanMath::fmax(calc_Bmag, GpuReal(1e-30));
-		for (int j {}; j < 3; ++j)
+		const bool rotated {bkg_d.tor_angle != nullptr
+			&& !Zones::has_z_shift(bkg_d.zones, zone)};
+		if (rotated)
 		{
-			E[j] = E[j] * E[3] / Edenom * Emask;
-			B[j] = B[j] * B[3] / Bdenom * Bmask;
+			const RotatedInterp::Box box {Interpolate::to_box(stencil_4d)};
+			GpuReal cs[8], sn[8];
+			Interpolate::corner_turns(bkg_d, zone, box, x, y, z, cs, sn);
+			const std::size_t gbase {RotatedInterp::frame_base(bkg_d.zones,
+				1, zone, 0)};
+			RotatedInterp::vec_frame(bkg_d.dxdX, bkg_d.dxdY, bkg_d.dxdZ,
+				gbase, box, cs, sn, x, y, z, &rbv[0]);
+			RotatedInterp::vec_frame(bkg_d.dydX, bkg_d.dydY, bkg_d.dydZ,
+				gbase, box, cs, sn, x, y, z, &rbv[3]);
+			RotatedInterp::vec_frame(bkg_d.dzdX, bkg_d.dzdY, bkg_d.dzdZ,
+				gbase, box, cs, sn, x, y, z, &rbv[6]);
+
+			const RotatedInterp::PushFields<GpuReal> f {bkg_d.bX, bkg_d.bY,
+				bkg_d.bZ, bkg_d.bmag, bkg_d.eX, bkg_d.eY, bkg_d.eZ,
+				bkg_d.epar};
+			GpuReal v[RotatedInterp::n_push];
+			RotatedInterp::push_frame(f, stencil_4d.base0, box, cs, sn, x, y,
+				z, v);
+			if (stencil_4d.frame_dt != 0.0)
+			{
+				GpuReal v1[RotatedInterp::n_push];
+				RotatedInterp::push_frame(f, stencil_4d.base1, box, cs, sn, x,
+					y, z, v1);
+				const GpuReal w {static_cast<GpuReal>(t - stencil_4d.t0)
+					/ static_cast<GpuReal>(stencil_4d.frame_dt)};
+				for (int k {}; k < RotatedInterp::n_push; ++k)
+					v[k] += w * (v1[k] - v[k]);
+			}
+			RotatedInterp::assemble(v, B, E);
+		}
+		else
+		{
+			// Interpolate reciprocal basis vectors
+			// 0-2: dxdX, dxdY, dxdZ
+			// 3-5: dydX, dydY, dydZ
+			// 6-8: dzdX, dzdY, dzdZ
+			rbv[0] = Interpolate::interpolate_field_3d(bkg_d.dxdX, stencil_3d, x, y, z);
+			rbv[1] = Interpolate::interpolate_field_3d(bkg_d.dxdY, stencil_3d, x, y, z);
+			rbv[2] = Interpolate::interpolate_field_3d(bkg_d.dxdZ, stencil_3d, x, y, z);
+			rbv[3] = Interpolate::interpolate_field_3d(bkg_d.dydX, stencil_3d, x, y, z);
+			rbv[4] = Interpolate::interpolate_field_3d(bkg_d.dydY, stencil_3d, x, y, z);
+			rbv[5] = Interpolate::interpolate_field_3d(bkg_d.dydZ, stencil_3d, x, y, z);
+			rbv[6] = Interpolate::interpolate_field_3d(bkg_d.dzdX, stencil_3d, x, y, z);
+			rbv[7] = Interpolate::interpolate_field_3d(bkg_d.dzdY, stencil_3d, x, y, z);
+			rbv[8] = Interpolate::interpolate_field_3d(bkg_d.dzdZ, stencil_3d, x, y, z);
+
+			// Interpolate E and B components and magnitudes
+			E[0] = Interpolate::interpolate_field_4d(bkg_d.eX, stencil_4d, t, x, y, z);
+			E[1] = Interpolate::interpolate_field_4d(bkg_d.eY, stencil_4d, t, x, y, z);
+			E[2] = Interpolate::interpolate_field_4d(bkg_d.eZ, stencil_4d, t, x, y, z);
+			E[3] = Interpolate::interpolate_field_4d(bkg_d.emag, stencil_4d, t, x, y, z);
+
+			B[0] = Interpolate::interpolate_field_4d(bkg_d.bX, stencil_4d, t, x, y, z);
+			B[1] = Interpolate::interpolate_field_4d(bkg_d.bY, stencil_4d, t, x, y, z);
+			B[2] = Interpolate::interpolate_field_4d(bkg_d.bZ, stencil_4d, t, x, y, z);
+			B[3] = Interpolate::interpolate_field_4d(bkg_d.bmag, stencil_4d, t, x, y, z);
+
+			// We interpolated the magnitude as well. This is because there is
+			// no guarantee that the interpolated vector will have the same
+			// magnitude (in fact it almost certainly shrinks). We are faced
+			// with a choice:
+			//   a) Leave as-is. B/E are continuous at cell boundaries, but
+			//      the magnitude will be off. The size of the gyro-orbit will
+			//      be affected as a result.
+			//   b) Scale via the interpolated magnitude. B/E will be 
+			//      discontinuous at cell boundaries, but definitely not as
+			//      discontinuous as without interpolation. Gyro-orbit will
+			//      be more physically correct.
+			// We choose option b), because getting the gyro-orbit correct is
+			// central to Flan. Slight discontinuities are not ideal, but the
+			// particle spends order of magnitude more time not crossing 
+			// a boundary, therefore option b) also minimizes numerical
+			// diffusion in that sense as well by ensuring the gyro-orbit is
+			// as correct as possible.
+			//
+			// We do not do this for the reciprocal basis vector. 
+			// The reason is subtle and kind of tricky, but it has to do with
+			// not destroying the orthogonality anymore than we have from
+			// interpolating.
+
+			// Compute magnitude of interpolated vectors
+			const GpuReal calc_Emag {FlanMath::sqrt(E[0]*E[0] + E[1]*E[1]
+				+ E[2]*E[2])};
+			const GpuReal calc_Bmag {FlanMath::sqrt(B[0]*B[0] + B[1]*B[1]
+				+ B[2]*B[2])};
+
+			// Branch-free mask: 1.0 if calc_mag > 0, else 0.0
+			const GpuReal Emask = (calc_Emag > GpuReal(0));
+			const GpuReal Bmask = (calc_Bmag > GpuReal(0));
+
+			// Scale vector components using interpolated magnitude. fmax prevents 
+			// divide-by-zero
+			// 1e-30 is a normal number in float too
+			const GpuReal Edenom = FlanMath::fmax(calc_Emag, GpuReal(1e-30));
+			const GpuReal Bdenom = FlanMath::fmax(calc_Bmag, GpuReal(1e-30));
+			for (int j {}; j < 3; ++j)
+			{
+				E[j] = E[j] * E[3] / Edenom * Emask;
+				B[j] = B[j] * B[3] / Bdenom * Bmask;
+			}
 		}
 
 		// In a zone with a zShift table (a shifted-metric grid), E is
@@ -182,7 +226,7 @@ namespace Boris
 		// it is interpolated along the field line instead, and rescaled to
 		// the |E| interpolated the same way (as push_one_cpu). B is
 		// axisymmetric and keeps the stencil's value.
-		if (Zones::has_z_shift(bkg_d.zones, zone))
+		if (!rotated && Zones::has_z_shift(bkg_d.zones, zone))
 		{
 			double e[3];
 			Interpolate::interp_plasma_vec3(bkg_d, bkg_d.eX, bkg_d.eY,
