@@ -1,7 +1,7 @@
 # Gkeyll Geometry and Electric Field Plan
 
-**Status:** G0 done; decisions 1 to 3 settled (2026-12-07). G3 done;
-next: G4. G2a (the reader) and G2b (the push) are done and checked on the test
+**Status:** G0 done; decisions 1 to 3 settled (2026-12-07). G3 and G4
+done; next: G5. G2a (the reader) and G2b (the push) are done and checked on the test
 run (see each). The reader: the bases are dual to rounding,
 $E_\parallel$ matches $-(\partial\phi/\partial z)/|\mathbf{e}_z|$ to
 rounding, and $J$ matches `jacobgeo` closely away from the jump.
@@ -282,6 +282,18 @@ On the test run:
 - The perpendicular field against the $\mathbf{E}\times\mathbf{B}$ flow if
   Gkeyll gives one.
 - An impurity run before and after, CPU and GPU, to see what changes.
+
+Done. $\mathbf{b}$, $|\mathbf{e}_z|$ and $J$ agree with Gkeyll's files to
+about a percent (fractions of a degree for $\mathbf{b}$) where those are
+right, and with the poloidal part flipped back where they aren't; the
+poloidal direction of $\mathbf{b}$ no longer reverses past the top of the
+flux surface. $\nabla B$ is within a few percent of $-(B/R)\hat{\mathbf{R}}$
+except beside a jump in the geometry. Gkeyll's gyrokinetic output has no
+$\mathbf{E}\times\mathbf{B}$ flow to compare with. In a short impurity run
+(tens of microseconds) the fates, charge and density profiles are the
+same as before within the noise, except near a jump; CPU and GPU agree.
+The effect of the corrected upper half and $E_\parallel$ needs longer runs
+to show.
 
 ### G5: docs and tidying
 
