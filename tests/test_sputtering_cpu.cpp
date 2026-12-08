@@ -3838,3 +3838,40 @@ TEST_F(SputteringTable, ZWallRebirth)
 	// Normal incidence onto the plate
 	EXPECT_NEAR(self.mean_angle(), 0.0, 1e-9);
 }
+
+// On a curvilinear element the source and the sheath take b . n from the
+// element (on the face), not from the plasma cell's B: with the faces'
+// b . n halved, the parallel flux halves (both the flow and the Bohm
+// floor are in proportion to it) and the sheath's theta follows it
+TEST_F(SputteringTable, ZWallElementBn)
+{
+	write(constant_table(0.02));
+	const Sputtering::YieldTable table(m_path);
+	const auto bkg {ZWall::background(30.0)};
+	auto halved {ZWall::background(30.0)};
+	auto faces {halved.get_wall_faces()};
+	for (auto& f : faces) for (auto& b : f.b_n) b *= 0.5;
+	halved.set_wall_faces(std::move(faces));
+
+	const Sputtering::Surface s1(bkg);
+	const Sputtering::Surface s2(halved);
+	const Sputtering::Source a(s1, bkg, table, ZWall::options());
+	const Sputtering::Source b(s2, halved, table, ZWall::options());
+	ASSERT_EQ(a.flux_par().size(), b.flux_par().size());
+	int compared {};
+	for (std::size_t n {}; n < a.flux_par().size(); ++n)
+	{
+		if (!(a.flux_par()[n] > 0.0)) continue;
+		EXPECT_NEAR(b.flux_par()[n], 0.5 * a.flux_par()[n],
+			1e-12 * a.flux_par()[n]);
+		++compared;
+	}
+	EXPECT_GT(compared, 0);
+
+	// theta: B at 30 degrees to the plates, so b . n = sin 30 = 0.5, and
+	// halved, 0.25
+	const Sheath::Sheath sh1(s1, bkg, Sheath::Model::brooks);
+	const Sheath::Sheath sh2(s2, halved, Sheath::Model::brooks);
+	EXPECT_NEAR(std::cos(sh1.params(0, 0).theta), 0.5, 1e-12);
+	EXPECT_NEAR(std::cos(sh2.params(0, 0).theta), 0.25, 1e-12);
+}

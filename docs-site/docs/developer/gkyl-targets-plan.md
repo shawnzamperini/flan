@@ -1,7 +1,7 @@
 # Gkeyll Targets Plan
 
 **Status:** W0 (investigation) done and decisions settled 2026-12-08;
-W1 to W3 done; next: W4.
+W1 to W4 done; next: W5.
 
 This is a development plan. When it is finished the page is removed and
 what is worth keeping moves to the user and developer docs.
@@ -294,6 +294,38 @@ field line, where the angle to the plate differs by tens of percent on
 the test run. Check in Gkeyll's source whether its z-boundary flux includes
 E × B (for the docs). Console output: the surface summary and the
 source summary for Gkeyll targets through `Output`.
+
+Done 2026-12-08:
+
+- b . n on a curvilinear element is the element's own, on the face
+  (`SurfaceElement::b_n`, from the flux along the field line), in the
+  source's flux and the sheath's theta. Decided with the user: the end
+  cell's center can be far up the field line from the plate where the
+  angle is different; with finer Gkeyll grids the cell's b . n would do,
+  but this doesn't wait for them. The rest of the plasma (n, T, the
+  flow, E) is still the end cell's.
+- `has_surfaces` says yes for Gkeyll walls, so the sheath model
+  (default `"brooks"`) is on for them as on the other backgrounds; the
+  guard in `flan.cpp` is gone.
+- The Gkeyll reader now fills the cells' Cartesian centers (X, Y, Z)
+  from the node geometry's R, Z and phi. They were left empty, which
+  nothing read before the sheath ran on Gkeyll.
+- Gkeyll's z-boundary flux: the phase-space flux through a z surface in
+  its gyrokinetic solver has, besides the v_par B^3/B and curvature
+  parts, a term from b x grad H . grad z / (q B), with the x and y
+  derivatives of H (which holds q phi and mu B). So its flux through the
+  ends includes the E x B and grad B drifts across them, which fits
+  `parallel_exb` as the default.
+- Console output: the existing "Wall" and "Sputtered source" sections
+  read well for Gkeyll targets (surface, sheath drop, B angle from the
+  normal, ions, impacts, yield, source).
+- Test: `ZWallElementBn` (halving the faces' b . n halves the parallel
+  flux and moves theta). ctest CPU 36/36, GPU 58/58.
+- Real case, both z ends walls, defaults otherwise: runs on CPU and GPU
+  with matching results (numbers in the scratch notes). Sampling the
+  sheath impacts takes most of the CPU run (B meets the plates at under
+  a degree, so the test ions travel far through the magnetic presheath);
+  W5 should time it and compare with `sput_impact_opt = "formula"`.
 
 ### W5: the real case
 

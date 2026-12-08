@@ -490,6 +490,28 @@ namespace Gkyl
 		bkg.move_into_uX(gkyl_uX);
 		bkg.move_into_uY(gkyl_uY);
 		bkg.move_into_uZ(gkyl_uZ);
+		// The Cartesian positions of Flan's points, from the node
+		// geometry's R, Z and phi there (the sheath needs the cells'
+		// centers). The basis is Cartesian with X = R cos phi and
+		// Y = R sin phi (phi_sign = +1).
+		{
+			const int nx {basis.R.get_dim1()};
+			const int ny {basis.R.get_dim2()};
+			const int nz {basis.R.get_dim3()};
+			gkyl_X = Vectors::Vector3D<double>(nx, ny, nz);
+			gkyl_Y = Vectors::Vector3D<double>(nx, ny, nz);
+			gkyl_Z = Vectors::Vector3D<double>(nx, ny, nz);
+			for (int i {}; i < nx; ++i)
+				for (int j {}; j < ny; ++j)
+					for (int k {}; k < nz; ++k)
+					{
+						const double R {basis.R(i, j, k)};
+						const double phi {basis.phi(i, j, k)};
+						gkyl_X(i, j, k) = R * std::cos(phi);
+						gkyl_Y(i, j, k) = R * std::sin(phi);
+						gkyl_Z(i, j, k) = basis.Z(i, j, k);
+					}
+		}
 		bkg.move_into_X(gkyl_X);
 		bkg.move_into_Y(gkyl_Y);
 		bkg.move_into_Z(gkyl_Z);

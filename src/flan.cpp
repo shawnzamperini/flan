@@ -405,16 +405,6 @@ void flan(const Inputs& inpts)
 		Output::section("Wall");
 		surface.emplace(bkg, opts.sput_max_wall_dist());
 		surface->print_summary();
-
-		// Elements on a curvilinear grid (Gkeyll) are made, but starting,
-		// landing and the sheath don't handle them yet
-		for (const auto& e : surface->elements())
-		{
-			if (!e.curvilinear) continue;
-			Errors::fatal_error("Sputtering and the sheath on Gkeyll walls "
-				"aren't supported yet. With \"wall\" faces, set "
-				"imp_source_opt to something other than \"sputter\".");
-		}
 	}
 	if (sheath_on)
 	{

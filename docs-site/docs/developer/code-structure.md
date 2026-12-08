@@ -566,7 +566,10 @@ face $\mathbf{b}\cdot\mathbf{n} = C/(|B||\mathbf{e}_x\times
 $\mathbf{e}_z$ at the face is the splines' derivative extrapolated to
 the end of the field line, which can be well off where the last cells
 are long and the field line bends. $C$ is the median along each line,
-so a jump in the geometry doesn't change it.
+so a jump in the geometry doesn't change it. The source and the sheath
+take $\mathbf{b}\cdot\mathbf{n}$ on a curvilinear element from the
+element itself rather than from the plasma cell's B, since the end
+cell's center can be far up the field line from the face.
 
 ## Data layout
 

@@ -1266,7 +1266,8 @@ namespace Sputtering
 
 	/**
 	* Whether a background has wall surfaces a Surface can be made from:
-	* a wall mask (chi), or a wall face on the x or y side of a toroidal or
+	* a wall mask (chi), the geometry of the wall faces of a curvilinear
+	* zone (Gkeyll), or a wall face on the x or y side of a toroidal or
 	* Cartesian zone. The Surface constructor stops the run when there are
 	* none, so this lets options that are on by default (sheath_model)
 	* skip backgrounds without walls instead.
@@ -1277,6 +1278,7 @@ namespace Sputtering
 	bool has_surfaces(const Background::Background& bkg)
 	{
 		if (!bkg.get_chi().get_data().empty()) return true;
+		if (!bkg.get_wall_faces().empty()) return true;
 		const Zones::Zones& zones {bkg.get_zones()};
 		for (int zone {}; zone < zones.get_nzones(); ++zone)
 		{
@@ -1752,7 +1754,12 @@ namespace Sputtering
 			{
 				const double Bmag {std::sqrt(B2)};
 				const Vec3 b_hat {B[0] / Bmag, B[1] / Bmag, B[2] / Bmag};
-				const double b_n {dot3(b_hat, n_wall)};
+				// b . n: on a curvilinear (Gkeyll) element its own, on the
+				// face (from the flux along the field line); the plasma
+				// cell's center can be far up the field line from the face
+				// where the angle is different. Elsewhere the cell's b.
+				const double b_n {el.curvilinear ? el.b_n
+					: dot3(b_hat, n_wall)};
 				cos_theta = std::abs(b_n);
 				const Vec3 u {uX(z, t, i, j, k), uY(z, t, i, j, k),
 					uZ(z, t, i, j, k)};

@@ -204,8 +204,8 @@ namespace Sheath
 	*
 	* Each element's Params come from its plasma cell's Te, Ti, n_e and B,
 	* with theta from B and the element's normal at the cell's angle
-	* (SurfaceElement::normal_at_cell), as Sputtering::Source does for the
-	* ion flux.
+	* (SurfaceElement::normal_at_cell), or from the element's own b . n on
+	* a curvilinear zone, as Sputtering::Source does for the ion flux.
 	*
 	* A particle's distance from an element is measured across its cell:
 	* the fraction of the way from the element's face to the opposite face
@@ -366,8 +366,10 @@ namespace Sheath
 				bY(z, t, el.i, el.j, el.k), bZ(z, t, el.i, el.j, el.k)};
 			const double bmag {std::sqrt(B[0] * B[0] + B[1] * B[1]
 				+ B[2] * B[2])};
-			const double cos_theta {bmag > 0.0
-				? (B[0] * n[0] + B[1] * n[1] + B[2] * n[2]) / bmag : 1.0};
+			// On a curvilinear (Gkeyll) element, b . n on the face itself,
+			// as the source takes it (Sputtering::Source)
+			const double cos_theta {el.curvilinear ? el.b_n : (bmag > 0.0
+				? (B[0] * n[0] + B[1] * n[1] + B[2] * n[2]) / bmag : 1.0)};
 			Params& p {m_params[t * n_elem + e]};
 			p = make_params(te(z, t, el.i, el.j, el.k),
 				ti(z, t, el.i, el.j, el.k), ne(z, t, el.i, el.j, el.k), bmag,
