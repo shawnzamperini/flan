@@ -1,6 +1,25 @@
 # Contributing
 
-*This page is under construction.*
+Flan is developed on GitHub,
+[shawnzamperini/flan](https://github.com/shawnzamperini/flan), and
+changes come in as pull requests against `main`. For questions, contact
+Shawn Zamperini
+([zamperinis@fusion.gat.com](mailto:zamperinis@fusion.gat.com)). A
+change should:
+
+- build in both a CPU and a GPU build, with every unit test passing
+  (`ctest`);
+- keep the CPU and GPU versions of a routine in step (see
+  [CPU and GPU Code](cpu-gpu.md#adding-a-feature-that-runs-on-both));
+- pass the regression cases it touches, and add one for new physics (see
+  [Verification](../verification/index.md#adding-a-case));
+- follow the [Conventions](conventions.md), including the docs: a new
+  option, output variable or model is documented on this site in the
+  same change.
+
+Flan is licensed for noncommercial use (see the `LICENSE` file). Other
+codes may be used for ideas, but their code must not be copied into
+Flan.
 
 ## Versions
 

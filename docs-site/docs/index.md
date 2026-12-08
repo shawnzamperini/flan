@@ -3,13 +3,14 @@
 Flan follows trace amounts of impurities through turbulent plasmas. It's a
 Monte Carlo code that tracks each impurity ion's full gyro-orbit through a
 time-dependent background plasma, usually a turbulence simulation from
-[Gkeyll](https://gkeyll.readthedocs.io), and records where the impurities go.
-The result is the impurity density, flow and charge state throughout the
-plasma, as they evolve in time with the turbulence.
+[Gkeyll](https://gkeyll.readthedocs.io), SOLEDGE3X or HERMES, and records
+where the impurities go. The result is the impurity density, flow and
+charge state throughout the plasma, as they evolve in time with the
+turbulence, and where they erode and land on the wall.
 
 <figure>
-  <img src="assets/images/flan_diiid_farsol.png" width="500" alt="Tungsten density in the DIII-D far-SOL">
-  <figcaption>Tungsten density from a Flan simulation of the DIII-D far-SOL during shot #167196, 64 µs into the run.</figcaption>
+  <img src="assets/images/flan_diiid_farsol.png" width="500" alt="Tungsten density in a tokamak far-SOL">
+  <figcaption>Tungsten density from a Flan simulation of a tokamak far-SOL, 64 µs into the run.</figcaption>
 </figure>
 
 ## What Flan does
@@ -34,68 +35,67 @@ calculation be spread across many CPU cores, nodes and GPUs.
 
 ## What it can simulate
 
-- **Impurity transport in turbulent plasmas.** The main use is impurities in
-  the SOL of a tokamak, in a time-dependent turbulent background from a
-  Gkeyll simulation, e.g., tungsten in the DIII-D far-SOL. Flan works with
-  Gkeyll's field-aligned, curvilinear coordinates.
-- **Many impurity species.** Any impurity can be followed. With
-  ionization/recombination on, OpenADAS data is used for H through Ne, Al,
-  Si, Cl, Ar, Fe, Kr, Mo, Xe and W.
-- **Where impurities start.** Particles can start at one location and time,
-  over a range, or anywhere in the simulation, with a set temperature or the
-  local ion temperature, and in any charge state, including as neutrals.
-- **Different boundaries.** Each boundary can absorb particles, wrap them
-  around (periodic), or send them back in from a random spot along it, as
-  for particles entering the core.
-- **Regression cases.** Simulations on the slab background, a box of
-  plasma set entirely by input options, check that Flan reproduces
-  gyration, the ExB, grad-B, polarization and curvature drifts, and the
-  friction and thermal forces from the collision model, against analytic
-  results.
+- **Impurities in turbulent or steady plasmas.** Backgrounds from Gkeyll,
+  SOLEDGE3X (turbulent or a steady transport solution) and HERMES, in
+  their own field-aligned or multi-zone geometry, or a slab of plasma set
+  by input options. See [Backgrounds](user-guide/backgrounds/index.md).
+- **Any impurity species.** With ionization and recombination on,
+  OpenADAS data is used for H through Ne, Al, Si, Cl, Ar, Fe, Kr, Mo, Xe
+  and W.
+- **Impurities from the wall.** The plasma sputters the wall with yields
+  from RustBCA, and Flan follows the sputtered atoms, through the sheath,
+  back to the wall, and through self-sputtering and reflection, to give
+  the gross and net erosion. See
+  [Walls and Sputtering Runs](user-guide/walls.md).
+- **Or from anywhere.** Particles can start at one place and time, over a
+  range, or anywhere in the simulation, in any charge state. See
+  [Impurity Sources](user-guide/sources.md).
 
-The output is a netCDF file with the impurity density, the average velocity
-(in both Cartesian and the simulation's coordinates), the average charge state
-and more, on the background's grid at every time frame.
+The output is a netCDF file with the impurity density, flow and charge on
+the background's grid at every time frame, and what happened at the wall
+(see [Output File](reference/output-file.md)).
 
 ## Physics
 
-- **Full-orbit particle push** with the energy-conserving Boris algorithm.
-  The fields are interpolated in space and time to each particle's position.
-  See [Impurity Transport](physics/orbits.md).
-- **Coulomb collisions** with the background ions and electrons, using the
-  Nanbu model, which is valid for any collisionality. See
+- **Full-orbit push** with the Boris algorithm, the fields interpolated
+  in space and time to each particle. See
+  [Orbits and the Push](physics/orbits.md).
+- **Coulomb collisions** with the background ions and electrons, with
+  the Nanbu model, valid at any collisionality. See
   [Collisions](physics/collisions.md).
+- **The thermal force**, from background distributions skewed by their
+  parallel heat fluxes. See [Thermal Force](physics/thermal-force.md).
 - **Ionization and recombination** from OpenADAS rate coefficients. See
-  [Ionization/Recombination](physics/ionization-recombination.md).
+  [Ionization and Recombination](physics/ionization-recombination.md).
+- **Anomalous cross-field diffusion**, for steady backgrounds. See
+  [Anomalous Diffusion](physics/anomalous-diffusion.md).
+- **Plasma-wall interaction**: the sheath, sputtering, redeposition,
+  self-sputtering and reflection. See
+  [Plasma-Wall Interaction](physics/plasma-wall/wall-surfaces.md).
+
+Each is checked against analytic or fluid results by a regression case
+(see [Verification](verification/index.md)).
 
 ## Performance
 
 Flan is written in C++ and built for large simulations, up to hundreds of
 millions of particles:
 
-- **OpenMP** threads on each node, see [OpenMP Layout](developer/openmp-layout.md).
-- **MPI** across nodes, see [MPI Parallelism](developer/mpi-parallelism.md).
-- **NVIDIA GPUs** with CUDA, with the same physics as the CPU version. One
+- **OpenMP** threads on each node, see [OpenMP](developer/openmp-layout.md).
+- **MPI** across nodes, see [MPI](developer/mpi-parallelism.md).
+- **NVIDIA GPUs** with CUDA, with every feature of the CPU version. One
   build runs on either, chosen when the simulation starts.
 
-## Getting started
-
-1. [Install Flan](user-guide/installation.md) on your machine, as a CPU or
-   GPU build.
-2. [Set up and run a case](user-guide/running.md). The ExB drift test
-   there is a good first run.
-3. Choose your [input options](reference/input-options.md).
-
-## Site layout
+## Using this site
 
 | Section | What's there |
 |---|---|
-| [Installation](user-guide/installation.md) | Building Flan and its dependencies, on [Linux](user-guide/installation.md) and [Perlmutter](user-guide/machines/perlmutter.md). |
-| [Running Flan](user-guide/running.md) | Setting up a case, the input file, running it and reading the output, plus job scripts for [Perlmutter](user-guide/machines/perlmutter.md) and [Omega](user-guide/machines/omega.md). |
-| [Input Options](reference/input-options.md) | Every input option, with its type, default and description. |
-| Physics | How Flan models [impurity transport](physics/orbits.md), [collisions](physics/collisions.md) and [ionization/recombination](physics/ionization-recombination.md). |
-| Developer | How the code is organized ([Code Structure](developer/architecture.md)), parallelized ([MPI](developer/mpi-parallelism.md), [OpenMP](developer/openmp-layout.md)) and documented ([API Reference](api/namespaces.md)), and how to contribute. |
-| [Publications/Presentations](publications.md) | Papers and talks that use Flan. |
+| [Getting Started](getting-started.md) | A first run and a case of your own |
+| User Guide | [Installing](user-guide/installation.md), [running](user-guide/running.md), the [backgrounds](user-guide/backgrounds/index.md), [sources](user-guide/sources.md), [walls](user-guide/walls.md) and [machines](user-guide/machines/perlmutter.md) |
+| Physics | What each model is and how Flan does it, starting at [Orbits and the Push](physics/orbits.md) |
+| [Verification](verification/index.md) | The regression cases and what they check |
+| Reference | [Input options](reference/input-options.md), the [output file](reference/output-file.md), the [yield tables](reference/tables.md) and the [API](api/namespaces.md) |
+| Developer | How the code is organized, starting at [Architecture](developer/architecture.md), and how to contribute |
 
 ## Citing Flan
 

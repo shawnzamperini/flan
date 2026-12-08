@@ -3,8 +3,9 @@
 Flan is a C++ library, `libflan.so`. A simulation is a small C++ program, the
 *input file*, that fills in an `Inputs` map of options and calls `flan()`.
 Everything else happens inside the library. This page describes how the
-library is organized, how a run flows through it, and how the CPU and GPU
-versions of the code fit together. The [API Reference](../api/namespaces.md)
+library is organized and how a run flows through it; [CPU and GPU
+Code](cpu-gpu.md) describes how the two versions of the main loop fit
+together, and [Conventions](conventions.md) the rules the code follows. The [API Reference](../api/namespaces.md)
 has the documentation for every function, generated from the comments in the
 source code.
 
@@ -17,11 +18,13 @@ source code.
 | `include/` | Headers for `src/`. |
 | `include/cuda/` | Headers for `src/cuda/`, and the small inline helpers used inside kernels (interpolation, indexing, ...). |
 | `tests/` | Unit tests (GoogleTest), run with `ctest`. |
-| `regression/` | Input files for the test cases (drifts, friction force) and a blank input file to start from. |
+| `regression/` | The regression cases (`reg_*.cpp`) and their checkers (`check_*.py`), example inputs for SOLEDGE3X and HERMES, and the blank input file cases start from. See [Verification](../verification/index.md). |
 | `python/` | Helper scripts: reading Gkeyll data with postgkyl (`read_gkyl.py`), generating the Nanbu table (`calc_nanbu_A.py`), making sputtering yield tables with RustBCA (`rustbca_yields.py`) and plotting (`flan_plots.py`, `plot_multizone.py` for multi-zone runs, `plot_sputtering.py` for sputtering runs) and checking backgrounds (`check_hermes_conventions.py` for a HERMES run's files, `check_hermes_bkg.py` for the HERMES background Flan built). |
 | `data/sputtering/` | Sputtering yield tables made by `python/rustbca_yields.py`, e.g., `D_on_W.h5`. |
 | `scripts/` | Case setup (`flan_setup.sh`) and job submission scripts. |
-| `docs-site/` | This website. |
+| `docs-site/` | This website (MkDocs). |
+| `machines/` | Dependency scripts for each machine (`mkdeps.*.sh`). |
+| `install-deps/` | The dependencies' build scripts, and `build-opts.cmake`, which they write for CMake. |
 
 `src/tmp/` and `include/tmp/` hold old code kept for reference. They aren't
 built.

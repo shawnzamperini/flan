@@ -5,9 +5,9 @@ Source for the Flan documentation site, published at
 
 The site is built with [MkDocs](https://www.mkdocs.org/) and the
 [Material for MkDocs](https://squidfunk.github.io/mkdocs-material/) theme. It
-covers installing and running Flan, the full list of input options, the physics
-models, developer notes on the code structure and parallelism, and a list of
-Flan publications and presentations.
+covers getting started, a user guide, the physics models, verification,
+reference pages (input options, output file, tables), developer notes and
+a list of Flan publications and presentations.
 
 ## Layout
 
@@ -18,17 +18,20 @@ docs-site/
 ├── docs/           # Markdown source for every page
 │   ├── index.md
 │   ├── getting-started.md
-│   ├── input-options.md
 │   ├── publications.md
-│   ├── installation/
-│   ├── running/
-│   ├── physics/
+│   ├── user-guide/     # Installing, running, backgrounds, sources, walls, machines
+│   ├── physics/        # The models
+│   ├── verification/   # The regression cases
+│   ├── reference/      # Input options, output file, tables
 │   ├── developer/
 │   ├── assets/     # Images, including the browser-tab icon (favicon)
 │   └── styles/     # Custom CSS, selected with extra_css in mkdocs.yml
 ├── .mkdoxy/        # Generated API Reference Markdown (not committed)
 └── site/           # Built HTML (generated, not committed)
 ```
+
+Where a new page goes, and what sections it has, is in "Writing docs" on
+the Conventions page (`docs/developer/conventions.md`).
 
 ## Building the docs
 
@@ -41,7 +44,7 @@ pip install -r requirements.txt
 ```
 
 [Doxygen](https://www.doxygen.nl/) must also be installed. MkDoxy runs it
-during every build to generate the API Reference section (under Developer)
+during every build to generate the API section (under Reference)
 from the Doxygen comments in `../src` and `../include`, including the CUDA
 files. The generated Markdown is cached in `.mkdoxy/`, which is not committed.
 

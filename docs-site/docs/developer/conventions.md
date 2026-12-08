@@ -1,5 +1,10 @@
 # Conventions
 
+Rules the code follows, so that the parts written at different times
+still fit together. The code is C++23, with comments in Doxygen style
+(`/** ... */`, with `@param` and `@return`) that say why as well as
+what; the [API Reference](../api/namespaces.md) is generated from them.
+
 ## Errors
 
 An error that would give wrong results if the run carried on stops it with
@@ -68,7 +73,8 @@ always built, and the `*_cuda` tests only with CUDA. Run them with `ctest`
 from the build directory. The regression cases in `regression/`
 (`reg_*.cpp`) are full simulations on the slab background, compiled against
 the library like any other input file, and checked against analytic results
-by the scripts there (see `regression/README.md`).
+by the scripts there (see [Verification](../verification/index.md)). Run
+them after changes to the collisions, the push or the slab background.
 
 ## Adding an input option
 
@@ -86,3 +92,37 @@ An option has to be added in several places, which don't check each other:
    there is zero on the GPU.
 5. `docs-site/docs/input-options.md`: the option, its type, default and
    description.
+
+## Writing docs
+
+All documentation lives on this site, in `docs-site/docs/`. Where a page
+goes follows what the reader came for:
+
+- **User Guide**: how to do something (install, run, set up a
+  background, a source or a wall).
+- **Physics**: what a model is and how Flan does it.
+- **Verification**: what a regression case checks and against what.
+- **Reference**: things to look up: input options, the output file,
+  table formats.
+- **Developer**: how the code is organized and the rules it follows.
+
+Pages of one kind have the same sections, in this order, leaving out ones
+that don't apply:
+
+- **Physics:** what it is and why it matters; the model; how Flan does
+  it; options (a short table linking to Input Options); limitations; a
+  link to its Verification page; references.
+- **Background:** the files read; coordinates and zones; boundaries and
+  walls; how the background is built; output; limits.
+- **Verification:** what the case checks; what is checked and to what
+  tolerance; the commands to run it; how long it takes.
+
+A new input option goes in [Input Options](../reference/input-options.md),
+in its group, and a new output variable in
+[Output File](../reference/output-file.md). Describe methods in general
+terms: no results from particular shots or cases. Write plainly and
+directly.
+
+Build the site with `mkdocs build --strict` from `docs-site/` before
+committing: it fails on broken links and anchors. `docs-site/README.md`
+has how to install MkDocs, preview the site and deploy it.

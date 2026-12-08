@@ -1,6 +1,6 @@
 # Docs Overhaul Plan
 
-**Status:** decisions settled 2026-12-08; D0 to D5 done; next: D6.
+**Status:** decisions settled 2026-12-08; D0 to D6 done; next: D7.
 
 This is a development plan. When it is finished the page is removed and
 what is worth keeping (the page templates, the docs conventions) moves to
