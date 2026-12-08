@@ -50,7 +50,8 @@ namespace
 
 	/// Moves the particles past their zones' faces: each coordinate is
 	/// uniform over the zone extended by 40% on both sides, and one in
-	/// twenty is past the last background time
+	/// twenty is past the last background time. Each gets a velocity, so
+	/// the turns on wraps around a toroidal wedge are compared too.
 	void spread_past_faces(Slots::Slots& slots,
 		const Background::Background& bkg)
 	{
@@ -69,6 +70,9 @@ namespace
 			slots.set_x(i, pos[0]);
 			slots.set_y(i, pos[1]);
 			slots.set_z(i, pos[2]);
+			slots.set_vX(i, 300.0 + 0.5 * i);
+			slots.set_vY(i, -200.0);
+			slots.set_vZ(i, 50.0);
 			if (rng.next_double() < 0.05)
 				slots.set_t(i, bkg.get_t_max() * 1.01 + 1e-9);
 		}
@@ -253,4 +257,35 @@ TEST(BoundaryZonesCUDA, MatchesCPUOnSlabWithLcfs)
 	EXPECT_EQ(f.crossings, 0);
 	EXPECT_GT(f.absorbed, 0);
 	EXPECT_GT(f.core, 0);
+}
+
+// A slab whose periodic y faces are a toroidal wedge apart, as on a Gkeyll
+// grid (Zones::set_y_turn): particles that wrap in y have their velocity
+// turned the same way on the GPU as on the CPU
+TEST(BoundaryZonesCUDA, MatchesCPUOnSlabWithYTurn)
+{
+	Options::Options opts {};
+	opts.set_bkg_source("slab");
+	opts.set_min_ybound_type("periodic");
+	opts.set_max_ybound_type("periodic");
+	Background::Background bkg {Background::read_bkg(opts)};
+	Zones::Zones zones {bkg.get_zones()};
+	zones.set_y_turn(0, -1.3);
+	bkg.move_into_zones(zones);
+
+	bounds_match_cpu(bkg, opts, 3000);
+
+	// Some particles did wrap in y and turn (checked on the CPU alone)
+	Slots::Slots one(1);
+	one.set_t(0, bkg.get_times()[0]);
+	one.set_x(0, bkg.get_zones().center(0, 0, 0));
+	one.set_y(0, bkg.get_zones().get_max(0, 1) + 1e-4);
+	one.set_z(0, bkg.get_zones().center(0, 2, 0));
+	one.set_zone(0, 0);
+	one.set_vX(0, 300.0);
+	one.set_vY(0, -200.0);
+	std::vector<pcg32> rngs {pcg32(1, 1)};
+	rngs.resize(omp_get_max_threads(), pcg32(1, 2));
+	Boundary::check_bounds_cpu(one, bkg, opts, rngs);
+	EXPECT_NE(one.vX()[0], 300.0);
 }

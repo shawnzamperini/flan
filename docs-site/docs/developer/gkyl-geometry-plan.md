@@ -1,7 +1,7 @@
 # Gkeyll Geometry and Electric Field Plan
 
-**Status:** G0 done; decisions 1 to 3 settled (2026-12-07). In progress:
-G3. G2a (the reader) and G2b (the push) are done and checked on the test
+**Status:** G0 done; decisions 1 to 3 settled (2026-12-07). G3 done;
+next: G4. G2a (the reader) and G2b (the push) are done and checked on the test
 run (see each). The reader: the bases are dual to rounding,
 $E_\parallel$ matches $-(\partial\phi/\partial z)/|\mathbf{e}_z|$ to
 rounding, and $J$ matches `jacobgeo` closely away from the jump.
@@ -257,6 +257,18 @@ orders of magnitude. CPU and GPU runs agree within the noise;
 - Run the CPU and GPU tests and the regression cases that use the push
   and drifts (`reg_drifts` and its checker), although the slab doesn't
   use this code, to make sure nothing else moved.
+
+Done: `test_gkyl_geometry_cpu` (the spline; the basis of a torus with
+$z$ a poloidal angle and $\phi$ steps over $\pi$, and of a helix with $z$
+a length; a jump found and split with the cells beside it right; an
+unsupported type and a missing needed file stopping the run, a missing
+optional one skipped; the turned interpolation exact on a field uniform
+in cylindrical components, with $\mathbf{b}\cdot\mathbf{E} = E_\parallel$;
+the velocity turn on a $y$ wrap), and a $y$-turn case in
+`test_boundary_zones_cuda` (GPU against CPU). Not covered by a unit
+test: $\mathbf{E}$ and $\nabla B$ from a known potential, since
+`calc_gradients` is internal to the reader; G4 checks it on the real
+case.
 
 ### G4: the real case
 
