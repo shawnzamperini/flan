@@ -73,7 +73,6 @@ nav:
           - OpenMP: developer/openmp-layout.md
       - Conventions: developer/conventions.md
       - Contributing: developer/contributing.md
-      - Docs Overhaul Plan: developer/docs-overhaul-plan.md
       - Gangster Spongebob: developer/gangster-spongebob.md
   - Publications: publications.md
 
