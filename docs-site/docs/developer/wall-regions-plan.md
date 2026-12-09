@@ -172,6 +172,15 @@ Done, with these differences from the plan below:
 
 ### C3: the primary source
 
+Done. Besides the rates and the projectile totals, the histograms of
+what sputters (`sputtering_ion_energy`, `sputtering_ion_angle` and the
+projectiles') take the coverage, and the ions' histograms don't. The
+"Yield" in the summary and the projectiles' yield column are averaged
+over the ions onto the part made of the impurity, so the source is
+those ions times the yield. `Source::sputtering_area(e)` (area x
+coverage) is public. With coverage 1 every product is unchanged
+(x 1.0), so runs without regions give the same numbers as before.
+
 - In `Source` (src/sputtering.cpp), multiply by coverage at the three
   places m_rate is set (about lines 1882, 2043, 2080). Use a small helper
   `sputtering_area(e) = area x coverage` so the three can't drift apart.

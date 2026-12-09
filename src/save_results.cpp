@@ -1680,12 +1680,13 @@ namespace SaveResults
 			"the wall", "(eV)");
 		save_2d(source.yield(), "yield", "sputtering yield averaged over the "
 			"energies (and with sput_impact_opt = \"sheath\", angles) of "
-			"the ions hitting the wall", "(atoms/ion)");
+			"the ions hitting the wall, for a wall made of the impurity "
+			"(not scaled by coverage)", "(atoms/ion)");
 		save_2d(source.impact_angle(), "ion_angle", "mean angle from the "
 			"normal of the ions hitting the wall (sput_angle_val with "
 			"sput_impact_opt = \"formula\")", "(degrees)");
 		save_2d(source.rate(), "rate", "rate atoms are sputtered off the "
-			"element", "(atoms/s)");
+			"element: flux x yield x area x coverage", "(atoms/s)");
 
 		// Per time frame
 		save_vector_1d(group, source.total_rate(), "total_rate", dim_time,

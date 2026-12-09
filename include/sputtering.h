@@ -544,6 +544,7 @@ namespace Sputtering
 		const std::vector<double>& projectile_yield(std::size_t p) const;
 		const std::vector<double>& projectile_charge(std::size_t p) const;
 		std::vector<double> projectile_rate(std::size_t p) const;
+		double sputtering_area(std::size_t e) const;
 		double projectile_source_rate(std::size_t p) const;
 		const std::vector<double>& projectile_fractions(std::size_t p)
 			const;

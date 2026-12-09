@@ -1685,7 +1685,10 @@ namespace Sputtering
 	*    background ion. Te and Ti are held at or above min_te and min_ti.
 	*    The mean impact energy saved is the background ions',
 	*    E_sheath + 2 Ti.
-	* 6. The rate is flux x yield x area.
+	* 6. The rate is flux x yield x area x coverage, the coverage being
+	*    the share of the element made of the impurity (1 unless
+	*    sput_wall_regions says otherwise). The yields stay those of a
+	*    wall made of it; only what's sputtered is scaled.
 	*
 	* The run stops if a table's sputtered atoms aren't the impurity
 	* being followed (imp_atom_num) or its projectile isn't the species it
@@ -2005,8 +2008,8 @@ namespace Sputtering
 			}
 			m_yield[idx] = weighted_yield(idx);
 
-			// 6. Rate
-			m_rate[idx] = flux * m_yield[idx] * el.area;
+			// 6. Rate, from the part of the element made of the impurity
+			m_rate[idx] = flux * m_yield[idx] * sputtering_area(e);
 
 			// The floating drop alone (no presheath), as the sheath model
 			// has it, or sheath_drop Te. For self-sputtering without the
@@ -2114,6 +2117,9 @@ namespace Sputtering
 					const double ions {m_flux[idx]
 						* m_surface.elements()[e].area * window(t)
 						/ total_window};
+					// What they sputter comes off the part made of the
+					// impurity only
+					const double cov {m_surface.elements()[e].coverage};
 
 					// The impurity channels with points: their yields
 					// averaged over their samples, energies scaled by Te,
@@ -2146,12 +2152,12 @@ namespace Sputtering
 							if (bin >= 0 && bin < n_ebin)
 							{
 								p_ion_e[p][bin] += w;
-								p_sput_e[p][bin] += w * ys;
+								p_sput_e[p][bin] += w * ys * cov;
 							}
 							const int abin {std::clamp(static_cast<int>(
 								smp.angle), 0, 89)};
 							p_ion_a[p][abin] += w;
-							p_sput_a[p][abin] += w * ys;
+							p_sput_a[p][abin] += w * ys * cov;
 						}
 						m_chan_weight[k] *= yq;
 						m_proj_yield[p][idx] += m_chan_frac[k] * yq;
@@ -2168,7 +2174,7 @@ namespace Sputtering
 						{
 							m_yield[idx] = weighted_yield(idx);
 							m_rate[idx] = m_flux[idx] * m_yield[idx]
-								* m_surface.elements()[idx % n_elem].area;
+								* sputtering_area(e);
 						}
 						continue;
 					}
@@ -2191,12 +2197,12 @@ namespace Sputtering
 						if (bin >= 0 && bin < n_ebin)
 						{
 							ion_e[bin] += w;
-							sput_e[bin] += w * ys;
+							sput_e[bin] += w * ys * cov;
 						}
 						const int abin {std::clamp(static_cast<int>(
 							smp.angle), 0, 89)};
 						ion_a[abin] += w;
-						sput_a[abin] += w * ys;
+						sput_a[abin] += w * ys * cov;
 					}
 					if (above > 0.01 && !above_table[idx]) ++num_above;
 					m_proj_yield[0][idx] = y;
@@ -2205,7 +2211,7 @@ namespace Sputtering
 					m_energy[idx] = energy;
 					m_impact_angle[idx] = ang;
 					m_rate[idx] = m_flux[idx] * m_yield[idx]
-						* m_surface.elements()[e].area;
+						* sputtering_area(e);
 				}
 
 				#pragma omp critical
@@ -2336,7 +2342,9 @@ namespace Sputtering
 		// Per projectile over the whole run: its sputtered rate, the mean
 		// charge of its ions weighted by what they sputter (from the
 		// channels, whose weights are the atoms sputtered per background
-		// ion), and its charge fractions weighted by its ions' flux
+		// ion), and its charge fractions weighted by its ions' flux. The
+		// first two count the ions onto the part of each element made of
+		// the impurity, the last all of them.
 		const std::size_t n_proj {m_projectiles.size()};
 		m_proj_source_rate.assign(n_proj, 0.0);
 		m_proj_sput_charge.assign(n_proj, 0.0);
@@ -2344,8 +2352,8 @@ namespace Sputtering
 		for (std::size_t idx {}; idx < n_all; ++idx)
 		{
 			const int t {static_cast<int>(idx / n_elem)};
-			const double ions {m_flux[idx] * m_surface.elements()[idx
-				% n_elem].area * window(t)};
+			const double ions {m_flux[idx] * sputtering_area(idx % n_elem)
+				* window(t)};
 			for (int k {m_chan_offset[idx]}; k < m_chan_offset[idx + 1]; ++k)
 			{
 				const double w {m_chan_weight[k] * ions};
@@ -2431,6 +2439,21 @@ namespace Sputtering
 		const {return m_proj_yield.at(p);}
 
 	/**
+	* The area of an element that sputters: its area times its coverage,
+	* the share of it made of the impurity (sput_wall_regions; 1 without
+	* wall regions). The rates sputtered off it are its ion flux times
+	* the yield times this.
+	*
+	* @param e Index of the element.
+	* @return The area (m^2).
+	*/
+	double Source::sputtering_area(const std::size_t e) const
+	{
+		const SurfaceElement& el {m_surface.elements()[e]};
+		return el.area * el.coverage;
+	}
+
+	/**
 	* @name Projectiles over the run
 	* For one projectile (an index into projectiles()): the rate its ions
 	* sputter atoms off each element in each frame (atoms/s, per idx; these
@@ -2454,8 +2477,7 @@ namespace Sputtering
 		std::vector<double> r(y.size());
 		for (std::size_t idx {}; idx < y.size(); ++idx)
 		{
-			r[idx] = m_flux[idx] * conc * y[idx]
-				* m_surface.elements()[idx % n].area;
+			r[idx] = m_flux[idx] * conc * y[idx] * sputtering_area(idx % n);
 		}
 		return r;
 	}
@@ -2594,7 +2616,8 @@ namespace Sputtering
 	/**
 	* Prints the source as fields of the run's Sputtered source section:
 	* the ions onto the wall, their mean impact energy, angle and yield
-	* (weighted by the flux), where the impacts came from, and the
+	* (weighted by the flux; the yield by the flux onto the part of the
+	* wall made of the impurity), where the impacts came from, and the
 	* source, averaged over the frames (with its range if it changes).
 	* With impurity projectiles, a table of each one's rate, share of the
 	* source, yield per ion of its own and mean charge onto the wall and of
@@ -2608,6 +2631,7 @@ namespace Sputtering
 		double sum_energy {};
 		double sum_yield {};
 		double sum_angle {};
+		double sum_flux_cov {};		// Onto the part made of the impurity
 		const std::size_t n {size()};
 		for (int t {}; t < m_nframes; ++t)
 		for (std::size_t e {}; e < n; ++e)
@@ -2618,8 +2642,14 @@ namespace Sputtering
 			sum_par += m_flux_par[idx] * a;
 			sum_exb += m_flux_exb[idx] * a;
 			sum_energy += m_energy[idx] * m_flux[idx] * a;
-			sum_yield += m_yield[idx] * m_flux[idx] * a;
 			sum_angle += m_impact_angle[idx] * m_flux[idx] * a;
+
+			// The yield is the mean over the ions onto the part of the
+			// wall made of the impurity, so that the source is those ions
+			// times the yield
+			const double a_cov {sputtering_area(e)};
+			sum_yield += m_yield[idx] * m_flux[idx] * a_cov;
+			sum_flux_cov += m_flux[idx] * a_cov;
 		}
 
 		using Output::field;
@@ -2651,10 +2681,11 @@ namespace Sputtering
 				->max_energy_error()) + " of the drop",
 				Output::Level::verbose);
 		}
-		if (sum_flux_area > 0.0)
+		if (sum_flux_cov > 0.0)
 		{
-			field("Yield", num(sum_yield / sum_flux_area) + " per ion "
-				"(weighted by the flux)");
+			field("Yield", num(sum_yield / sum_flux_cov) + " per ion "
+				"(weighted by the flux" + (m_surface.regions() != nullptr
+				? " onto the impurity)" : ")"));
 		}
 
 		std::string rate {num(mean_total_rate(), "atoms/s")};
@@ -2691,7 +2722,7 @@ namespace Sputtering
 				{
 					const std::size_t idx {t * n + e};
 					y += m_proj_yield[p][idx] * m_flux[idx]
-						* m_surface.elements()[e].area;
+						* sputtering_area(e);
 				}
 				double q {};
 				for (std::size_t c {}; c < m_proj_fracs[p].size(); ++c)
@@ -2714,7 +2745,7 @@ namespace Sputtering
 					m_proj_sput_charge[p]) + ")"};
 				std::snprintf(buf, sizeof(buf), row_format, name.c_str(),
 					num(m_proj_source_rate[p]).c_str(), share.c_str(),
-					num(sum_flux_area > 0.0 ? y / sum_flux_area : 0.0)
+					num(sum_flux_cov > 0.0 ? y / sum_flux_cov : 0.0)
 					.c_str(), charge.c_str());
 				table += buf;
 			}

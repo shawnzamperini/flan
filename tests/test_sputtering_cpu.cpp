@@ -3982,3 +3982,174 @@ TEST(WallRegionsSurface, NoneCovered)
 	std::filesystem::remove(away);
 	std::filesystem::remove(zero);
 }
+
+namespace
+{
+	// The slab with a wall at y min and a plasma hot enough for D to
+	// sputter W, with the field at 10 degrees to the wall and the flow
+	// onto it at least the sound speed
+	struct SlabSource
+	{
+		Options::Options opts {};
+		Background::Background bkg {};
+		Sputtering::Surface surface {};
+		std::vector<Sputtering::Projectile> impurities {};
+
+		SlabSource()
+		{
+			opts.set_imp_atom_num(74);
+			opts.set_bkg_source("slab");
+			opts.set_slab_te(60.0);
+			opts.set_slab_ti(60.0);
+			opts.set_slab_tmax(1e-5);
+			opts.set_slab_wall("ymin");
+			opts.set_slab_b_angle(10.0);
+			opts.set_sput_bohm_floor("on");
+			bkg = Background::read_bkg(opts);
+			surface = Sputtering::Surface(bkg);
+
+			// O4+ at 1% of ne sputtering too
+			Options::SputProjectile spec {};
+			spec.atom_num = 8;
+			spec.conc = 0.01;
+			spec.charge = 4;
+			impurities.push_back(Sputtering::make_projectile(spec,
+				Sputtering::YieldTable {data("O_on_W.h5")}, opts));
+		}
+
+		static std::string data(const std::string& name)
+		{
+			return std::string {FLAN_SOURCE_DIR} + "/data/sputtering/"
+				+ name;
+		}
+
+		Sputtering::Source source(const Sputtering::Surface& s,
+			const Sheath::Model model) const
+		{
+			return Sputtering::Source(s, bkg,
+				Sputtering::YieldTable {data("D_on_W.h5")}, opts, model,
+				impurities);
+		}
+	};
+}
+
+// The sputtered source with wall regions is the one without them with
+// every sputtered rate scaled by the element's coverage, and nothing
+// about the ions changed. With the same coverage everywhere, the totals
+// and the histograms of what sputters scale by it too, and the mean
+// charges of what sputters don't change. With the impacts from the
+// formula on a strip of the wall and on all of it, and from the sheath
+// (slower) on all of it. Births only come from covered elements.
+TEST(WallRegionsSource, ScalesByCoverage)
+{
+	const SlabSource slab {};
+	const std::string strip {write_regions("strip_regions",
+		"region strip\ncoverage 0.5\nphi -0.03 0\n"
+		"0.015 -0.03\n0.035 -0.03\n0.035 -0.02\n0.015 -0.02\nend\n")};
+	const std::string even {write_regions("even_regions",
+		"outside 0.3\nregion nowhere\n1 1\n2 1\n2 2\nend\n")};
+	Sputtering::Surface s_strip {slab.surface};
+	Sputtering::Surface s_even {slab.surface};
+	s_strip.set_regions(WallRegions::Regions(strip));
+	s_even.set_regions(WallRegions::Regions(even));
+	std::filesystem::remove(strip);
+	std::filesystem::remove(even);
+
+	// src against full, element by element
+	auto check_scaled = [](const Sputtering::Source& full,
+		const Sputtering::Source& src, const std::vector<double>& cov)
+	{
+		EXPECT_EQ(src.flux(), full.flux());
+		EXPECT_EQ(src.yield(), full.yield());
+		EXPECT_EQ(src.energy(), full.energy());
+		EXPECT_EQ(src.channel_weight(), full.channel_weight());
+		EXPECT_EQ(src.projectile_fractions(1), full.projectile_fractions(1));
+
+		// Added up over threads in any order, so equal to rounding
+		for (std::size_t b {}; b < full.ion_energy().size(); ++b)
+		{
+			EXPECT_NEAR(src.ion_energy()[b], full.ion_energy()[b], 1e-12
+				* full.ion_energy()[b]);
+		}
+
+		const std::size_t n {full.size()};
+		const std::array<std::vector<double>, 2> p_full {
+			full.projectile_rate(0), full.projectile_rate(1)};
+		const std::array<std::vector<double>, 2> p_src {
+			src.projectile_rate(0), src.projectile_rate(1)};
+		for (std::size_t idx {}; idx < full.rate().size(); ++idx)
+		{
+			const double c {cov[idx % n]};
+			EXPECT_NEAR(src.rate()[idx], c * full.rate()[idx], 1e-12
+				* full.rate()[idx]);
+			for (std::size_t p : {0u, 1u})
+			{
+				EXPECT_NEAR(p_src[p][idx], c * p_full[p][idx], 1e-12
+					* p_full[p][idx]);
+			}
+		}
+		double sum {};
+		for (std::size_t e {}; e < n; ++e)
+		{
+			EXPECT_NEAR(src.mean_rate()[e], cov[e] * full.mean_rate()[e],
+				1e-12 * full.mean_rate()[e]);
+			sum += src.mean_rate()[e];
+		}
+		EXPECT_NEAR(src.source_rate(), sum, 1e-12 * sum);
+	};
+
+	// src against full, with coverage c on every element
+	auto check_uniform = [](const Sputtering::Source& full,
+		const Sputtering::Source& src, const double c)
+	{
+		const double tol {1e-12 * full.source_rate()};
+		EXPECT_NEAR(src.source_rate(), c * full.source_rate(), tol);
+		for (std::size_t p : {0u, 1u})
+		{
+			EXPECT_NEAR(src.projectile_source_rate(p), c
+				* full.projectile_source_rate(p), tol);
+			EXPECT_NEAR(src.projectile_sputtering_charge(p),
+				full.projectile_sputtering_charge(p), 1e-12);
+		}
+		for (std::size_t b {}; b < full.sputtering_ion_energy().size(); ++b)
+		{
+			EXPECT_NEAR(src.sputtering_ion_energy()[b], c
+				* full.sputtering_ion_energy()[b], tol);
+			EXPECT_NEAR(src.projectile_sputtering_ion_energy(1)[b], c
+				* full.projectile_sputtering_ion_energy(1)[b], tol);
+		}
+		for (std::size_t b {}; b < full.sputtering_ion_angle().size(); ++b)
+		{
+			EXPECT_NEAR(src.sputtering_ion_angle()[b], c
+				* full.sputtering_ion_angle()[b], tol);
+		}
+	};
+	const std::vector<double> c_even(slab.surface.size(), 0.3);
+
+	// Impacts from the formula
+	{
+		const auto full {slab.source(slab.surface, Sheath::Model::off)};
+		const auto part {slab.source(s_strip, Sheath::Model::off)};
+		const auto third {slab.source(s_even, Sheath::Model::off)};
+		ASSERT_GT(full.source_rate(), 0.0);
+		check_scaled(full, part, s_strip.coverage());
+		check_scaled(full, third, c_even);
+		check_uniform(full, third, 0.3);
+
+		pcg32 rng(7, 1);
+		for (int b {}; b < 2000; ++b)
+			EXPECT_GT(s_strip.coverage()[part.sample_birth(rng).element], 0.0);
+	}
+
+	// Impacts from the sheath, which has the histograms
+	{
+		const auto full {slab.source(slab.surface, Sheath::Model::brooks)};
+		const auto third {slab.source(s_even, Sheath::Model::brooks)};
+		ASSERT_GT(full.source_rate(), 0.0);
+		check_scaled(full, third, c_even);
+		check_uniform(full, third, 0.3);
+		double total {};
+		for (const double h : full.sputtering_ion_energy()) total += h;
+		EXPECT_GT(total, 0.0);
+	}
+}
