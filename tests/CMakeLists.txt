@@ -109,6 +109,10 @@ target_link_libraries(test_npz_cpu PRIVATE flan gtest_main netcdf-cxx4
 	netcdf)
 add_test(NAME NpzCPUTest COMMAND test_npz_cpu)
 
+add_executable(test_wall_regions_cpu test_wall_regions_cpu.cpp)
+target_link_libraries(test_wall_regions_cpu PRIVATE flan gtest_main)
+add_test(NAME WallRegionsCPUTest COMMAND test_wall_regions_cpu)
+
 add_executable(test_read_hermes_cpu test_read_hermes_cpu.cpp)
 target_link_libraries(test_read_hermes_cpu PRIVATE flan gtest_main
 	netcdf-cxx4 netcdf)
