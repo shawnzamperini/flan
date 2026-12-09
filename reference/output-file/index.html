@@ -1,0 +1,3356 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+      
+      
+      
+        <link rel="prev" href="../input-options/">
+      
+      
+        <link rel="next" href="../tables/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.7">
+    
+    
+      
+        <title>Output File - Flan</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.ec1eaa64.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.ab4e12ef.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../styles/halloween.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#output-file" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="Flan" class="md-header__button md-logo" aria-label="Flan" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Flan
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Output File
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="Flan" class="md-nav__button md-logo" aria-label="Flan" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Flan
+  </label>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Getting Started
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    User Guide
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    User Guide
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/installation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Installation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/running/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Running Flan
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_3" id="__nav_3_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Backgrounds
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Backgrounds
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/backgrounds/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/backgrounds/gkeyll/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Gkeyll
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/backgrounds/soledge3x/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SOLEDGE3X
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/backgrounds/hermes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    HERMES
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/backgrounds/slab/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Slab
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/sources/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Impurity Sources
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/walls/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Walls and Sputtering Runs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/console-output/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Console Output
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_7" id="__nav_3_7_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Machines
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Machines
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/machines/perlmutter/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Perlmutter
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/machines/omega/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Omega
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Physics
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Physics
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../physics/orbits/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Orbits and the Push
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../physics/collisions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Collisions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../physics/thermal-force/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Thermal Force
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../physics/ionization-recombination/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ionization and Recombination
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../physics/anomalous-diffusion/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Anomalous Diffusion
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_4_6" id="__nav_4_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Plasma-Wall Interaction
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Plasma-Wall Interaction
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../physics/plasma-wall/wall-surfaces/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Wall Surfaces
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../physics/plasma-wall/sheath/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The Sheath
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../physics/plasma-wall/sputtering/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sputtering
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../physics/plasma-wall/redeposition/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Redeposition and Self-Sputtering
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../physics/plasma-wall/reflection/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reflection
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Verification
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Verification
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../verification/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../verification/drifts/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Orbits and Drifts
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../verification/collisions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Collisions and the Thermal Force
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../verification/diffusion/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Anomalous Diffusion
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../verification/sputtering/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sputtering and the Sheath
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../verification/self-sputtering/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Self-Sputtering and Reflection
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../input-options/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Input Options
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Output File
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Output File
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#layout" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Layout
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#dimensions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Dimensions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#geometry" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        geometry
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#background" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        background
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#output" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        output
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#multi-zone-runs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Multi-zone runs
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#sputtering" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        sputtering
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="sputtering">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#the-source" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The source
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#deposition" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Deposition
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#self-sputtering" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Self-sputtering
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#reflection" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reflection
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#what-happened-to-the-particles" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What happened to the particles
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#thermal_force" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        thermal_force
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tables/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Yield and Reflection Tables
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_6_4" id="__nav_6_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    API
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    API
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/namespaces/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Namespaces
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/annotated/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Classes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/namespace_member_functions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Functions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/files/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Files
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Developer
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Developer
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/cpu-gpu/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CPU and GPU Code
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_7_3" id="__nav_7_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Parallelism
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_7_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Parallelism
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/mpi-parallelism/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MPI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/openmp-layout/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    OpenMP
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/conventions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Conventions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/contributing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Contributing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/gangster-spongebob/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Gangster Spongebob
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../publications/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Publications
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#layout" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Layout
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#dimensions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Dimensions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#geometry" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        geometry
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#background" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        background
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#output" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        output
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#multi-zone-runs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Multi-zone runs
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#sputtering" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        sputtering
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="sputtering">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#the-source" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The source
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#deposition" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Deposition
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#self-sputtering" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Self-sputtering
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#reflection" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reflection
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#what-happened-to-the-particles" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What happened to the particles
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#thermal_force" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        thermal_force
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="output-file">Output File</h1>
+<p>A run saves its results to <code>&lt;case_name&gt;.nc</code> in the directory it runs in.
+It's a netCDF-4 file with groups, readable by any netCDF reader, e.g.,
+<code>netCDF4</code> or <code>xarray</code> in Python:</p>
+<div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">netCDF4</span>
+<span class="n">nc</span> <span class="o">=</span> <span class="n">netCDF4</span><span class="o">.</span><span class="n">Dataset</span><span class="p">(</span><span class="s2">"my_case.nc"</span><span class="p">)</span>
+<span class="n">nz</span> <span class="o">=</span> <span class="n">nc</span><span class="p">[</span><span class="s2">"output/nz"</span><span class="p">][:]</span>            <span class="c1"># impurity density (time, x, y, z)</span>
+<span class="n">t</span> <span class="o">=</span> <span class="n">nc</span><span class="p">[</span><span class="s2">"geometry/time"</span><span class="p">][:]</span>         <span class="c1"># time of each frame</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">nc</span><span class="p">[</span><span class="s2">"input/imp_num"</span><span class="p">][:])</span>      <span class="c1"># every input option is saved</span>
+</code></pre></div>
+<p>The <code>flan</code> environment also has <code>flan_plots</code> for single-zone runs,
+<code>python/plot_multizone.py</code> for multi-zone ones and
+<code>python/plot_sputtering.py</code> for the sputtering group (see
+<a href="../../user-guide/walls/#looking-at-the-results">Walls and Sputtering Runs</a>).</p>
+<p>Every variable has <code>description</code> and <code>units</code> attributes. Units in
+computational coordinates, which depend on the background, are given as
+<code>(?)</code>. Data a background doesn't have (e.g., the metric coefficients of a
+SOLEDGE3X background, or heat fluxes when there are none) is left out.</p>
+<h2 id="layout">Layout</h2>
+<table>
+<thead>
+<tr>
+<th>Group</th>
+<th>Written</th>
+<th>Contents</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>(root)</td>
+<td>always</td>
+<td><code>version</code> and <code>commit</code>, the Flan version and git commit that made the file</td>
+</tr>
+<tr>
+<td><code>input</code></td>
+<td>always</td>
+<td>Every input option the run used, under its own name</td>
+</tr>
+<tr>
+<td><code>geometry</code></td>
+<td>always</td>
+<td>The frames' times, and on a single-zone background the grid and its geometry</td>
+</tr>
+<tr>
+<td><code>background</code></td>
+<td>single zone</td>
+<td>The background plasma at every frame</td>
+</tr>
+<tr>
+<td><code>output</code></td>
+<td>single zone</td>
+<td>The impurity results at every frame</td>
+</tr>
+<tr>
+<td><code>zones</code>, <code>zone1</code>, <code>zone2</code>, ...</td>
+<td>multi-zone</td>
+<td>The same per zone (see <a href="#multi-zone-runs">Multi-zone runs</a>)</td>
+</tr>
+<tr>
+<td><code>sputtering</code></td>
+<td><code>imp_source_opt = "sputter"</code></td>
+<td>The wall, the sputtered source and what landed back on it</td>
+</tr>
+<tr>
+<td><code>thermal_force</code></td>
+<td>thermal force on</td>
+<td>How the skewed sampling went</td>
+</tr>
+</tbody>
+</table>
+<p>Gkeyll and slab backgrounds have one zone; SOLEDGE3X and HERMES
+backgrounds have several.</p>
+<h2 id="dimensions">Dimensions</h2>
+<table>
+<thead>
+<tr>
+<th>Dimension</th>
+<th>Size</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>time</code></td>
+<td>Background frames</td>
+</tr>
+<tr>
+<td><code>x</code>, <code>y</code>, <code>z</code></td>
+<td>Cells in each direction (per zone on a multi-zone background)</td>
+</tr>
+<tr>
+<td><code>grid x</code>, <code>grid y</code>, <code>grid z</code></td>
+<td>Cell edges, one more than the cells</td>
+</tr>
+<tr>
+<td><code>track</code></td>
+<td>Points in the particle track (<code>save_track = "on"</code>)</td>
+</tr>
+</tbody>
+</table>
+<p>4D arrays are (time, x, y, z), and 3D geometry arrays (x, y, z), in C
+order.</p>
+<h2 id="geometry">geometry</h2>
+<table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Shape</th>
+<th>Units</th>
+<th>Contents</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>time</code></td>
+<td>(time)</td>
+<td>s</td>
+<td>Time of each frame</td>
+</tr>
+<tr>
+<td><code>x</code>, <code>y</code>, <code>z</code></td>
+<td>(x), (y), (z)</td>
+<td>(?)</td>
+<td>Cell centers in computational coordinates</td>
+</tr>
+<tr>
+<td><code>grid_x</code>, <code>grid_y</code>, <code>grid_z</code></td>
+<td>(grid x), ...</td>
+<td>(?)</td>
+<td>Cell edges in computational coordinates</td>
+</tr>
+<tr>
+<td><code>X</code>, <code>Y</code>, <code>Z</code></td>
+<td>(x, y, z)</td>
+<td>m</td>
+<td>Cell centers in Cartesian coordinates</td>
+</tr>
+<tr>
+<td><code>grid_X</code>, <code>grid_Y</code>, <code>grid_Z</code></td>
+<td>(grid x, grid y, grid z)</td>
+<td>m</td>
+<td>Cell corners in Cartesian coordinates</td>
+</tr>
+<tr>
+<td><code>J</code></td>
+<td>(x, y, z)</td>
+<td></td>
+<td>Jacobian</td>
+</tr>
+<tr>
+<td><code>tor_angle</code></td>
+<td>(x, y, z)</td>
+<td>rad</td>
+<td>Toroidal angle of each point, continuous over the grid (Gkeyll)</td>
+</tr>
+<tr>
+<td><code>gij_00</code>, <code>gij_01</code>, ..., <code>gij_22</code></td>
+<td>(x, y, z)</td>
+<td>(?)</td>
+<td>Metric coefficients</td>
+</tr>
+<tr>
+<td><code>dXdx</code>, <code>dYdx</code>, ..., <code>dZdz</code></td>
+<td>(x, y, z)</td>
+<td>(?)</td>
+<td>Tangent basis vectors</td>
+</tr>
+<tr>
+<td><code>dxdX</code>, <code>dxdY</code>, ..., <code>dzdZ</code></td>
+<td>(x, y, z)</td>
+<td>(?)</td>
+<td>Reciprocal basis vectors</td>
+</tr>
+<tr>
+<td><code>b_x</code>, <code>b_y</code>, <code>b_z</code></td>
+<td>(x, y, z)</td>
+<td>(?)</td>
+<td>Covariant components of the magnetic field direction (Gkeyll)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="background">background</h2>
+<p>All (time, x, y, z).</p>
+<table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Units</th>
+<th>Contents</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ne</code></td>
+<td>m<span class="arithmatex">\(^{-3}\)</span></td>
+<td>Electron density</td>
+</tr>
+<tr>
+<td><code>Te</code>, <code>Ti</code></td>
+<td>eV</td>
+<td>Electron and ion temperatures</td>
+</tr>
+<tr>
+<td><code>q_par_e</code>, <code>q_par_i</code></td>
+<td>W/m<span class="arithmatex">\(^2\)</span></td>
+<td>Parallel conductive heat fluxes, positive along B, for the <a href="../../physics/thermal-force/">thermal force</a></td>
+</tr>
+<tr>
+<td><code>Vp</code></td>
+<td>V</td>
+<td>Plasma potential</td>
+</tr>
+<tr>
+<td><code>E_X</code>, <code>E_Y</code>, <code>E_Z</code></td>
+<td>V/m</td>
+<td>Electric field</td>
+</tr>
+<tr>
+<td><code>E_par</code></td>
+<td>V/m</td>
+<td>Parallel electric field, kept on its own (Gkeyll)</td>
+</tr>
+<tr>
+<td><code>Ui_X</code>, <code>Ui_Y</code>, <code>Ui_Z</code></td>
+<td>m/s</td>
+<td>Background ion flow</td>
+</tr>
+<tr>
+<td><code>B_X</code>, <code>B_Y</code>, <code>B_Z</code>, <code>B_R</code></td>
+<td>T</td>
+<td>Magnetic field</td>
+</tr>
+<tr>
+<td><code>dBdX</code>, <code>dBdY</code>, <code>dBdZ</code></td>
+<td>T/m</td>
+<td>Gradient of the field strength</td>
+</tr>
+</tbody>
+</table>
+<h2 id="output">output</h2>
+<p>All (time, x, y, z). The averages are over the particles in each cell
+and frame, weighted by their weights.</p>
+<table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Units</th>
+<th>Contents</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Nz</code></td>
+<td></td>
+<td>Particle counts, unweighted: how well each cell is sampled</td>
+</tr>
+<tr>
+<td><code>nz</code></td>
+<td>m<span class="arithmatex">\(^{-3}\)</span></td>
+<td>Impurity density</td>
+</tr>
+<tr>
+<td><code>v_X</code>, <code>v_Y</code>, <code>v_Z</code></td>
+<td>m/s</td>
+<td>Average Cartesian velocity</td>
+</tr>
+<tr>
+<td><code>v_x</code>, <code>v_y</code>, <code>v_z</code></td>
+<td>(?)/s</td>
+<td>Average velocity in computational coordinates</td>
+</tr>
+<tr>
+<td><code>qz</code></td>
+<td></td>
+<td>Average charge</td>
+</tr>
+<tr>
+<td><code>nanbu_s</code></td>
+<td></td>
+<td>Average Nanbu collisionality <span class="arithmatex">\(s\)</span> with the background ions (see <a href="../../physics/collisions/">Collisions</a>)</td>
+</tr>
+</tbody>
+</table>
+<p>With <code>save_track = "on"</code>, <code>track_t</code>, <code>track_x</code>, <code>track_y</code>, <code>track_z</code>,
+<code>track_vx</code>, <code>track_vy</code> and <code>track_vz</code> (track) hold one particle's path,
+for testing.</p>
+<h2 id="multi-zone-runs">Multi-zone runs</h2>
+<p>With more than one zone, each zone has its own grid, so the file is laid
+out differently:</p>
+<ul>
+<li><code>input</code> and <code>geometry/time</code> are the same as usual.</li>
+<li><code>zones</code> has the number of cells in each zone (<code>nx</code>, <code>ny</code>, <code>nz</code>) and
+  <code>faces</code>, what is across each face of each zone: a zone number (from 1),
+  -1 for an absorbing face, -2 for a core face, -4 for a wall face or -5
+  for an LCFS face. The
+  rows are the xmin, xmax, ymin, ymax, zmin and zmax faces.</li>
+<li><code>zone1</code>, <code>zone2</code>, ... each have their own x, y, z and grid dimensions,
+  and <code>geometry</code>, <code>background</code> and <code>output</code> groups with the usual
+  variables for that zone's cells. The geometry also has the wall mask
+  <code>chi</code> and <code>R_corners</code> and <code>Z_corners</code>, the (R, Z) cell corners in
+  meters, for plotting.</li>
+</ul>
+<p>The output is large for a full SOLEDGE3X mesh, since every zone stores
+its background and output for every frame. It grows with the number of
+cells and frames.</p>
+<h2 id="sputtering">sputtering</h2>
+<p>Written with <code>imp_source_opt = "sputter"</code>. It has an <code>element</code>
+dimension, one per <a href="../../physics/plasma-wall/wall-surfaces/">surface element</a>,
+and uses the file's <code>time</code> dimension. Its attributes record the settings
+the source was made with (<code>sput_table_file</code>, <code>sput_flux_opt</code>,
+<code>sput_bohm_floor</code>, <code>sput_angle_val</code>, <code>sput_impact_opt</code> and, with
+self-sputtering or reflection, <code>sput_self_table_file</code>) and <code>source_rate</code>,
+the total rate averaged over the run: each particle stands for
+<code>source_rate</code> / <code>imp_num</code> atoms/s.</p>
+<h3 id="the-source">The source</h3>
+<p>One entry per surface element (the <code>element</code> dimension), and per time
+frame and element for what changes with the plasma:</p>
+<table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Shape</th>
+<th>Units</th>
+<th>Contents</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>zone</code>, <code>i</code>, <code>j</code>, <code>k</code></td>
+<td>(element)</td>
+<td></td>
+<td>Plasma cell of the element (zones numbered from 1)</td>
+</tr>
+<tr>
+<td><code>face</code></td>
+<td>(element)</td>
+<td></td>
+<td>Face of the plasma cell on the wall (0 to 5: xmin, xmax, ymin, ymax, zmin, zmax)</td>
+</tr>
+<tr>
+<td><code>R0</code>, <code>Z0</code>, <code>R1</code>, <code>Z1</code>, <code>R_mid</code>, <code>Z_mid</code></td>
+<td>(element)</td>
+<td>m</td>
+<td>The face's corners and middle</td>
+</tr>
+<tr>
+<td><code>phi_min</code>, <code>phi_max</code></td>
+<td>(element)</td>
+<td>rad</td>
+<td>The element's range of toroidal angle</td>
+</tr>
+<tr>
+<td><code>phi_mid</code></td>
+<td>(element)</td>
+<td>rad</td>
+<td>Toroidal angle of the middle of the face (curvilinear zones only, else 0)</td>
+</tr>
+<tr>
+<td><code>n_R</code>, <code>n_Z</code></td>
+<td>(element)</td>
+<td></td>
+<td>Unit normal into the plasma</td>
+</tr>
+<tr>
+<td><code>n_phi</code></td>
+<td>(element)</td>
+<td></td>
+<td>Toroidal part of the normal, at <code>phi_mid</code> (curvilinear zones only, else 0)</td>
+</tr>
+<tr>
+<td><code>b_n</code></td>
+<td>(element)</td>
+<td></td>
+<td><span class="arithmatex">\(\hat{\mathbf{b}}\cdot\hat{\mathbf{n}}\)</span> at the middle of the face (curvilinear zones only, else 0)</td>
+</tr>
+<tr>
+<td><code>cartesian</code></td>
+<td>(element)</td>
+<td></td>
+<td>1 on a Cartesian zone (the slab), where R, Z and phi are X, Y and Z, and <code>n_R</code>, <code>n_Z</code> the X and Y parts of the normal</td>
+</tr>
+<tr>
+<td><code>area</code>, <code>area_face</code></td>
+<td>(element)</td>
+<td>m<span class="arithmatex">\(^2\)</span></td>
+<td>The element's area, and its cell face's</td>
+</tr>
+<tr>
+<td><code>wall_dist</code></td>
+<td>(element)</td>
+<td>m</td>
+<td>Distance from the face to the wall outline</td>
+</tr>
+<tr>
+<td><code>fallback</code></td>
+<td>(element)</td>
+<td></td>
+<td>1 if the face's own normal and area are used</td>
+</tr>
+<tr>
+<td><code>coverage</code></td>
+<td>(element)</td>
+<td></td>
+<td>Share of the element made of the impurity, from the <a href="../../user-guide/walls/#wall-regions">wall regions</a> (<code>sput_wall_regions</code>); 1 without them</td>
+</tr>
+<tr>
+<td><code>flux</code></td>
+<td>(time, element)</td>
+<td>m<span class="arithmatex">\(^{-2}\)</span>s<span class="arithmatex">\(^{-1}\)</span></td>
+<td>Ion flux onto the wall</td>
+</tr>
+<tr>
+<td><code>flux_par</code>, <code>flux_exb</code></td>
+<td>(time, element)</td>
+<td>m<span class="arithmatex">\(^{-2}\)</span>s<span class="arithmatex">\(^{-1}\)</span></td>
+<td>Its parallel and E x B parts, positive into the wall</td>
+</tr>
+<tr>
+<td><code>energy</code></td>
+<td>(time, element)</td>
+<td>eV</td>
+<td>Mean impact energy of the background ions</td>
+</tr>
+<tr>
+<td><code>yield</code></td>
+<td>(time, element)</td>
+<td>atoms/ion</td>
+<td>Effective yield, atoms sputtered per background ion (by every projectile), for a wall made of the impurity (not scaled by <code>coverage</code>)</td>
+</tr>
+<tr>
+<td><code>ion_angle</code></td>
+<td>(time, element)</td>
+<td>degrees</td>
+<td>Mean angle the ions hit at, from the normal (<code>sput_angle_val</code> with <code>"formula"</code>)</td>
+</tr>
+<tr>
+<td><code>rate</code></td>
+<td>(time, element)</td>
+<td>atoms/s</td>
+<td>Sputtered atoms: <code>flux</code> x <code>yield</code> x <code>area</code> x <code>coverage</code></td>
+</tr>
+<tr>
+<td><code>total_rate</code></td>
+<td>(time)</td>
+<td>atoms/s</td>
+<td>Sum over the elements</td>
+</tr>
+</tbody>
+</table>
+<p>With <code>sput_impact_opt = "sheath"</code> the group also has the energies and
+angles of the ions hitting the wall, averaged over the frames' windows
+like <code>source_rate</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Shape</th>
+<th>Units</th>
+<th>Contents</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ion_energy_edges</code></td>
+<td>(ion_energy_edge)</td>
+<td>eV</td>
+<td>Edges of the energy bins, 20 per decade from 0.01 eV to 100 keV</td>
+</tr>
+<tr>
+<td><code>ion_energy_hist</code>, <code>ion_angle_hist</code></td>
+<td>(ion_energy_bin), (ion_angle_bin)</td>
+<td>ions/s</td>
+<td>Ions hitting the wall by impact energy, and by angle from the normal in 1° bins</td>
+</tr>
+<tr>
+<td><code>sputtering_ion_energy_hist</code>, <code>sputtering_ion_angle_hist</code></td>
+<td>(ion_energy_bin), (ion_angle_bin)</td>
+<td>atoms/s</td>
+<td>The atoms sputtered by the ions in each bin, so they add up to <code>source_rate</code> (to the background ions' share of it, with impurity projectiles)</td>
+</tr>
+</tbody>
+</table>
+<p>and the attributes <code>ion_impact_points</code> (points in the table),
+<code>ion_impact_num_ions</code> (test ions at each), <code>ion_impact_lost</code> and
+<code>ion_impact_max_energy_error</code> (the most an ion's impact energy is off its
+starting energy plus the drop, over the drop). <code>sput_impact_opt</code> is saved
+as an attribute either way.</p>
+<p>Each projectile, the background ions first and then the <code>sput_proj_*</code>
+species, is along a <code>projectile</code> dimension (only the background ions
+without them):</p>
+<table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Shape</th>
+<th>Units</th>
+<th>Contents</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>proj_atom_num</code>, <code>proj_conc</code></td>
+<td>(projectile)</td>
+<td></td>
+<td>Atomic number, and density over <span class="arithmatex">\(n_e\)</span> (1 for the background ions)</td>
+</tr>
+<tr>
+<td><code>proj_charge_opt</code></td>
+<td>(projectile)</td>
+<td></td>
+<td>Fixed charge, or 0 for coronal</td>
+</tr>
+<tr>
+<td><code>proj_mass_amu</code>, <code>proj_lambda</code></td>
+<td>(projectile)</td>
+<td>amu,</td>
+<td>Mass (from the yield table) and <span class="arithmatex">\(\Lambda\)</span> on the target</td>
+</tr>
+<tr>
+<td><code>proj_source_rate</code></td>
+<td>(projectile)</td>
+<td>atoms/s</td>
+<td>Its share of <code>source_rate</code>; they add up to it</td>
+</tr>
+<tr>
+<td><code>proj_sputtering_charge</code></td>
+<td>(projectile)</td>
+<td></td>
+<td>Mean charge of its ions, weighted by the atoms they sputter</td>
+</tr>
+<tr>
+<td><code>proj_charge_fractions</code></td>
+<td>(projectile, charge_state)</td>
+<td></td>
+<td>Share of its ions in each charge state (0 to its atomic number) over the wall, weighted by their flux and averaged over the frames' windows</td>
+</tr>
+<tr>
+<td><code>proj_yield</code></td>
+<td>(projectile, time, element)</td>
+<td>atoms/ion</td>
+<td>Effective yield per ion of its own, averaged over its charge states</td>
+</tr>
+<tr>
+<td><code>proj_charge</code></td>
+<td>(projectile, time, element)</td>
+<td></td>
+<td>Mean charge of its ions at the wall</td>
+</tr>
+<tr>
+<td><code>proj_rate</code></td>
+<td>(projectile, time, element)</td>
+<td>atoms/s</td>
+<td>Atoms its ions sputter; they add up to <code>rate</code></td>
+</tr>
+</tbody>
+</table>
+<p>With <code>"sheath"</code> there are also <code>proj_ion_energy_hist</code>,
+<code>proj_ion_angle_hist</code>, <code>proj_sputtering_ion_energy_hist</code> and
+<code>proj_sputtering_ion_angle_hist</code> (projectile, bin): the histograms above
+for each projectile, the first row the background ions'. Charge states
+that use the formula (less than <span class="arithmatex">\(10^{-3}\)</span> of a species' ions) aren't in
+them.</p>
+<p>With <code>sput_wall_regions</code>, the regions themselves are saved in a group
+<code>wall_regions</code> under <code>sputtering</code>, so they can be drawn without the file
+they came from. Its attributes are <code>sput_wall_regions</code> (the file) and
+<code>outside</code> (the coverage outside every region), and it has a <code>region</code> and
+a <code>vertex</code> dimension:</p>
+<table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Shape</th>
+<th>Units</th>
+<th>Contents</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>name</code></td>
+<td>(region)</td>
+<td></td>
+<td>Name of the region</td>
+</tr>
+<tr>
+<td><code>coverage</code></td>
+<td>(region)</td>
+<td></td>
+<td>Its coverage</td>
+</tr>
+<tr>
+<td><code>has_phi</code>, <code>phi_lo</code>, <code>phi_hi</code></td>
+<td>(region)</td>
+<td></td>
+<td>1 if it has a toroidal range, and the range as given (degrees; Z in m on the slab)</td>
+</tr>
+<tr>
+<td><code>first_vertex</code>, <code>num_vertices</code></td>
+<td>(region)</td>
+<td></td>
+<td>Where its polygon's vertices start in <code>R</code> and <code>Z</code> (from 0), and how many there are</td>
+</tr>
+<tr>
+<td><code>R</code>, <code>Z</code></td>
+<td>(vertex)</td>
+<td>m</td>
+<td>The polygons' vertices, one after another (X and Y on the slab)</td>
+</tr>
+</tbody>
+</table>
+<h3 id="deposition">Deposition</h3>
+<p>Where the atoms landed back on the wall (see
+<a href="../../physics/plasma-wall/redeposition/#redeposition">Redeposition</a>):</p>
+<table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Shape</th>
+<th>Units</th>
+<th>Contents</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>source_mean</code></td>
+<td>(element)</td>
+<td>atoms/s</td>
+<td>Sputtered rate averaged over the frames' windows</td>
+</tr>
+<tr>
+<td><code>redeposited</code></td>
+<td>(element)</td>
+<td>atoms/s</td>
+<td>Rate atoms land back on the element</td>
+</tr>
+<tr>
+<td><code>net_erosion</code></td>
+<td>(element)</td>
+<td>atoms/s</td>
+<td><code>source_mean - redeposited</code>, negative where more land than leave</td>
+</tr>
+<tr>
+<td><code>lifetime_edges</code></td>
+<td>(lifetime_edge)</td>
+<td>s</td>
+<td>Edges of the time since birth bins, 10 per decade from 10<span class="arithmatex">\(^{-10}\)</span> to 10<span class="arithmatex">\(^{-1}\)</span> s</td>
+</tr>
+<tr>
+<td><code>redeposited_lifetime</code></td>
+<td>(lifetime_bin)</td>
+<td>atoms/s</td>
+<td>Redeposited rate by time since birth</td>
+</tr>
+<tr>
+<td><code>redeposited_charge</code></td>
+<td>(charge)</td>
+<td>atoms/s</td>
+<td>Redeposited rate by charge when they landed (0 to Z)</td>
+</tr>
+<tr>
+<td><code>prompt</code></td>
+<td>(element)</td>
+<td>atoms/s</td>
+<td>Rate atoms land back on the element promptly</td>
+</tr>
+<tr>
+<td><code>prompt_charge</code></td>
+<td>(charge)</td>
+<td>atoms/s</td>
+<td>Prompt rate by charge when they landed</td>
+</tr>
+</tbody>
+</table>
+<p>and the attributes <code>redeposited_total</code>, <code>redeposited_wall_face</code> (atoms
+absorbed at a wall face with no element on it: the ends of the zones of a
+SOLEDGE3X background, which are inside the material) and
+<code>redeposited_unassigned</code> (atoms that went more than a cell into the wall
+in one step, so their element isn't known), and <code>prompt_total</code>.</p>
+<p>How they hit the wall is tallied too, from each atom's velocity as it's
+absorbed: its kinetic energy, and its angle from the normal of the
+element it lands on. With the <a href="../../physics/plasma-wall/sheath/">sheath</a> on, this is the
+energy and angle it hits with, since the push has carried it through
+the sheath.</p>
+<table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Shape</th>
+<th>Units</th>
+<th>Contents</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>impact_energy_edges</code></td>
+<td>(impact_energy_edge)</td>
+<td>eV</td>
+<td>Edges of the energy bins, 20 per decade from 0.01 eV to 100 keV</td>
+</tr>
+<tr>
+<td><code>impact_energy</code></td>
+<td>(impact_energy_bin)</td>
+<td>atoms/s</td>
+<td>Redeposited rate by impact energy</td>
+</tr>
+<tr>
+<td><code>impact_angle</code></td>
+<td>(impact_angle_bin)</td>
+<td>atoms/s</td>
+<td>Redeposited rate by angle from the normal, 1° bins from 0 to 90°</td>
+</tr>
+<tr>
+<td><code>redeposited_energy</code></td>
+<td>(element)</td>
+<td>eV atoms/s</td>
+<td>Rate times impact energy, summed over the atoms landing on the element; over <code>redeposited</code>, the mean impact energy there</td>
+</tr>
+</tbody>
+</table>
+<p>with the attributes <code>mean_impact_energy</code>, <code>mean_impact_angle</code> and
+<code>mean_lifetime</code> (the mean time since birth when they landed).</p>
+<h3 id="self-sputtering">Self-sputtering</h3>
+<p>With <code>sput_self = "on"</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Shape</th>
+<th>Units</th>
+<th>Contents</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>self_sputtered</code></td>
+<td>(element)</td>
+<td>atoms/s</td>
+<td>Rate self-sputtered off the element</td>
+</tr>
+<tr>
+<td><code>net_erosion_self</code></td>
+<td>(element)</td>
+<td>atoms/s</td>
+<td><code>source_mean + self_sputtered - redeposited</code>, the net erosion with self-sputtering</td>
+</tr>
+<tr>
+<td><code>generation_weight</code></td>
+<td>(generation)</td>
+<td>atoms/s</td>
+<td>Rate carried into each generation; 0 is the D<span class="arithmatex">\(^+\)</span> source</td>
+</tr>
+<tr>
+<td><code>generation_landed</code></td>
+<td>(generation)</td>
+<td>atoms/s</td>
+<td>Rate landing on the wall from each generation</td>
+</tr>
+</tbody>
+</table>
+<p>and the attributes <code>self_sputtered_total</code>, <code>self_landed</code>,
+<code>self_mean_yield</code> (times the coverage where it lands, with wall regions), <code>self_mean_impact_energy</code> and <code>self_mean_impact_angle</code>
+(over what landed), <code>self_multiplication</code> (<span class="arithmatex">\(T/(S + T)\)</span>),
+<code>self_chain_multiplication</code> (from the generations,
+<span class="arithmatex">\(\sum_{g \ge 2} W_g / \sum_{g \ge 1} W_g\)</span>), <code>self_roulette_lost</code> (the
+rate roulette ended), <code>self_min_weight</code>, and <code>self_num_below_threshold</code>
+and <code>self_num_above_table</code> (landings below the table's lowest energy, with
+<span class="arithmatex">\(Y = 0\)</span>, and above its highest, with the highest energy's yield). The
+<code>fates_self_sputtered</code> attribute counts the particles that carried on.
+<code>net_erosion</code> and <code>redeposited</code> count every generation, so with
+self-sputtering the redeposited rate can be more than the D<span class="arithmatex">\(^+\)</span> source.
+<code>self_landed</code> and <code>generation_landed</code> count landings, so with
+<a href="../../physics/plasma-wall/reflection/#reflection">reflection</a> an atom that's reflected and lands again counts
+each time, in its own generation. <code>redeposited</code> counts only what sticks,
+but the deposition's histograms (<code>redeposited_lifetime</code>,
+<code>redeposited_charge</code> and the impact energy and angle) count every
+landing, reflected ones included.</p>
+<h3 id="reflection">Reflection</h3>
+<p>With <code>sput_reflect = "on"</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Shape</th>
+<th>Units</th>
+<th>Contents</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>reflected</code></td>
+<td>(element)</td>
+<td>atoms/s</td>
+<td>Rate reflected off the element, <span class="arithmatex">\(\sum wR_N\)</span></td>
+</tr>
+<tr>
+<td><code>reflection_weight</code></td>
+<td>(reflections)</td>
+<td>atoms/s</td>
+<td>Rate carried on as atoms reflected <span class="arithmatex">\(k\)</span> times (<span class="arithmatex">\(k \ge 1\)</span>; 0 is left empty)</td>
+</tr>
+<tr>
+<td><code>reflection_landed</code></td>
+<td>(reflections)</td>
+<td>atoms/s</td>
+<td>Rate landing on the wall from atoms reflected <span class="arithmatex">\(k\)</span> times</td>
+</tr>
+</tbody>
+</table>
+<p>and the attributes <code>reflected_total</code>, <code>reflected_mean_R</code> (over what
+landed), <code>reflected_carried</code> (the weight carried on as reflected atoms),
+<code>reflected_mean_energy</code> and <code>reflected_mean_angle</code> (their mean energy and
+angle from the normal as they leave), and <code>fates_reflected</code>, the count of
+particles that carried on as reflected atoms. <code>redeposited</code> and
+<code>net_erosion_self</code> count only what stuck, so reflected atoms that leave
+for good add to the net erosion. Without reflection none of these is
+written.</p>
+<h3 id="what-happened-to-the-particles">What happened to the particles</h3>
+<p>The <code>fates_*</code> attributes count particles, unweighted:</p>
+<table>
+<thead>
+<tr>
+<th>Attribute</th>
+<th>Particles that</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>fates_absorbed</code></td>
+<td>were absorbed at an absorbing face</td>
+</tr>
+<tr>
+<td><code>fates_wall_face</code></td>
+<td>were absorbed at a wall face</td>
+</tr>
+<tr>
+<td><code>fates_chi</code></td>
+<td>were absorbed inside the wall mask (SOLEDGE3X)</td>
+</tr>
+<tr>
+<td><code>fates_core</code></td>
+<td>were put back in at a core face</td>
+</tr>
+<tr>
+<td><code>fates_time_end</code></td>
+<td>reached the end of the background's time range</td>
+</tr>
+<tr>
+<td><code>fates_max_time</code></td>
+<td>were followed longer than <code>imp_max_time</code></td>
+</tr>
+<tr>
+<td><code>fates_crossings</code></td>
+<td>crossed into another zone (counted each time)</td>
+</tr>
+<tr>
+<td><code>fates_runaway</code></td>
+<td>were absorbed after too many zone crossings in one step</td>
+</tr>
+<tr>
+<td><code>fates_self_sputtered</code></td>
+<td>carried on as self-sputtered atoms</td>
+</tr>
+<tr>
+<td><code>fates_reflected</code></td>
+<td>carried on as reflected atoms (with reflection on)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="thermal_force">thermal_force</h2>
+<p>With the thermal force on, the group's attributes count how the skewed
+sampling of the background particles went (see
+<a href="../../physics/thermal-force/#sampling">Thermal Force</a>), for the ions
+(<code>ions_</code>) and electrons (<code>electrons_</code>): <code>samples</code>, the background
+particles sampled with a skew; <code>draws</code>, the Maxwellian draws they took;
+<code>negative</code>, draws clipped where the skew factor went below 0; and
+<code>eps_capped</code>, samples with <span class="arithmatex">\(|\epsilon|\)</span> capped at 1.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": [], "search": "../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.d7400e89.min.js"></script>
+      
+        <script src="../../javascripts/mathjax.js"></script>
+      
+        <script src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"></script>
+      
+    
+  </body>
+</html>

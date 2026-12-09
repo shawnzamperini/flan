@@ -1,0 +1,3307 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+      
+      
+      
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.7">
+    
+    
+      
+        <title>Class Sputtering::Source - Flan</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.ec1eaa64.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.ab4e12ef.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../styles/halloween.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#class-sputteringsource" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="Flan" class="md-header__button md-logo" aria-label="Flan" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Flan
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Class Sputtering::Source
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="Flan" class="md-nav__button md-logo" aria-label="Flan" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Flan
+  </label>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Getting Started
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    User Guide
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    User Guide
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/installation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Installation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/running/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Running Flan
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_3" id="__nav_3_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Backgrounds
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Backgrounds
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/backgrounds/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/backgrounds/gkeyll/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Gkeyll
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/backgrounds/soledge3x/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SOLEDGE3X
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/backgrounds/hermes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    HERMES
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/backgrounds/slab/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Slab
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/sources/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Impurity Sources
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/walls/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Walls and Sputtering Runs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/console-output/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Console Output
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_7" id="__nav_3_7_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Machines
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Machines
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/machines/perlmutter/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Perlmutter
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/machines/omega/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Omega
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Physics
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Physics
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../physics/orbits/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Orbits and the Push
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../physics/collisions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Collisions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../physics/thermal-force/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Thermal Force
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../physics/ionization-recombination/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ionization and Recombination
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../physics/anomalous-diffusion/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Anomalous Diffusion
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_4_6" id="__nav_4_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Plasma-Wall Interaction
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Plasma-Wall Interaction
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../physics/plasma-wall/wall-surfaces/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Wall Surfaces
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../physics/plasma-wall/sheath/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The Sheath
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../physics/plasma-wall/sputtering/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sputtering
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../physics/plasma-wall/redeposition/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Redeposition and Self-Sputtering
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../physics/plasma-wall/reflection/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reflection
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Verification
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Verification
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../verification/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../verification/drifts/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Orbits and Drifts
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../verification/collisions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Collisions and the Thermal Force
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../verification/diffusion/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Anomalous Diffusion
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../verification/sputtering/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sputtering and the Sheath
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../verification/self-sputtering/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Self-Sputtering and Reflection
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/input-options/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Input Options
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/output-file/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Output File
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/tables/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Yield and Reflection Tables
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_6_4" id="__nav_6_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    API
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    API
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../namespaces/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Namespaces
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../annotated/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Classes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../namespace_member_functions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Functions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../files/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Files
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Developer
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Developer
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/cpu-gpu/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CPU and GPU Code
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_7_3" id="__nav_7_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Parallelism
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_7_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Parallelism
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/mpi-parallelism/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MPI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/openmp-layout/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    OpenMP
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/conventions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Conventions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/contributing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Contributing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/gangster-spongebob/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Gangster Spongebob
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../publications/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Publications
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#public-functions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Public Functions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#detailed-description" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Detailed Description
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#public-functions-documentation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Public Functions Documentation
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Public Functions Documentation">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#function-source-12" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function Source [1/2]
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-source-22" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function Source [2/2]
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-cell_bounds" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function cell_bounds
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-channel_charge" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function channel_charge
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-channel_fraction" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function channel_fraction
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-channel_offset" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function channel_offset
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-channel_point" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function channel_point
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-channel_projectile" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function channel_projectile
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-channel_weight" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function channel_weight
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-energy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function energy
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-flux" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function flux
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-flux_exb" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function flux_exb
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-flux_par" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function flux_par
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-frame_hi" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function frame_hi
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-frame_lo" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function frame_lo
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-impact_angle" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function impact_angle
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-impacts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function impacts
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-ion_angle" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function ion_angle
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-ion_energy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function ion_energy
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-ion_energy_edges" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function ion_energy_edges
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-mean_rate" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function mean_rate
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-mean_total_rate" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function mean_total_rate
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-nframes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function nframes
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-num_above_table" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function num_above_table
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-phi_sign" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function phi_sign
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-phi_wall" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function phi_wall
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-print_summary" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function print_summary
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-projectile_charge" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function projectile_charge
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-projectile_fractions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function projectile_fractions
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-projectile_ion_angle" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function projectile_ion_angle
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-projectile_ion_energy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function projectile_ion_energy
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-projectile_rate" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function projectile_rate
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-projectile_source_rate" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function projectile_source_rate
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-projectile_sputtering_charge" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function projectile_sputtering_charge
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-projectile_sputtering_ion_angle" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function projectile_sputtering_ion_angle
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-projectile_sputtering_ion_energy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function projectile_sputtering_ion_energy
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-projectile_yield" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function projectile_yield
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-projectiles" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function projectiles
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-rate" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function rate
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-sample_birth" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function sample_birth
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-size" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function size
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-source_rate" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function source_rate
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-sputtering_area" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function sputtering_area
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-sputtering_ion_angle" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function sputtering_ion_angle
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-sputtering_ion_energy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function sputtering_ion_energy
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-surface" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function surface
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-table" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function table
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-to_device" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function to_device
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-total_rate" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function total_rate
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-view" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function view
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-yield" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function yield
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="class-sputteringsource">Class Sputtering::Source</h1>
+<p><a href="../annotated/"><strong>ClassList</strong></a> <strong>&gt;</strong> <a href="../namespaceSputtering/"><strong>Sputtering</strong></a> <strong>&gt;</strong> <a href="./"><strong>Source</strong></a></p>
+<p><a href="#detailed-description">More...</a></p>
+<ul>
+<li><code>#include &lt;sputtering.h&gt;</code></li>
+</ul>
+<h2 id="public-functions">Public Functions</h2>
+<table>
+<thead>
+<tr>
+<th style="text-align: right;">Type</th>
+<th style="text-align: left;">Name</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;"></td>
+<td style="text-align: left;"><a href="#function-source-12"><strong>Source</strong></a> () = default<br></td>
+</tr>
+<tr>
+<td style="text-align: right;"></td>
+<td style="text-align: left;"><a href="#function-source-22"><strong>Source</strong></a> (const <a href="../classSputtering_1_1Surface/"><strong>Surface</strong></a> &amp; surface, const <a href="../classBackground_1_1Background/"><strong>Background::Background</strong></a> &amp; bkg, const <a href="../classSputtering_1_1YieldTable/"><strong>YieldTable</strong></a> &amp; table, const <a href="../classOptions_1_1Options/"><strong>Options::Options</strong></a> &amp; opts, <a href="../namespaceSheath/#enum-model"><strong>Sheath::Model</strong></a> impact_model=<a href="../namespaceSheath/#enum-model"><strong>Sheath::Model</strong></a> {0}, const std::vector&lt; <a href="../structSputtering_1_1Projectile/"><strong>Projectile</strong></a> &gt; &amp; impurities={}) <br></td>
+</tr>
+<tr>
+<td style="text-align: right;">const std::vector&lt; std::array&lt; double, <a href="../namespaceSputtering/#variable-n_cell_bounds"><strong>n_cell_bounds</strong></a> &gt; &gt; &amp;</td>
+<td style="text-align: left;"><a href="#function-cell_bounds"><strong>cell_bounds</strong></a> () const<br></td>
+</tr>
+<tr>
+<td style="text-align: right;">const std::vector&lt; int &gt; &amp;</td>
+<td style="text-align: left;"><a href="#function-channel_charge"><strong>channel_charge</strong></a> () const<br></td>
+</tr>
+<tr>
+<td style="text-align: right;">const std::vector&lt; double &gt; &amp;</td>
+<td style="text-align: left;"><a href="#function-channel_fraction"><strong>channel_fraction</strong></a> () const<br></td>
+</tr>
+<tr>
+<td style="text-align: right;">const std::vector&lt; int &gt; &amp;</td>
+<td style="text-align: left;"><a href="#function-channel_offset"><strong>channel_offset</strong></a> () const<br></td>
+</tr>
+<tr>
+<td style="text-align: right;">const std::vector&lt; int &gt; &amp;</td>
+<td style="text-align: left;"><a href="#function-channel_point"><strong>channel_point</strong></a> () const<br></td>
+</tr>
+<tr>
+<td style="text-align: right;">const std::vector&lt; int &gt; &amp;</td>
+<td style="text-align: left;"><a href="#function-channel_projectile"><strong>channel_projectile</strong></a> () const<br></td>
+</tr>
+<tr>
+<td style="text-align: right;">const std::vector&lt; double &gt; &amp;</td>
+<td style="text-align: left;"><a href="#function-channel_weight"><strong>channel_weight</strong></a> () const<br></td>
+</tr>
+<tr>
+<td style="text-align: right;">const std::vector&lt; double &gt; &amp;</td>
+<td style="text-align: left;"><a href="#function-energy"><strong>energy</strong></a> () const<br></td>
+</tr>
+<tr>
+<td style="text-align: right;">const std::vector&lt; double &gt; &amp;</td>
+<td style="text-align: left;"><a href="#function-flux"><strong>flux</strong></a> () const<br></td>
+</tr>
+<tr>
+<td style="text-align: right;">const std::vector&lt; double &gt; &amp;</td>
+<td style="text-align: left;"><a href="#function-flux_exb"><strong>flux_exb</strong></a> () const<br></td>
+</tr>
+<tr>
+<td style="text-align: right;">const std::vector&lt; double &gt; &amp;</td>
+<td style="text-align: left;"><a href="#function-flux_par"><strong>flux_par</strong></a> () const<br></td>
+</tr>
+<tr>
+<td style="text-align: right;">const std::vector&lt; double &gt; &amp;</td>
+<td style="text-align: left;"><a href="#function-frame_hi"><strong>frame_hi</strong></a> () const<br></td>
+</tr>
+<tr>
+<td style="text-align: right;">const std::vector&lt; double &gt; &amp;</td>
+<td style="text-align: left;"><a href="#function-frame_lo"><strong>frame_lo</strong></a> () const<br></td>
+</tr>
+<tr>
+<td style="text-align: right;">const std::vector&lt; double &gt; &amp;</td>
+<td style="text-align: left;"><a href="#function-impact_angle"><strong>impact_angle</strong></a> () const<br></td>
+</tr>
+<tr>
+<td style="text-align: right;">const <a href="../classSheath_1_1ImpactTable/"><strong>Sheath::ImpactTable</strong></a> *</td>
+<td style="text-align: left;"><a href="#function-impacts"><strong>impacts</strong></a> () const<br><em>The D+ impact table, or nullptr without the sheath model.</em></td>
+</tr>
+<tr>
+<td style="text-align: right;">const std::vector&lt; double &gt; &amp;</td>
+<td style="text-align: left;"><a href="#function-ion_angle"><strong>ion_angle</strong></a> () const<br></td>
+</tr>
+<tr>
+<td style="text-align: right;">const std::vector&lt; double &gt; &amp;</td>
+<td style="text-align: left;"><a href="#function-ion_energy"><strong>ion_energy</strong></a> () const<br></td>
+</tr>
+<tr>
+<td style="text-align: right;">const std::vector&lt; double &gt; &amp;</td>
+<td style="text-align: left;"><a href="#function-ion_energy_edges"><strong>ion_energy_edges</strong></a> () const<br></td>
+</tr>
+<tr>
+<td style="text-align: right;">const std::vector&lt; double &gt; &amp;</td>
+<td style="text-align: left;"><a href="#function-mean_rate"><strong>mean_rate</strong></a> () const<br></td>
+</tr>
+<tr>
+<td style="text-align: right;">double</td>
+<td style="text-align: left;"><a href="#function-mean_total_rate"><strong>mean_total_rate</strong></a> () const<br></td>
+</tr>
+<tr>
+<td style="text-align: right;">int</td>
+<td style="text-align: left;"><a href="#function-nframes"><strong>nframes</strong></a> () const<br></td>
+</tr>
+<tr>
+<td style="text-align: right;">int</td>
+<td style="text-align: left;"><a href="#function-num_above_table"><strong>num_above_table</strong></a> () const<br></td>
+</tr>
+<tr>
+<td style="text-align: right;">double</td>
+<td style="text-align: left;"><a href="#function-phi_sign"><strong>phi_sign</strong></a> () const<br></td>
+</tr>
+<tr>
+<td style="text-align: right;">const std::vector&lt; double &gt; &amp;</td>
+<td style="text-align: left;"><a href="#function-phi_wall"><strong>phi_wall</strong></a> () const<br></td>
+</tr>
+<tr>
+<td style="text-align: right;">void</td>
+<td style="text-align: left;"><a href="#function-print_summary"><strong>print_summary</strong></a> () const<br></td>
+</tr>
+<tr>
+<td style="text-align: right;">const std::vector&lt; double &gt; &amp;</td>
+<td style="text-align: left;"><a href="#function-projectile_charge"><strong>projectile_charge</strong></a> (std::size_t p) const<br></td>
+</tr>
+<tr>
+<td style="text-align: right;">const std::vector&lt; double &gt; &amp;</td>
+<td style="text-align: left;"><a href="#function-projectile_fractions"><strong>projectile_fractions</strong></a> (std::size_t p) const<br></td>
+</tr>
+<tr>
+<td style="text-align: right;">const std::vector&lt; double &gt; &amp;</td>
+<td style="text-align: left;"><a href="#function-projectile_ion_angle"><strong>projectile_ion_angle</strong></a> (std::size_t p) const<br></td>
+</tr>
+<tr>
+<td style="text-align: right;">const std::vector&lt; double &gt; &amp;</td>
+<td style="text-align: left;"><a href="#function-projectile_ion_energy"><strong>projectile_ion_energy</strong></a> (std::size_t p) const<br></td>
+</tr>
+<tr>
+<td style="text-align: right;">std::vector&lt; double &gt;</td>
+<td style="text-align: left;"><a href="#function-projectile_rate"><strong>projectile_rate</strong></a> (std::size_t p) const<br></td>
+</tr>
+<tr>
+<td style="text-align: right;">double</td>
+<td style="text-align: left;"><a href="#function-projectile_source_rate"><strong>projectile_source_rate</strong></a> (std::size_t p) const<br></td>
+</tr>
+<tr>
+<td style="text-align: right;">double</td>
+<td style="text-align: left;"><a href="#function-projectile_sputtering_charge"><strong>projectile_sputtering_charge</strong></a> (std::size_t p) const<br></td>
+</tr>
+<tr>
+<td style="text-align: right;">const std::vector&lt; double &gt; &amp;</td>
+<td style="text-align: left;"><a href="#function-projectile_sputtering_ion_angle"><strong>projectile_sputtering_ion_angle</strong></a> (std::size_t p) const<br></td>
+</tr>
+<tr>
+<td style="text-align: right;">const std::vector&lt; double &gt; &amp;</td>
+<td style="text-align: left;"><a href="#function-projectile_sputtering_ion_energy"><strong>projectile_sputtering_ion_energy</strong></a> (std::size_t p) const<br></td>
+</tr>
+<tr>
+<td style="text-align: right;">const std::vector&lt; double &gt; &amp;</td>
+<td style="text-align: left;"><a href="#function-projectile_yield"><strong>projectile_yield</strong></a> (std::size_t p) const<br></td>
+</tr>
+<tr>
+<td style="text-align: right;">const std::vector&lt; <a href="../structSputtering_1_1Projectile/"><strong>Projectile</strong></a> &gt; &amp;</td>
+<td style="text-align: left;"><a href="#function-projectiles"><strong>projectiles</strong></a> () const<br></td>
+</tr>
+<tr>
+<td style="text-align: right;">const std::vector&lt; double &gt; &amp;</td>
+<td style="text-align: left;"><a href="#function-rate"><strong>rate</strong></a> () const<br></td>
+</tr>
+<tr>
+<td style="text-align: right;"><a href="../structSputtering_1_1Birth/"><strong>Birth</strong></a></td>
+<td style="text-align: left;"><a href="#function-sample_birth"><strong>sample_birth</strong></a> (<a href="../structpcg32/"><strong>pcg32</strong></a> &amp; rng) const<br></td>
+</tr>
+<tr>
+<td style="text-align: right;">std::size_t</td>
+<td style="text-align: left;"><a href="#function-size"><strong>size</strong></a> () const<br></td>
+</tr>
+<tr>
+<td style="text-align: right;">double</td>
+<td style="text-align: left;"><a href="#function-source_rate"><strong>source_rate</strong></a> () const<br></td>
+</tr>
+<tr>
+<td style="text-align: right;">double</td>
+<td style="text-align: left;"><a href="#function-sputtering_area"><strong>sputtering_area</strong></a> (std::size_t e) const<br></td>
+</tr>
+<tr>
+<td style="text-align: right;">const std::vector&lt; double &gt; &amp;</td>
+<td style="text-align: left;"><a href="#function-sputtering_ion_angle"><strong>sputtering_ion_angle</strong></a> () const<br></td>
+</tr>
+<tr>
+<td style="text-align: right;">const std::vector&lt; double &gt; &amp;</td>
+<td style="text-align: left;"><a href="#function-sputtering_ion_energy"><strong>sputtering_ion_energy</strong></a> () const<br></td>
+</tr>
+<tr>
+<td style="text-align: right;">const <a href="../classSputtering_1_1Surface/"><strong>Surface</strong></a> &amp;</td>
+<td style="text-align: left;"><a href="#function-surface"><strong>surface</strong></a> () const<br></td>
+</tr>
+<tr>
+<td style="text-align: right;">const <a href="../classSputtering_1_1YieldTable/"><strong>YieldTable</strong></a> &amp;</td>
+<td style="text-align: left;"><a href="#function-table"><strong>table</strong></a> () const<br></td>
+</tr>
+<tr>
+<td style="text-align: right;"><a href="../structSputtering_1_1SourceDevice/"><strong>SourceDevice</strong></a></td>
+<td style="text-align: left;"><a href="#function-to_device"><strong>to_device</strong></a> (int device_id, int imp_num) const<br></td>
+</tr>
+<tr>
+<td style="text-align: right;">const std::vector&lt; double &gt; &amp;</td>
+<td style="text-align: left;"><a href="#function-total_rate"><strong>total_rate</strong></a> () const<br></td>
+</tr>
+<tr>
+<td style="text-align: right;"><a href="../structSputtering_1_1SourceView/"><strong>SourceView</strong></a></td>
+<td style="text-align: left;"><a href="#function-view"><strong>view</strong></a> () const<br></td>
+</tr>
+<tr>
+<td style="text-align: right;">const std::vector&lt; double &gt; &amp;</td>
+<td style="text-align: left;"><a href="#function-yield"><strong>yield</strong></a> () const<br></td>
+</tr>
+</tbody>
+</table>
+<h2 id="detailed-description">Detailed Description</h2>
+<p>The rate atoms are sputtered off each surface element by the background plasma, in each background time frame. See <a href="../sputtering_8cpp/"><strong>sputtering.cpp</strong></a> for how it's calculated and the member function docs.</p>
+<p>Per-element values are stored for every frame, frame by frame: the value for frame t and element e is at index t * <a href="./#function-size"><strong>size()</strong></a> + e of the vectors. </p>
+<h2 id="public-functions-documentation">Public Functions Documentation</h2>
+<h3 id="function-source-12">function Source [1/2]</h3>
+<div class="highlight"><pre><span></span><code><span class="n">Sputtering</span><span class="o">::</span><span class="n">Source</span><span class="o">::</span><span class="n">Source</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">default</span>
+</code></pre></div>
+<hr>
+
+<h3 id="function-source-22">function Source [2/2]</h3>
+<div class="highlight"><pre><span></span><code><span class="n">Sputtering</span><span class="o">::</span><span class="n">Source</span><span class="o">::</span><span class="n">Source</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="n">Surface</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">surface</span><span class="p">,</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="n">Background</span><span class="o">::</span><span class="n">Background</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">bkg</span><span class="p">,</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="n">YieldTable</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">table</span><span class="p">,</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="n">Options</span><span class="o">::</span><span class="n">Options</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">opts</span><span class="p">,</span>
+<span class="w">    </span><span class="n">Sheath</span><span class="o">::</span><span class="n">Model</span><span class="w"> </span><span class="n">impact_model</span><span class="o">=</span><span class="n">Sheath</span><span class="o">::</span><span class="n">Model</span><span class="w"> </span><span class="p">{</span><span class="mi">0</span><span class="p">},</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="w"> </span><span class="n">Projectile</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">impurities</span><span class="o">=</span><span class="p">{}</span>
+<span class="p">)</span><span class="w"> </span>
+</code></pre></div>
+<p>Calculates the sputtered source on every surface element in every background time frame.</p>
+<p>See the top of this file for the physics. For element e in frame t, with n_i = ne (a D+ background), b_hat = B / |B| and n_wall the element's normal in Cartesian coordinates at the middle of its phi range, all from the element's plasma cell:</p>
+<ul>
+<li>u_par = u . b_hat, where u is the background flow. The drifts in u are perpendicular to B, so this is exactly the parallel flow.</li>
+<li>The parallel velocity into the wall is -u_par (b_hat . n_wall). With sput_bohm_floor = "on", it's c_s |b_hat . n_wall| if that's more, where c_s = sqrt(e (Te + Ti) / m_i).</li>
+<li>v_E = E x B / B^2, and its velocity into the wall is -v_E . n_wall.</li>
+<li>flux_par and flux_exb are n_i times those, and are positive into the wall. The flux is n_i max(0, sum of the two), or max(0, flux_par) with sput_flux_opt = "parallel".</li>
+<li>Each projectile's yield (projectile_yield) is effective_yield with its table at the angle sput_angle_val, averaged over its charge states q (charge_fractions), each with E_sheath from sheath_energy with charge q (and the background's electron and ion masses). The background ions are the first projectile, all singly charged. With the sheath model, the background ions and the impurity charge states with more than min_sheath_frac of their ions get their yields from test ions pushed through the sheath instead (<a href="../classSheath_1_1ImpactTable/"><strong>Sheath::ImpactTable</strong></a>, with <a href="../structSheath_1_1TestIon/"><strong>Sheath::TestIon</strong></a> for an impurity), at the energies and angles they hit with. The yield saved (<a href="./#function-yield"><strong>yield()</strong></a>) is the sum of the projectiles' yields times their densities over ne, i.e. atoms per background ion. Te and Ti are held at or above min_te and min_ti. The mean impact energy saved is the background ions', E_sheath + 2 Ti.</li>
+<li>The rate is flux x yield x area x coverage, the coverage being the share of the element made of the impurity (1 unless sput_wall_regions says otherwise). The yields stay those of a wall made of it; only what's sputtered is scaled.</li>
+</ul>
+<p>The run stops if a table's sputtered atoms aren't the impurity being followed (imp_atom_num) or its projectile isn't the species it was given for (make_projectile), or sput_angle_val isn't between 0 and 90. A projectile whose mass is more than 5% off the background ion mass, and element-frames where more than 1% of the ions hit with more energy than the table covers, are reported by print_summary.</p>
+<p><strong>Parameters:</strong></p>
+<ul>
+<li><code>surface</code> The surface elements. </li>
+<li><code>bkg</code> The background plasma, with the time frames, plasma and fields. </li>
+<li><code>table</code> The sputtering yield table. </li>
+<li><code>opts</code> Simulation options: imp_atom_num, sput_flux_opt, sput_bohm_floor, sput_angle_val, min_te and min_ti. </li>
+<li><code>impact_model</code> <a href="../namespaceSheath/"><strong>Sheath</strong></a> model the ions' impacts are sampled with (sput_impact_opt = "sheath"), or off for the formula. </li>
+<li><code>impurities</code> <a href="../namespaceImpurity/"><strong>Impurity</strong></a> ions sputtering the wall besides the background ions (load_projectiles). Each one's flux is its density over ne times the background ions' flux: it's taken to flow into the wall with them. </li>
+</ul>
+<hr>
+
+<h3 id="function-cell_bounds">function cell_bounds</h3>
+<div class="highlight"><pre><span></span><code><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">array</span><span class="o">&lt;</span><span class="w"> </span><span class="kt">double</span><span class="p">,</span><span class="w"> </span><span class="n">n_cell_bounds</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">Sputtering</span><span class="o">::</span><span class="n">Source</span><span class="o">::</span><span class="n">cell_bounds</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="k">const</span>
+</code></pre></div>
+<p>Computational x and y edges of each element's plasma cell, {x_lo, x_hi, y_lo, y_hi}, one per element. </p>
+<hr>
+
+<h3 id="function-channel_charge">function channel_charge</h3>
+<div class="highlight"><pre><span></span><code><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">Sputtering</span><span class="o">::</span><span class="n">Source</span><span class="o">::</span><span class="n">channel_charge</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="k">const</span>
+</code></pre></div>
+<hr>
+
+<h3 id="function-channel_fraction">function channel_fraction</h3>
+<div class="highlight"><pre><span></span><code><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">Sputtering</span><span class="o">::</span><span class="n">Source</span><span class="o">::</span><span class="n">channel_fraction</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="k">const</span>
+</code></pre></div>
+<hr>
+
+<h3 id="function-channel_offset">function channel_offset</h3>
+<div class="highlight"><pre><span></span><code><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">Sputtering</span><span class="o">::</span><span class="n">Source</span><span class="o">::</span><span class="n">channel_offset</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="k">const</span>
+</code></pre></div>
+<hr>
+
+<h3 id="function-channel_point">function channel_point</h3>
+<div class="highlight"><pre><span></span><code><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">Sputtering</span><span class="o">::</span><span class="n">Source</span><span class="o">::</span><span class="n">channel_point</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="k">const</span>
+</code></pre></div>
+<hr>
+
+<h3 id="function-channel_projectile">function channel_projectile</h3>
+<div class="highlight"><pre><span></span><code><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">Sputtering</span><span class="o">::</span><span class="n">Source</span><span class="o">::</span><span class="n">channel_projectile</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="k">const</span>
+</code></pre></div>
+<hr>
+
+<h3 id="function-channel_weight">function channel_weight</h3>
+<div class="highlight"><pre><span></span><code><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">Sputtering</span><span class="o">::</span><span class="n">Source</span><span class="o">::</span><span class="n">channel_weight</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="k">const</span>
+</code></pre></div>
+<hr>
+
+<h3 id="function-energy">function energy</h3>
+<div class="highlight"><pre><span></span><code><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">Sputtering</span><span class="o">::</span><span class="n">Source</span><span class="o">::</span><span class="n">energy</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="k">const</span>
+</code></pre></div>
+<hr>
+
+<h3 id="function-flux">function flux</h3>
+<div class="highlight"><pre><span></span><code><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">Sputtering</span><span class="o">::</span><span class="n">Source</span><span class="o">::</span><span class="n">flux</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="k">const</span>
+</code></pre></div>
+<hr>
+
+<h3 id="function-flux_exb">function flux_exb</h3>
+<div class="highlight"><pre><span></span><code><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">Sputtering</span><span class="o">::</span><span class="n">Source</span><span class="o">::</span><span class="n">flux_exb</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="k">const</span>
+</code></pre></div>
+<hr>
+
+<h3 id="function-flux_par">function flux_par</h3>
+<div class="highlight"><pre><span></span><code><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">Sputtering</span><span class="o">::</span><span class="n">Source</span><span class="o">::</span><span class="n">flux_par</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="k">const</span>
+</code></pre></div>
+<hr>
+
+<h3 id="function-frame_hi">function frame_hi</h3>
+<div class="highlight"><pre><span></span><code><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">Sputtering</span><span class="o">::</span><span class="n">Source</span><span class="o">::</span><span class="n">frame_hi</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="k">const</span>
+</code></pre></div>
+<hr>
+
+<h3 id="function-frame_lo">function frame_lo</h3>
+<div class="highlight"><pre><span></span><code><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">Sputtering</span><span class="o">::</span><span class="n">Source</span><span class="o">::</span><span class="n">frame_lo</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="k">const</span>
+</code></pre></div>
+<hr>
+
+<h3 id="function-impact_angle">function impact_angle</h3>
+<div class="highlight"><pre><span></span><code><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">Sputtering</span><span class="o">::</span><span class="n">Source</span><span class="o">::</span><span class="n">impact_angle</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="k">const</span>
+</code></pre></div>
+<p>Mean angle from the normal the ions hit each element at (degrees), weighted by their share of the flux: from the sheath model's samples with sput_impact_opt = "sheath", or sput_angle_val. Per frame and element, like <a href="./#function-rate"><strong>rate()</strong></a>. </p>
+<hr>
+
+<h3 id="function-impacts">function impacts</h3>
+<p><em>The D+ impact table, or nullptr without the sheath model.</em> 
+<div class="highlight"><pre><span></span><code><span class="k">const</span><span class="w"> </span><span class="n">Sheath</span><span class="o">::</span><span class="n">ImpactTable</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">Sputtering</span><span class="o">::</span><span class="n">Source</span><span class="o">::</span><span class="n">impacts</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="k">const</span>
+</code></pre></div></p>
+<hr>
+
+<h3 id="function-ion_angle">function ion_angle</h3>
+<div class="highlight"><pre><span></span><code><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">Sputtering</span><span class="o">::</span><span class="n">Source</span><span class="o">::</span><span class="n">ion_angle</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="k">const</span>
+</code></pre></div>
+<hr>
+
+<h3 id="function-ion_energy">function ion_energy</h3>
+<div class="highlight"><pre><span></span><code><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">Sputtering</span><span class="o">::</span><span class="n">Source</span><span class="o">::</span><span class="n">ion_energy</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="k">const</span>
+</code></pre></div>
+<hr>
+
+<h3 id="function-ion_energy_edges">function ion_energy_edges</h3>
+<div class="highlight"><pre><span></span><code><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">Sputtering</span><span class="o">::</span><span class="n">Source</span><span class="o">::</span><span class="n">ion_energy_edges</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="k">const</span>
+</code></pre></div>
+<hr>
+
+<h3 id="function-mean_rate">function mean_rate</h3>
+<div class="highlight"><pre><span></span><code><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">Sputtering</span><span class="o">::</span><span class="n">Source</span><span class="o">::</span><span class="n">mean_rate</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="k">const</span>
+</code></pre></div>
+<hr>
+
+<h3 id="function-mean_total_rate">function mean_total_rate</h3>
+<div class="highlight"><pre><span></span><code><span class="kt">double</span><span class="w"> </span><span class="n">Sputtering</span><span class="o">::</span><span class="n">Source</span><span class="o">::</span><span class="n">mean_total_rate</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="k">const</span>
+</code></pre></div>
+<hr>
+
+<h3 id="function-nframes">function nframes</h3>
+<div class="highlight"><pre><span></span><code><span class="kt">int</span><span class="w"> </span><span class="n">Sputtering</span><span class="o">::</span><span class="n">Source</span><span class="o">::</span><span class="n">nframes</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="k">const</span>
+</code></pre></div>
+<hr>
+
+<h3 id="function-num_above_table">function num_above_table</h3>
+<div class="highlight"><pre><span></span><code><span class="kt">int</span><span class="w"> </span><span class="n">Sputtering</span><span class="o">::</span><span class="n">Source</span><span class="o">::</span><span class="n">num_above_table</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="k">const</span>
+</code></pre></div>
+<hr>
+
+<h3 id="function-phi_sign">function phi_sign</h3>
+<div class="highlight"><pre><span></span><code><span class="kt">double</span><span class="w"> </span><span class="n">Sputtering</span><span class="o">::</span><span class="n">Source</span><span class="o">::</span><span class="n">phi_sign</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="k">const</span>
+</code></pre></div>
+<p>The background's toroidal handedness, for the elements' normals (<a href="../structSputtering_1_1SurfaceElement/#function-normal_xyz"><strong>SurfaceElement::normal_xyz</strong></a>). </p>
+<hr>
+
+<h3 id="function-phi_wall">function phi_wall</h3>
+<div class="highlight"><pre><span></span><code><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">Sputtering</span><span class="o">::</span><span class="n">Source</span><span class="o">::</span><span class="n">phi_wall</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="k">const</span>
+</code></pre></div>
+<p>The floating sheath drop in front of each element (V), without the presheath's 0.5 Te: what the sheath model's field holds, or sheath_drop Te if that's set. Per frame and element, like <a href="./#function-rate"><strong>rate()</strong></a>. </p>
+<hr>
+
+<h3 id="function-print_summary">function print_summary</h3>
+<div class="highlight"><pre><span></span><code><span class="kt">void</span><span class="w"> </span><span class="n">Sputtering</span><span class="o">::</span><span class="n">Source</span><span class="o">::</span><span class="n">print_summary</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="k">const</span>
+</code></pre></div>
+<p>Prints the source as fields of the run's Sputtered source section: the ions onto the wall, their mean impact energy, angle and yield (weighted by the flux; the yield by the flux onto the part of the wall made of the impurity), where the impacts came from, and the source, averaged over the frames (with its range if it changes). With impurity projectiles, a table of each one's rate, share of the source, yield per ion of its own and mean charge onto the wall and of the ions that sputter. Then any warnings from the calculation. </p>
+<hr>
+
+<h3 id="function-projectile_charge">function projectile_charge</h3>
+<div class="highlight"><pre><span></span><code><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">Sputtering</span><span class="o">::</span><span class="n">Source</span><span class="o">::</span><span class="n">projectile_charge</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="kt">size_t</span><span class="w"> </span><span class="n">p</span>
+<span class="p">)</span><span class="w"> </span><span class="k">const</span>
+</code></pre></div>
+<hr>
+
+<h3 id="function-projectile_fractions">function projectile_fractions</h3>
+<div class="highlight"><pre><span></span><code><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">Sputtering</span><span class="o">::</span><span class="n">Source</span><span class="o">::</span><span class="n">projectile_fractions</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="kt">size_t</span><span class="w"> </span><span class="n">p</span>
+<span class="p">)</span><span class="w"> </span><span class="k">const</span>
+</code></pre></div>
+<hr>
+
+<h3 id="function-projectile_ion_angle">function projectile_ion_angle</h3>
+<div class="highlight"><pre><span></span><code><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">Sputtering</span><span class="o">::</span><span class="n">Source</span><span class="o">::</span><span class="n">projectile_ion_angle</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="kt">size_t</span><span class="w"> </span><span class="n">p</span>
+<span class="p">)</span><span class="w"> </span><span class="k">const</span>
+</code></pre></div>
+<hr>
+
+<h3 id="function-projectile_ion_energy">function projectile_ion_energy</h3>
+<div class="highlight"><pre><span></span><code><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">Sputtering</span><span class="o">::</span><span class="n">Source</span><span class="o">::</span><span class="n">projectile_ion_energy</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="kt">size_t</span><span class="w"> </span><span class="n">p</span>
+<span class="p">)</span><span class="w"> </span><span class="k">const</span>
+</code></pre></div>
+<hr>
+
+<h3 id="function-projectile_rate">function projectile_rate</h3>
+<div class="highlight"><pre><span></span><code><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="n">Sputtering</span><span class="o">::</span><span class="n">Source</span><span class="o">::</span><span class="n">projectile_rate</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="kt">size_t</span><span class="w"> </span><span class="n">p</span>
+<span class="p">)</span><span class="w"> </span><span class="k">const</span>
+</code></pre></div>
+<hr>
+
+<h3 id="function-projectile_source_rate">function projectile_source_rate</h3>
+<div class="highlight"><pre><span></span><code><span class="kt">double</span><span class="w"> </span><span class="n">Sputtering</span><span class="o">::</span><span class="n">Source</span><span class="o">::</span><span class="n">projectile_source_rate</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="kt">size_t</span><span class="w"> </span><span class="n">p</span>
+<span class="p">)</span><span class="w"> </span><span class="k">const</span>
+</code></pre></div>
+<hr>
+
+<h3 id="function-projectile_sputtering_charge">function projectile_sputtering_charge</h3>
+<div class="highlight"><pre><span></span><code><span class="kt">double</span><span class="w"> </span><span class="n">Sputtering</span><span class="o">::</span><span class="n">Source</span><span class="o">::</span><span class="n">projectile_sputtering_charge</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="kt">size_t</span><span class="w"> </span><span class="n">p</span>
+<span class="p">)</span><span class="w"> </span><span class="k">const</span>
+</code></pre></div>
+<hr>
+
+<h3 id="function-projectile_sputtering_ion_angle">function projectile_sputtering_ion_angle</h3>
+<div class="highlight"><pre><span></span><code><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">Sputtering</span><span class="o">::</span><span class="n">Source</span><span class="o">::</span><span class="n">projectile_sputtering_ion_angle</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="kt">size_t</span><span class="w"> </span><span class="n">p</span>
+<span class="p">)</span><span class="w"> </span><span class="k">const</span>
+</code></pre></div>
+<hr>
+
+<h3 id="function-projectile_sputtering_ion_energy">function projectile_sputtering_ion_energy</h3>
+<div class="highlight"><pre><span></span><code><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">Sputtering</span><span class="o">::</span><span class="n">Source</span><span class="o">::</span><span class="n">projectile_sputtering_ion_energy</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="kt">size_t</span><span class="w"> </span><span class="n">p</span>
+<span class="p">)</span><span class="w"> </span><span class="k">const</span>
+</code></pre></div>
+<hr>
+
+<h3 id="function-projectile_yield">function projectile_yield</h3>
+<div class="highlight"><pre><span></span><code><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">Sputtering</span><span class="o">::</span><span class="n">Source</span><span class="o">::</span><span class="n">projectile_yield</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="kt">size_t</span><span class="w"> </span><span class="n">p</span>
+<span class="p">)</span><span class="w"> </span><span class="k">const</span>
+</code></pre></div>
+<hr>
+
+<h3 id="function-projectiles">function projectiles</h3>
+<div class="highlight"><pre><span></span><code><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="w"> </span><span class="n">Projectile</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">Sputtering</span><span class="o">::</span><span class="n">Source</span><span class="o">::</span><span class="n">projectiles</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="k">const</span>
+</code></pre></div>
+<p>The species sputtering the wall, the background ions first, and one species' effective yield per idx (frame * <a href="./#function-size"><strong>size()</strong></a> + element), averaged over its charge states. <a href="./#function-yield"><strong>yield()</strong></a> is these weighted by the species' densities over ne.</p>
+<p><strong>Parameters:</strong></p>
+<ul>
+<li><code>p</code> Index of the species in <a href="./#function-projectiles"><strong>projectiles()</strong></a>. </li>
+</ul>
+<p><strong>Returns:</strong></p>
+<p>Its yields. </p>
+<hr>
+
+<h3 id="function-rate">function rate</h3>
+<div class="highlight"><pre><span></span><code><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">Sputtering</span><span class="o">::</span><span class="n">Source</span><span class="o">::</span><span class="n">rate</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="k">const</span>
+</code></pre></div>
+<hr>
+
+<h3 id="function-sample_birth">function sample_birth</h3>
+<div class="highlight"><pre><span></span><code><span class="n">Birth</span><span class="w"> </span><span class="n">Sputtering</span><span class="o">::</span><span class="n">Source</span><span class="o">::</span><span class="n">sample_birth</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="n">pcg32</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">rng</span>
+<span class="p">)</span><span class="w"> </span><span class="k">const</span>
+</code></pre></div>
+<p>Picks where, when and how fast a new sputtered atom starts.</p>
+<p>See the top of this file for the steps. The atom starts on its element's face, moved a thousandth of a cell into the plasma cell so it isn't on the edge of the wall cell, at a uniformly random place along the face and in the element's range of phi. Its direction is from the element's normal at its own phi.</p>
+<p><strong>Parameters:</strong></p>
+<ul>
+<li><code>rng</code> Random number generator of the calling thread. </li>
+</ul>
+<p><strong>Returns:</strong></p>
+<p>The new atom. Its charge (0) and weight are set by the caller. </p>
+<hr>
+
+<h3 id="function-size">function size</h3>
+<div class="highlight"><pre><span></span><code><span class="n">std</span><span class="o">::</span><span class="kt">size_t</span><span class="w"> </span><span class="n">Sputtering</span><span class="o">::</span><span class="n">Source</span><span class="o">::</span><span class="n">size</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="k">const</span>
+</code></pre></div>
+<hr>
+
+<h3 id="function-source_rate">function source_rate</h3>
+<div class="highlight"><pre><span></span><code><span class="kt">double</span><span class="w"> </span><span class="n">Sputtering</span><span class="o">::</span><span class="n">Source</span><span class="o">::</span><span class="n">source_rate</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="k">const</span>
+</code></pre></div>
+<hr>
+
+<h3 id="function-sputtering_area">function sputtering_area</h3>
+<div class="highlight"><pre><span></span><code><span class="kt">double</span><span class="w"> </span><span class="n">Sputtering</span><span class="o">::</span><span class="n">Source</span><span class="o">::</span><span class="n">sputtering_area</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="kt">size_t</span><span class="w"> </span><span class="n">e</span>
+<span class="p">)</span><span class="w"> </span><span class="k">const</span>
+</code></pre></div>
+<p>The area of an element that sputters: its area times its coverage, the share of it made of the impurity (sput_wall_regions; 1 without wall regions). The rates sputtered off it are its ion flux times the yield times this.</p>
+<p><strong>Parameters:</strong></p>
+<ul>
+<li><code>e</code> Index of the element. </li>
+</ul>
+<p><strong>Returns:</strong></p>
+<p>The area (m^2). </p>
+<hr>
+
+<h3 id="function-sputtering_ion_angle">function sputtering_ion_angle</h3>
+<div class="highlight"><pre><span></span><code><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">Sputtering</span><span class="o">::</span><span class="n">Source</span><span class="o">::</span><span class="n">sputtering_ion_angle</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="k">const</span>
+</code></pre></div>
+<hr>
+
+<h3 id="function-sputtering_ion_energy">function sputtering_ion_energy</h3>
+<div class="highlight"><pre><span></span><code><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">Sputtering</span><span class="o">::</span><span class="n">Source</span><span class="o">::</span><span class="n">sputtering_ion_energy</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="k">const</span>
+</code></pre></div>
+<hr>
+
+<h3 id="function-surface">function surface</h3>
+<div class="highlight"><pre><span></span><code><span class="k">const</span><span class="w"> </span><span class="n">Surface</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">Sputtering</span><span class="o">::</span><span class="n">Source</span><span class="o">::</span><span class="n">surface</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="k">const</span>
+</code></pre></div>
+<hr>
+
+<h3 id="function-table">function table</h3>
+<div class="highlight"><pre><span></span><code><span class="k">const</span><span class="w"> </span><span class="n">YieldTable</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">Sputtering</span><span class="o">::</span><span class="n">Source</span><span class="o">::</span><span class="n">table</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="k">const</span>
+</code></pre></div>
+<p>The D+ yield table the source was made with. </p>
+<hr>
+
+<h3 id="function-to_device">function to_device</h3>
+<div class="highlight"><pre><span></span><code><span class="n">SourceDevice</span><span class="w"> </span><span class="n">Sputtering</span><span class="o">::</span><span class="n">Source</span><span class="o">::</span><span class="n">to_device</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">device_id</span><span class="p">,</span>
+<span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">imp_num</span>
+<span class="p">)</span><span class="w"> </span><span class="k">const</span>
+</code></pre></div>
+<p>Copies the source to a GPU, for starting sputtered atoms there with the same routine as the CPU (sample_birth in <a href="../sputtering__hd_8h/"><strong>sputtering_hd.h</strong></a>).</p>
+<p><strong>Parameters:</strong></p>
+<ul>
+<li><code>device_id</code> GPU to copy to. </li>
+<li><code>imp_num</code> Number of particles, so each stands for source_rate / imp_num atoms/s, as on the CPU. </li>
+</ul>
+<p><strong>Returns:</strong></p>
+<p>The copy, to free with free_source. Without CUDA, an empty one. </p>
+<hr>
+
+<h3 id="function-total_rate">function total_rate</h3>
+<div class="highlight"><pre><span></span><code><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">Sputtering</span><span class="o">::</span><span class="n">Source</span><span class="o">::</span><span class="n">total_rate</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="k">const</span>
+</code></pre></div>
+<hr>
+
+<h3 id="function-view">function view</h3>
+<div class="highlight"><pre><span></span><code><span class="n">SourceView</span><span class="w"> </span><span class="n">Sputtering</span><span class="o">::</span><span class="n">Source</span><span class="o">::</span><span class="n">view</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="k">const</span>
+</code></pre></div>
+<p>What sample_birth needs, as flat arrays pointing into this source's own vectors (and its surface's and yield table's), for the routine shared with the GPU.</p>
+<p><strong>Returns:</strong></p>
+<p>The view. </p>
+<hr>
+
+<h3 id="function-yield">function yield</h3>
+<div class="highlight"><pre><span></span><code><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">Sputtering</span><span class="o">::</span><span class="n">Source</span><span class="o">::</span><span class="n">yield</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="k">const</span>
+</code></pre></div>
+<hr>
+
+<hr />
+<p>The documentation for this class was generated from the following file <code>/home/zamp/github/flan/include/sputtering.h</code></p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": [], "search": "../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.d7400e89.min.js"></script>
+      
+        <script src="../../javascripts/mathjax.js"></script>
+      
+        <script src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"></script>
+      
+    
+  </body>
+</html>

@@ -1,0 +1,3659 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+      
+      
+      
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.7">
+    
+    
+      
+        <title>Class Zones::Zones - Flan</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.ec1eaa64.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.ab4e12ef.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../styles/halloween.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#class-zoneszones" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="Flan" class="md-header__button md-logo" aria-label="Flan" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Flan
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Class Zones::Zones
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="Flan" class="md-nav__button md-logo" aria-label="Flan" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Flan
+  </label>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Getting Started
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    User Guide
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    User Guide
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/installation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Installation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/running/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Running Flan
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_3" id="__nav_3_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Backgrounds
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Backgrounds
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/backgrounds/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/backgrounds/gkeyll/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Gkeyll
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/backgrounds/soledge3x/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SOLEDGE3X
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/backgrounds/hermes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    HERMES
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/backgrounds/slab/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Slab
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/sources/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Impurity Sources
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/walls/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Walls and Sputtering Runs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/console-output/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Console Output
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_7" id="__nav_3_7_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Machines
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Machines
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/machines/perlmutter/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Perlmutter
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/machines/omega/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Omega
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Physics
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Physics
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../physics/orbits/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Orbits and the Push
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../physics/collisions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Collisions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../physics/thermal-force/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Thermal Force
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../physics/ionization-recombination/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ionization and Recombination
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../physics/anomalous-diffusion/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Anomalous Diffusion
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_4_6" id="__nav_4_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Plasma-Wall Interaction
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Plasma-Wall Interaction
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../physics/plasma-wall/wall-surfaces/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Wall Surfaces
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../physics/plasma-wall/sheath/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The Sheath
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../physics/plasma-wall/sputtering/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sputtering
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../physics/plasma-wall/redeposition/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Redeposition and Self-Sputtering
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../physics/plasma-wall/reflection/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reflection
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Verification
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Verification
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../verification/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../verification/drifts/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Orbits and Drifts
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../verification/collisions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Collisions and the Thermal Force
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../verification/diffusion/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Anomalous Diffusion
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../verification/sputtering/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sputtering and the Sheath
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../verification/self-sputtering/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Self-Sputtering and Reflection
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/input-options/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Input Options
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/output-file/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Output File
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/tables/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Yield and Reflection Tables
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_6_4" id="__nav_6_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    API
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    API
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../namespaces/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Namespaces
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../annotated/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Classes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../namespace_member_functions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Functions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../files/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Files
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Developer
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Developer
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/cpu-gpu/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CPU and GPU Code
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_7_3" id="__nav_7_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Parallelism
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_7_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Parallelism
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/mpi-parallelism/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MPI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/openmp-layout/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    OpenMP
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/conventions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Conventions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/contributing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Contributing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/gangster-spongebob/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Gangster Spongebob
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../publications/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Publications
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#public-functions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Public Functions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#detailed-description" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Detailed Description
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#public-functions-documentation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Public Functions Documentation
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Public Functions Documentation">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#function-zones-12" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function Zones [1/2]
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-zones-22" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function Zones [2/2]
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-add_zone" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function add_zone
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-any_wedge" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function any_wedge
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-bracket" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function bracket
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-broadcast" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function broadcast
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-center" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function center
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-device_bytes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function device_bytes
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-fill_ghosts-12" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function fill_ghosts [1/2]
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-fill_ghosts-22" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function fill_ghosts [2/2]
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-get_centers" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function get_centers
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-get_core_zones-12" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function get_core_zones [1/2]
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-get_core_zones-22" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function get_core_zones [2/2]
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-get_face" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function get_face
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-get_ghost" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function get_ghost
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-get_ghost_cells" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function get_ghost_cells
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-get_grid_x" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function get_grid_x
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-get_grid_y" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function get_grid_y
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-get_grid_z" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function get_grid_z
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-get_max" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function get_max
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-get_min" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function get_min
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-get_n" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function get_n
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-get_nx" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function get_nx
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-get_nx_all" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function get_nx_all
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-get_ny" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function get_ny
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-get_ny_all" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function get_ny_all
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-get_nz" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function get_nz
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-get_nz_all" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function get_nz_all
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-get_nzones" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function get_nzones
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-get_x" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function get_x
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-get_x_max" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function get_x_max
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-get_x_min" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function get_x_min
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-get_y" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function get_y
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-get_y_max" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function get_y_max
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-get_y_min" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function get_y_min
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-get_z" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function get_z
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-get_z_max" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function get_z_max
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-get_z_min" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function get_z_min
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-has_z_shift" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function has_z_shift
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-is_cartesian" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function is_cartesian
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-is_toroidal" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function is_toroidal
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-is_wedge" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function is_wedge
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-neighbor_index" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function neighbor_index
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-resolve_cell" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function resolve_cell
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-set_cartesian" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function set_cartesian
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-set_face" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function set_face
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-set_toroidal" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function set_toroidal
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-set_y_turn" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function set_y_turn
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-set_z_shift" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function set_z_shift
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-to_device" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function to_device
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-validate" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function validate
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-view" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function view
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-wrap_z" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function wrap_z
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-y_turn" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function y_turn
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-z_period" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function z_period
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-z_shift" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function z_shift
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="class-zoneszones">Class Zones::Zones</h1>
+<p><a href="../annotated/"><strong>ClassList</strong></a> <strong>&gt;</strong> <a href="../namespaceZones/"><strong>Zones</strong></a> <strong>&gt;</strong> <a href="./"><strong>Zones</strong></a></p>
+<p><a href="#detailed-description">More...</a></p>
+<ul>
+<li><code>#include &lt;zones.h&gt;</code></li>
+</ul>
+<h2 id="public-functions">Public Functions</h2>
+<table>
+<thead>
+<tr>
+<th style="text-align: right;">Type</th>
+<th style="text-align: left;">Name</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;"></td>
+<td style="text-align: left;"><a href="#function-zones-12"><strong>Zones</strong></a> () <br></td>
+</tr>
+<tr>
+<td style="text-align: right;"></td>
+<td style="text-align: left;"><a href="#function-zones-22"><strong>Zones</strong></a> (int ghost) <br></td>
+</tr>
+<tr>
+<td style="text-align: right;">int</td>
+<td style="text-align: left;"><a href="#function-add_zone"><strong>add_zone</strong></a> (std::vector&lt; double &gt; x, std::vector&lt; double &gt; y, std::vector&lt; double &gt; z, std::vector&lt; double &gt; grid_x, std::vector&lt; double &gt; grid_y, std::vector&lt; double &gt; grid_z) <br></td>
+</tr>
+<tr>
+<td style="text-align: right;">bool</td>
+<td style="text-align: left;"><a href="#function-any_wedge"><strong>any_wedge</strong></a> () const<br></td>
+</tr>
+<tr>
+<td style="text-align: right;">std::pair&lt; int, int &gt;</td>
+<td style="text-align: left;"><a href="#function-bracket"><strong>bracket</strong></a> (const int zone, const int dim, const double coord) const<br></td>
+</tr>
+<tr>
+<td style="text-align: right;">void</td>
+<td style="text-align: left;"><a href="#function-broadcast"><strong>broadcast</strong></a> (MPI_Comm comm) <br></td>
+</tr>
+<tr>
+<td style="text-align: right;">double</td>
+<td style="text-align: left;"><a href="#function-center"><strong>center</strong></a> (const int zone, const int dim, int i) const<br></td>
+</tr>
+<tr>
+<td style="text-align: right;">std::size_t</td>
+<td style="text-align: left;"><a href="#function-device_bytes"><strong>device_bytes</strong></a> () const<br></td>
+</tr>
+<tr>
+<td style="text-align: right;">void</td>
+<td style="text-align: left;"><a href="#function-fill_ghosts-12"><strong>fill_ghosts</strong></a> (<a href="../classVectors_1_1ZonedVector/"><strong>Vectors::ZonedVector</strong></a>&lt; T &gt; &amp; v) const<br></td>
+</tr>
+<tr>
+<td style="text-align: right;">void</td>
+<td style="text-align: left;"><a href="#function-fill_ghosts-22"><strong>fill_ghosts</strong></a> (<a href="../classVectors_1_1ZonedVector/"><strong>Vectors::ZonedVector</strong></a>&lt; T &gt; &amp; vX, <a href="../classVectors_1_1ZonedVector/"><strong>Vectors::ZonedVector</strong></a>&lt; T &gt; &amp; vY, const double phi_sign) const<br></td>
+</tr>
+<tr>
+<td style="text-align: right;">const std::vector&lt; double &gt; &amp;</td>
+<td style="text-align: left;"><a href="#function-get_centers"><strong>get_centers</strong></a> (const int zone, const int dim) const<br></td>
+</tr>
+<tr>
+<td style="text-align: right;">std::vector&lt; int &gt;</td>
+<td style="text-align: left;"><a href="#function-get_core_zones-12"><strong>get_core_zones</strong></a> () const<br></td>
+</tr>
+<tr>
+<td style="text-align: right;">std::vector&lt; int &gt;</td>
+<td style="text-align: left;"><a href="#function-get_core_zones-22"><strong>get_core_zones</strong></a> (const <a href="../namespaceZones/#enum-face"><strong>Face</strong></a> face) const<br></td>
+</tr>
+<tr>
+<td style="text-align: right;">int</td>
+<td style="text-align: left;"><a href="#function-get_face"><strong>get_face</strong></a> (const int zone, const <a href="../namespaceZones/#enum-face"><strong>Face</strong></a> face) const<br></td>
+</tr>
+<tr>
+<td style="text-align: right;">int</td>
+<td style="text-align: left;"><a href="#function-get_ghost"><strong>get_ghost</strong></a> () const<br></td>
+</tr>
+<tr>
+<td style="text-align: right;">const std::vector&lt; <a href="../structZones_1_1GhostCell/"><strong>GhostCell</strong></a> &gt; &amp;</td>
+<td style="text-align: left;"><a href="#function-get_ghost_cells"><strong>get_ghost_cells</strong></a> () const<br></td>
+</tr>
+<tr>
+<td style="text-align: right;">const std::vector&lt; double &gt; &amp;</td>
+<td style="text-align: left;"><a href="#function-get_grid_x"><strong>get_grid_x</strong></a> (const int zone) const<br></td>
+</tr>
+<tr>
+<td style="text-align: right;">const std::vector&lt; double &gt; &amp;</td>
+<td style="text-align: left;"><a href="#function-get_grid_y"><strong>get_grid_y</strong></a> (const int zone) const<br></td>
+</tr>
+<tr>
+<td style="text-align: right;">const std::vector&lt; double &gt; &amp;</td>
+<td style="text-align: left;"><a href="#function-get_grid_z"><strong>get_grid_z</strong></a> (const int zone) const<br></td>
+</tr>
+<tr>
+<td style="text-align: right;">double</td>
+<td style="text-align: left;"><a href="#function-get_max"><strong>get_max</strong></a> (const int zone, const int dim) const<br></td>
+</tr>
+<tr>
+<td style="text-align: right;">double</td>
+<td style="text-align: left;"><a href="#function-get_min"><strong>get_min</strong></a> (const int zone, const int dim) const<br></td>
+</tr>
+<tr>
+<td style="text-align: right;">int</td>
+<td style="text-align: left;"><a href="#function-get_n"><strong>get_n</strong></a> (const int zone, const int dim) const<br></td>
+</tr>
+<tr>
+<td style="text-align: right;">int</td>
+<td style="text-align: left;"><a href="#function-get_nx"><strong>get_nx</strong></a> (const int zone) const<br></td>
+</tr>
+<tr>
+<td style="text-align: right;">std::vector&lt; int &gt;</td>
+<td style="text-align: left;"><a href="#function-get_nx_all"><strong>get_nx_all</strong></a> () const<br></td>
+</tr>
+<tr>
+<td style="text-align: right;">int</td>
+<td style="text-align: left;"><a href="#function-get_ny"><strong>get_ny</strong></a> (const int zone) const<br></td>
+</tr>
+<tr>
+<td style="text-align: right;">std::vector&lt; int &gt;</td>
+<td style="text-align: left;"><a href="#function-get_ny_all"><strong>get_ny_all</strong></a> () const<br></td>
+</tr>
+<tr>
+<td style="text-align: right;">int</td>
+<td style="text-align: left;"><a href="#function-get_nz"><strong>get_nz</strong></a> (const int zone) const<br></td>
+</tr>
+<tr>
+<td style="text-align: right;">std::vector&lt; int &gt;</td>
+<td style="text-align: left;"><a href="#function-get_nz_all"><strong>get_nz_all</strong></a> () const<br></td>
+</tr>
+<tr>
+<td style="text-align: right;">int</td>
+<td style="text-align: left;"><a href="#function-get_nzones"><strong>get_nzones</strong></a> () const<br></td>
+</tr>
+<tr>
+<td style="text-align: right;">const std::vector&lt; double &gt; &amp;</td>
+<td style="text-align: left;"><a href="#function-get_x"><strong>get_x</strong></a> (const int zone) const<br></td>
+</tr>
+<tr>
+<td style="text-align: right;">double</td>
+<td style="text-align: left;"><a href="#function-get_x_max"><strong>get_x_max</strong></a> (const int zone) const<br></td>
+</tr>
+<tr>
+<td style="text-align: right;">double</td>
+<td style="text-align: left;"><a href="#function-get_x_min"><strong>get_x_min</strong></a> (const int zone) const<br></td>
+</tr>
+<tr>
+<td style="text-align: right;">const std::vector&lt; double &gt; &amp;</td>
+<td style="text-align: left;"><a href="#function-get_y"><strong>get_y</strong></a> (const int zone) const<br></td>
+</tr>
+<tr>
+<td style="text-align: right;">double</td>
+<td style="text-align: left;"><a href="#function-get_y_max"><strong>get_y_max</strong></a> (const int zone) const<br></td>
+</tr>
+<tr>
+<td style="text-align: right;">double</td>
+<td style="text-align: left;"><a href="#function-get_y_min"><strong>get_y_min</strong></a> (const int zone) const<br></td>
+</tr>
+<tr>
+<td style="text-align: right;">const std::vector&lt; double &gt; &amp;</td>
+<td style="text-align: left;"><a href="#function-get_z"><strong>get_z</strong></a> (const int zone) const<br></td>
+</tr>
+<tr>
+<td style="text-align: right;">double</td>
+<td style="text-align: left;"><a href="#function-get_z_max"><strong>get_z_max</strong></a> (const int zone) const<br></td>
+</tr>
+<tr>
+<td style="text-align: right;">double</td>
+<td style="text-align: left;"><a href="#function-get_z_min"><strong>get_z_min</strong></a> (const int zone) const<br></td>
+</tr>
+<tr>
+<td style="text-align: right;">bool</td>
+<td style="text-align: left;"><a href="#function-has_z_shift"><strong>has_z_shift</strong></a> (const int zone) const<br></td>
+</tr>
+<tr>
+<td style="text-align: right;">bool</td>
+<td style="text-align: left;"><a href="#function-is_cartesian"><strong>is_cartesian</strong></a> (const int zone) const<br></td>
+</tr>
+<tr>
+<td style="text-align: right;">bool</td>
+<td style="text-align: left;"><a href="#function-is_toroidal"><strong>is_toroidal</strong></a> (const int zone) const<br></td>
+</tr>
+<tr>
+<td style="text-align: right;">bool</td>
+<td style="text-align: left;"><a href="#function-is_wedge"><strong>is_wedge</strong></a> (const int zone) const<br></td>
+</tr>
+<tr>
+<td style="text-align: right;">int</td>
+<td style="text-align: left;"><a href="#function-neighbor_index"><strong>neighbor_index</strong></a> (const int zone, const int dim, const double coord, const int idx) const<br></td>
+</tr>
+<tr>
+<td style="text-align: right;">std::vector&lt; <a href="../structZones_1_1Cell/"><strong>Cell</strong></a> &gt;</td>
+<td style="text-align: left;"><a href="#function-resolve_cell"><strong>resolve_cell</strong></a> (const <a href="../structZones_1_1Cell/"><strong>Cell</strong></a> &amp; cell) const<br></td>
+</tr>
+<tr>
+<td style="text-align: right;">void</td>
+<td style="text-align: left;"><a href="#function-set_cartesian"><strong>set_cartesian</strong></a> (const int zone) <br></td>
+</tr>
+<tr>
+<td style="text-align: right;">void</td>
+<td style="text-align: left;"><a href="#function-set_face"><strong>set_face</strong></a> (const int zone, const <a href="../namespaceZones/#enum-face"><strong>Face</strong></a> face, const int code) <br></td>
+</tr>
+<tr>
+<td style="text-align: right;">void</td>
+<td style="text-align: left;"><a href="#function-set_toroidal"><strong>set_toroidal</strong></a> (const int zone) <br></td>
+</tr>
+<tr>
+<td style="text-align: right;">void</td>
+<td style="text-align: left;"><a href="#function-set_y_turn"><strong>set_y_turn</strong></a> (const int zone, const double dphi_dy) <br></td>
+</tr>
+<tr>
+<td style="text-align: right;">void</td>
+<td style="text-align: left;"><a href="#function-set_z_shift"><strong>set_z_shift</strong></a> (const int zone, std::vector&lt; double &gt; table) <br></td>
+</tr>
+<tr>
+<td style="text-align: right;"><a href="../structZones_1_1ZonesView/"><strong>ZonesView</strong></a></td>
+<td style="text-align: left;"><a href="#function-to_device"><strong>to_device</strong></a> (int device_id) const<br></td>
+</tr>
+<tr>
+<td style="text-align: right;">void</td>
+<td style="text-align: left;"><a href="#function-validate"><strong>validate</strong></a> () const<br></td>
+</tr>
+<tr>
+<td style="text-align: right;">const <a href="../structZones_1_1ZonesView/"><strong>ZonesView</strong></a> &amp;</td>
+<td style="text-align: left;"><a href="#function-view"><strong>view</strong></a> () const<br></td>
+</tr>
+<tr>
+<td style="text-align: right;">double</td>
+<td style="text-align: left;"><a href="#function-wrap_z"><strong>wrap_z</strong></a> (const int zone, const double z) const<br></td>
+</tr>
+<tr>
+<td style="text-align: right;">double</td>
+<td style="text-align: left;"><a href="#function-y_turn"><strong>y_turn</strong></a> (const int zone) const<br></td>
+</tr>
+<tr>
+<td style="text-align: right;">double</td>
+<td style="text-align: left;"><a href="#function-z_period"><strong>z_period</strong></a> (const int zone) const<br></td>
+</tr>
+<tr>
+<td style="text-align: right;">double</td>
+<td style="text-align: left;"><a href="#function-z_shift"><strong>z_shift</strong></a> (const int zone, const int i, const int j) const<br></td>
+</tr>
+</tbody>
+</table>
+<h2 id="detailed-description">Detailed Description</h2>
+<p>Describes how the simulation volume is split into logically rectangular zones and how the zones connect.</p>
+<p>Each zone has its own computational grid (cell centers and edges in x, y and z). Each face of a zone has a code: a value &gt;= 0 is the zone across that face, where the zone itself means the face is periodic, and a negative value is one of the face_* boundary codes. <a href="./"><strong>Zones</strong></a> that share a face share it entirely and have the same cell indices along it, so a particle crossing a face only needs its coordinate shifted.</p>
+<p>A Gkeyll background is a single zone whose faces come from the *bound_type options. A SOLEDGE3X background has one zone per SOLEDGE3X zone. See <a href="../zones_8cpp/"><strong>zones.cpp</strong></a> for the member function docs. </p>
+<h2 id="public-functions-documentation">Public Functions Documentation</h2>
+<h3 id="function-zones-12">function Zones [1/2]</h3>
+<div class="highlight"><pre><span></span><code><span class="n">Zones</span><span class="o">::</span><span class="n">Zones</span><span class="o">::</span><span class="n">Zones</span><span class="w"> </span><span class="p">()</span><span class="w"> </span>
+</code></pre></div>
+<p>Creates an empty <a href="./"><strong>Zones</strong></a> with no zones and no ghost cells. </p>
+<hr>
+
+<h3 id="function-zones-22">function Zones [2/2]</h3>
+<div class="highlight"><pre><span></span><code><span class="k">explicit</span><span class="w"> </span><span class="n">Zones</span><span class="o">::</span><span class="n">Zones</span><span class="o">::</span><span class="n">Zones</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">ghost</span>
+<span class="p">)</span><span class="w"> </span>
+</code></pre></div>
+<p>Creates an empty <a href="./"><strong>Zones</strong></a> whose zones will have ghost cells.</p>
+<p><strong>Parameters:</strong></p>
+<ul>
+<li><code>ghost</code> Number of ghost cells on each side of every zone. This is the ghost width of the background arrays. </li>
+</ul>
+<hr>
+
+<h3 id="function-add_zone">function add_zone</h3>
+<div class="highlight"><pre><span></span><code><span class="kt">int</span><span class="w"> </span><span class="n">Zones</span><span class="o">::</span><span class="n">Zones</span><span class="o">::</span><span class="n">add_zone</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="n">x</span><span class="p">,</span>
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="n">y</span><span class="p">,</span>
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="n">z</span><span class="p">,</span>
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="n">grid_x</span><span class="p">,</span>
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="n">grid_y</span><span class="p">,</span>
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="n">grid_z</span>
+<span class="p">)</span><span class="w"> </span>
+</code></pre></div>
+<p>Adds a zone with the given grid.</p>
+<p>The cell centers and edges are moved in. Every face of the new zone is absorbing until set with set_face.</p>
+<p><strong>Parameters:</strong></p>
+<ul>
+<li><code>x</code> x cell centers. </li>
+<li><code>y</code> y cell centers. </li>
+<li><code>z</code> z cell centers. </li>
+<li><code>grid_x</code> x cell edges, one more than x. </li>
+<li><code>grid_y</code> y cell edges, one more than y. </li>
+<li><code>grid_z</code> z cell edges, one more than z. </li>
+</ul>
+<p><strong>Returns:</strong></p>
+<p>Index of the new zone. </p>
+<hr>
+
+<h3 id="function-any_wedge">function any_wedge</h3>
+<div class="highlight"><pre><span></span><code><span class="kt">bool</span><span class="w"> </span><span class="n">Zones</span><span class="o">::</span><span class="n">Zones</span><span class="o">::</span><span class="n">any_wedge</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="k">const</span>
+</code></pre></div>
+<p><strong>Returns:</strong></p>
+<p>True if any zone is a toroidal wedge (is_wedge). </p>
+<hr>
+
+<h3 id="function-bracket">function bracket</h3>
+<div class="highlight"><pre><span></span><code><span class="n">std</span><span class="o">::</span><span class="n">pair</span><span class="o">&lt;</span><span class="w"> </span><span class="kt">int</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="n">Zones</span><span class="o">::</span><span class="n">Zones</span><span class="o">::</span><span class="n">bracket</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">zone</span><span class="p">,</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">dim</span><span class="p">,</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">coord</span>
+<span class="p">)</span><span class="w"> </span><span class="k">const</span>
+</code></pre></div>
+<p>Returns the two cells whose centers bracket a coordinate, in one dimension, for interpolating at it.</p>
+<p>This is <a href="../namespaceUtilities/#function-bracket_indices"><strong>Utilities::bracket_indices</strong></a> on the zone's cell centers, which holds at the first or last two cells past the outer centers, except at the edge of a zone with ghost cells. Past the first or last center, if that face is shared with another zone (or periodic), the pair is the ghost cell and the edge cell, so interpolation continues into the zone across the face. The work is done by <a href="./#function-bracket"><strong>Zones::bracket</strong></a> in <a href="../zones__hd_8h/"><strong>zones_hd.h</strong></a>, which the GPU uses too.</p>
+<p><strong>Parameters:</strong></p>
+<ul>
+<li><code>zone</code> Zone the point is in. </li>
+<li><code>dim</code> Dimension: 0 = x, 1 = y, 2 = z. </li>
+<li><code>coord</code> Coordinate of the point in that dimension. </li>
+</ul>
+<p><strong>Returns:</strong></p>
+<p><a href="../namespaceIndices/"><strong>Indices</strong></a> of the lower and upper cells, either of which may be a ghost cell. </p>
+<hr>
+
+<h3 id="function-broadcast">function broadcast</h3>
+<div class="highlight"><pre><span></span><code><span class="kt">void</span><span class="w"> </span><span class="n">Zones</span><span class="o">::</span><span class="n">Zones</span><span class="o">::</span><span class="n">broadcast</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="n">MPI_Comm</span><span class="w"> </span><span class="n">comm</span>
+<span class="p">)</span><span class="w"> </span>
+</code></pre></div>
+<p>Broadcasts the zones from rank 0 to every other rank.</p>
+<p>Must be called by every rank in comm. The other ranks' zones are overwritten with rank 0's.</p>
+<p><strong>Parameters:</strong></p>
+<ul>
+<li><code>comm</code> MPI communicator to broadcast over. </li>
+</ul>
+<hr>
+
+<h3 id="function-center">function center</h3>
+<div class="highlight"><pre><span></span><code><span class="kt">double</span><span class="w"> </span><span class="n">Zones</span><span class="o">::</span><span class="n">Zones</span><span class="o">::</span><span class="n">center</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">zone</span><span class="p">,</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">dim</span><span class="p">,</span>
+<span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">i</span>
+<span class="p">)</span><span class="w"> </span><span class="k">const</span>
+</code></pre></div>
+<p>Returns the coordinate of a cell center in a zone's frame, including ghost cells.</p>
+<p>An interior cell's center is just its center. A ghost cell's center is the center of the cell it's a copy of in the zone across the face, shifted into this zone's frame, e.g., past the max face it's max(this zone) + (center - min(other zone)). This works for any cell widths, and steps through neighbors thinner than the ghost width the same way resolve_cell does. A ghost cell past a boundary (absorbing, core or wall) face has no center, which stops the run with <a href="../namespaceErrors/#function-fatal_error"><strong>Errors::fatal_error</strong></a>.</p>
+<p>Within the ghost width the center comes from the table in the flat arrays (<a href="./#function-center"><strong>Zones::center</strong></a> in <a href="../zones__hd_8h/"><strong>zones_hd.h</strong></a>, which the GPU uses too). Further out it's found by stepping across faces (step_to_center), which is also how the table is filled.</p>
+<p><strong>Parameters:</strong></p>
+<ul>
+<li><code>zone</code> Zone index. </li>
+<li><code>dim</code> Dimension: 0 = x, 1 = y, 2 = z. </li>
+<li><code>i</code> <a href="../structZones_1_1Cell/"><strong>Cell</strong></a> index, which may be a ghost cell index. </li>
+</ul>
+<p><strong>Returns:</strong></p>
+<p>Coordinate of the cell center. </p>
+<hr>
+
+<h3 id="function-device_bytes">function device_bytes</h3>
+<div class="highlight"><pre><span></span><code><span class="n">std</span><span class="o">::</span><span class="kt">size_t</span><span class="w"> </span><span class="n">Zones</span><span class="o">::</span><span class="n">Zones</span><span class="o">::</span><span class="n">device_bytes</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="k">const</span>
+</code></pre></div>
+<p>Copies the flat arrays (<a href="./#function-view"><strong>view()</strong></a>) to a GPU.</p>
+<p><strong>Parameters:</strong></p>
+<ul>
+<li><code>device_id</code> ID of the GPU to copy to. </li>
+</ul>
+<p><strong>Returns:</strong></p>
+<p>The same view with pointers to the GPU's copies, to be freed with free_zones. Stops the run if GPU support wasn't compiled in. How much GPU memory to_device takes: the flat arrays it copies.</p>
+<p><strong>Returns:</strong></p>
+<p>Bytes. </p>
+<hr>
+
+<h3 id="function-fill_ghosts-12">function fill_ghosts [1/2]</h3>
+<div class="highlight"><pre><span></span><code><span class="k">template</span><span class="o">&lt;</span><span class="k">typename</span><span class="w"> </span><span class="nc">T</span><span class="o">&gt;</span>
+<span class="kt">void</span><span class="w"> </span><span class="n">Zones</span><span class="o">::</span><span class="n">Zones</span><span class="o">::</span><span class="n">fill_ghosts</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="n">Vectors</span><span class="o">::</span><span class="n">ZonedVector</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">T</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">v</span>
+<span class="p">)</span><span class="w"> </span><span class="k">const</span>
+</code></pre></div>
+<p>Fills the ghost cells of a ZonedVector from the zones around them.</p>
+<p>Each ghost cell gets the value (or average of values) of its sources from resolve_cell, for every entry of the leading dimension (e.g., every time frame). Copying is correct for scalars, and for Cartesian vectors as long as no zone is a toroidal wedge (see is_wedge), since crossing a face only shifts a computational coordinate by a constant. On a wedge, the (X, Y) parts of Cartesian vectors need the overload that rotates them. The sources are found the first time this is called and reused after that.</p>
+<p>v must have the same zones and ghost width as this, otherwise the run is stopped with <a href="../namespaceErrors/#function-fatal_error"><strong>Errors::fatal_error</strong></a>. Without ghost cells (e.g., a Gkeyll background) this does nothing.</p>
+<p><strong>Template parameters:</strong></p>
+<ul>
+<li><code>T</code> Type of the values. </li>
+</ul>
+<p><strong>Parameters:</strong></p>
+<ul>
+<li><code>v</code> Vector whose ghost cells are filled. </li>
+</ul>
+<hr>
+
+<h3 id="function-fill_ghosts-22">function fill_ghosts [2/2]</h3>
+<div class="highlight"><pre><span></span><code><span class="k">template</span><span class="o">&lt;</span><span class="k">typename</span><span class="w"> </span><span class="nc">T</span><span class="o">&gt;</span>
+<span class="kt">void</span><span class="w"> </span><span class="n">Zones</span><span class="o">::</span><span class="n">Zones</span><span class="o">::</span><span class="n">fill_ghosts</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="n">Vectors</span><span class="o">::</span><span class="n">ZonedVector</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">T</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">vX</span><span class="p">,</span>
+<span class="w">    </span><span class="n">Vectors</span><span class="o">::</span><span class="n">ZonedVector</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">T</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">vY</span><span class="p">,</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">phi_sign</span>
+<span class="p">)</span><span class="w"> </span><span class="k">const</span>
+</code></pre></div>
+<p>Fills the ghost cells of the X and Y components of a Cartesian vector (e.g., B, E or the reciprocal basis vectors), rotating them on a toroidal wedge.</p>
+<p>On a zone whose z is the toroidal angle (see set_toroidal), a ghost cell's source can be at a different toroidal angle than the ghost itself: past a periodic z face of a wedge 2 pi / 5 wide, the ghost is the source moved a fifth of the way around the torus. The source's Cartesian vector is then rotated about Z by phi_sign (z_ghost - z_source) before it's copied, so the ghost holds the vector at its own position. Sources are rotated one at a time before averaging. The angles are the cell centers along z, continued across faces for the ghost (see center).</p>
+<p>Without a wedge (any_wedge), the rotation would be by 0 or a whole turn, so the components are copied as fill_ghosts(v) does, bit for bit. The Z component is a scalar under the rotation and uses fill_ghosts(v).</p>
+<p><strong>Template parameters:</strong></p>
+<ul>
+<li><code>T</code> Type of the values. </li>
+</ul>
+<p><strong>Parameters:</strong></p>
+<ul>
+<li><code>vX</code> X component of the vector, ghost cells filled in place. </li>
+<li><code>vY</code> Y component of the vector, ghost cells filled in place. </li>
+<li><code>phi_sign</code> +1 if (R, z, Z) is right handed, -1 if not (see <a href="../classBackground_1_1Background/#function-get_phi_sign"><strong>Background::Background::get_phi_sign</strong></a>). </li>
+</ul>
+<hr>
+
+<h3 id="function-get_centers">function get_centers</h3>
+<div class="highlight"><pre><span></span><code><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">Zones</span><span class="o">::</span><span class="n">Zones</span><span class="o">::</span><span class="n">get_centers</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">zone</span><span class="p">,</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">dim</span>
+<span class="p">)</span><span class="w"> </span><span class="k">const</span>
+</code></pre></div>
+<p>Returns a zone's cell centers in one dimension.</p>
+<p><strong>Parameters:</strong></p>
+<ul>
+<li><code>zone</code> Zone index. </li>
+<li><code>dim</code> Dimension: 0 = x, 1 = y, 2 = z. </li>
+</ul>
+<p><strong>Returns:</strong></p>
+<p>The cell centers, without ghost cells. </p>
+<hr>
+
+<h3 id="function-get_core_zones-12">function get_core_zones [1/2]</h3>
+<div class="highlight"><pre><span></span><code><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="n">Zones</span><span class="o">::</span><span class="n">Zones</span><span class="o">::</span><span class="n">get_core_zones</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="k">const</span>
+</code></pre></div>
+<p>Returns the zones that have at least one core face, in increasing order.</p>
+<p>These are the zones a particle can be put back into when it hits a core boundary.</p>
+<p><strong>Returns:</strong></p>
+<p><a href="../namespaceIndices/"><strong>Indices</strong></a> of the core zones. </p>
+<hr>
+
+<h3 id="function-get_core_zones-22">function get_core_zones [2/2]</h3>
+<div class="highlight"><pre><span></span><code><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="n">Zones</span><span class="o">::</span><span class="n">Zones</span><span class="o">::</span><span class="n">get_core_zones</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="n">Face</span><span class="w"> </span><span class="n">face</span>
+<span class="p">)</span><span class="w"> </span><span class="k">const</span>
+</code></pre></div>
+<p>Returns the zones whose given face is a core face, in increasing order.</p>
+<p>A particle that hits a core face is put back on one of the core faces of the same kind (e.g., any xmin core face), which these are.</p>
+<p><strong>Parameters:</strong></p>
+<ul>
+<li><code>face</code> Face to check. </li>
+</ul>
+<p><strong>Returns:</strong></p>
+<p><a href="../namespaceIndices/"><strong>Indices</strong></a> of the zones. </p>
+<hr>
+
+<h3 id="function-get_face">function get_face</h3>
+<div class="highlight"><pre><span></span><code><span class="kt">int</span><span class="w"> </span><span class="n">Zones</span><span class="o">::</span><span class="n">Zones</span><span class="o">::</span><span class="n">get_face</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">zone</span><span class="p">,</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="n">Face</span><span class="w"> </span><span class="n">face</span>
+<span class="p">)</span><span class="w"> </span><span class="k">const</span>
+</code></pre></div>
+<p>Returns the code of one face of a zone.</p>
+<p><strong>Parameters:</strong></p>
+<ul>
+<li><code>zone</code> Zone index. </li>
+<li><code>face</code> Face to get. </li>
+</ul>
+<p><strong>Returns:</strong></p>
+<p>Zone across the face (&gt;= 0, the zone itself for periodic), face_absorbing, face_core, face_wall or face_lcfs. </p>
+<hr>
+
+<h3 id="function-get_ghost">function get_ghost</h3>
+<div class="highlight"><pre><span></span><code><span class="kt">int</span><span class="w"> </span><span class="n">Zones</span><span class="o">::</span><span class="n">Zones</span><span class="o">::</span><span class="n">get_ghost</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="k">const</span>
+</code></pre></div>
+<hr>
+
+<h3 id="function-get_ghost_cells">function get_ghost_cells</h3>
+<div class="highlight"><pre><span></span><code><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="w"> </span><span class="n">GhostCell</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">Zones</span><span class="o">::</span><span class="n">Zones</span><span class="o">::</span><span class="n">get_ghost_cells</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="k">const</span>
+</code></pre></div>
+<p>Returns every ghost cell of every zone and its sources (see resolve_cell), the same ones fill_ghosts uses.</p>
+<p><strong>Returns:</strong></p>
+<p>The ghost cells. </p>
+<hr>
+
+<h3 id="function-get_grid_x">function get_grid_x</h3>
+<div class="highlight"><pre><span></span><code><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">Zones</span><span class="o">::</span><span class="n">Zones</span><span class="o">::</span><span class="n">get_grid_x</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">zone</span>
+<span class="p">)</span><span class="w"> </span><span class="k">const</span>
+</code></pre></div>
+<hr>
+
+<h3 id="function-get_grid_y">function get_grid_y</h3>
+<div class="highlight"><pre><span></span><code><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">Zones</span><span class="o">::</span><span class="n">Zones</span><span class="o">::</span><span class="n">get_grid_y</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">zone</span>
+<span class="p">)</span><span class="w"> </span><span class="k">const</span>
+</code></pre></div>
+<hr>
+
+<h3 id="function-get_grid_z">function get_grid_z</h3>
+<div class="highlight"><pre><span></span><code><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">Zones</span><span class="o">::</span><span class="n">Zones</span><span class="o">::</span><span class="n">get_grid_z</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">zone</span>
+<span class="p">)</span><span class="w"> </span><span class="k">const</span>
+</code></pre></div>
+<hr>
+
+<h3 id="function-get_max">function get_max</h3>
+<div class="highlight"><pre><span></span><code><span class="kt">double</span><span class="w"> </span><span class="n">Zones</span><span class="o">::</span><span class="n">Zones</span><span class="o">::</span><span class="n">get_max</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">zone</span><span class="p">,</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">dim</span>
+<span class="p">)</span><span class="w"> </span><span class="k">const</span>
+</code></pre></div>
+<hr>
+
+<h3 id="function-get_min">function get_min</h3>
+<div class="highlight"><pre><span></span><code><span class="kt">double</span><span class="w"> </span><span class="n">Zones</span><span class="o">::</span><span class="n">Zones</span><span class="o">::</span><span class="n">get_min</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">zone</span><span class="p">,</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">dim</span>
+<span class="p">)</span><span class="w"> </span><span class="k">const</span>
+</code></pre></div>
+<hr>
+
+<h3 id="function-get_n">function get_n</h3>
+<div class="highlight"><pre><span></span><code><span class="kt">int</span><span class="w"> </span><span class="n">Zones</span><span class="o">::</span><span class="n">Zones</span><span class="o">::</span><span class="n">get_n</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">zone</span><span class="p">,</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">dim</span>
+<span class="p">)</span><span class="w"> </span><span class="k">const</span>
+</code></pre></div>
+<hr>
+
+<h3 id="function-get_nx">function get_nx</h3>
+<div class="highlight"><pre><span></span><code><span class="kt">int</span><span class="w"> </span><span class="n">Zones</span><span class="o">::</span><span class="n">Zones</span><span class="o">::</span><span class="n">get_nx</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">zone</span>
+<span class="p">)</span><span class="w"> </span><span class="k">const</span>
+</code></pre></div>
+<hr>
+
+<h3 id="function-get_nx_all">function get_nx_all</h3>
+<div class="highlight"><pre><span></span><code><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="n">Zones</span><span class="o">::</span><span class="n">Zones</span><span class="o">::</span><span class="n">get_nx_all</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="k">const</span>
+</code></pre></div>
+<hr>
+
+<h3 id="function-get_ny">function get_ny</h3>
+<div class="highlight"><pre><span></span><code><span class="kt">int</span><span class="w"> </span><span class="n">Zones</span><span class="o">::</span><span class="n">Zones</span><span class="o">::</span><span class="n">get_ny</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">zone</span>
+<span class="p">)</span><span class="w"> </span><span class="k">const</span>
+</code></pre></div>
+<hr>
+
+<h3 id="function-get_ny_all">function get_ny_all</h3>
+<div class="highlight"><pre><span></span><code><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="n">Zones</span><span class="o">::</span><span class="n">Zones</span><span class="o">::</span><span class="n">get_ny_all</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="k">const</span>
+</code></pre></div>
+<hr>
+
+<h3 id="function-get_nz">function get_nz</h3>
+<div class="highlight"><pre><span></span><code><span class="kt">int</span><span class="w"> </span><span class="n">Zones</span><span class="o">::</span><span class="n">Zones</span><span class="o">::</span><span class="n">get_nz</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">zone</span>
+<span class="p">)</span><span class="w"> </span><span class="k">const</span>
+</code></pre></div>
+<hr>
+
+<h3 id="function-get_nz_all">function get_nz_all</h3>
+<div class="highlight"><pre><span></span><code><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="n">Zones</span><span class="o">::</span><span class="n">Zones</span><span class="o">::</span><span class="n">get_nz_all</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="k">const</span>
+</code></pre></div>
+<hr>
+
+<h3 id="function-get_nzones">function get_nzones</h3>
+<div class="highlight"><pre><span></span><code><span class="kt">int</span><span class="w"> </span><span class="n">Zones</span><span class="o">::</span><span class="n">Zones</span><span class="o">::</span><span class="n">get_nzones</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="k">const</span>
+</code></pre></div>
+<hr>
+
+<h3 id="function-get_x">function get_x</h3>
+<div class="highlight"><pre><span></span><code><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">Zones</span><span class="o">::</span><span class="n">Zones</span><span class="o">::</span><span class="n">get_x</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">zone</span>
+<span class="p">)</span><span class="w"> </span><span class="k">const</span>
+</code></pre></div>
+<hr>
+
+<h3 id="function-get_x_max">function get_x_max</h3>
+<div class="highlight"><pre><span></span><code><span class="kt">double</span><span class="w"> </span><span class="n">Zones</span><span class="o">::</span><span class="n">Zones</span><span class="o">::</span><span class="n">get_x_max</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">zone</span>
+<span class="p">)</span><span class="w"> </span><span class="k">const</span>
+</code></pre></div>
+<hr>
+
+<h3 id="function-get_x_min">function get_x_min</h3>
+<div class="highlight"><pre><span></span><code><span class="kt">double</span><span class="w"> </span><span class="n">Zones</span><span class="o">::</span><span class="n">Zones</span><span class="o">::</span><span class="n">get_x_min</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">zone</span>
+<span class="p">)</span><span class="w"> </span><span class="k">const</span>
+</code></pre></div>
+<hr>
+
+<h3 id="function-get_y">function get_y</h3>
+<div class="highlight"><pre><span></span><code><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">Zones</span><span class="o">::</span><span class="n">Zones</span><span class="o">::</span><span class="n">get_y</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">zone</span>
+<span class="p">)</span><span class="w"> </span><span class="k">const</span>
+</code></pre></div>
+<hr>
+
+<h3 id="function-get_y_max">function get_y_max</h3>
+<div class="highlight"><pre><span></span><code><span class="kt">double</span><span class="w"> </span><span class="n">Zones</span><span class="o">::</span><span class="n">Zones</span><span class="o">::</span><span class="n">get_y_max</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">zone</span>
+<span class="p">)</span><span class="w"> </span><span class="k">const</span>
+</code></pre></div>
+<hr>
+
+<h3 id="function-get_y_min">function get_y_min</h3>
+<div class="highlight"><pre><span></span><code><span class="kt">double</span><span class="w"> </span><span class="n">Zones</span><span class="o">::</span><span class="n">Zones</span><span class="o">::</span><span class="n">get_y_min</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">zone</span>
+<span class="p">)</span><span class="w"> </span><span class="k">const</span>
+</code></pre></div>
+<hr>
+
+<h3 id="function-get_z">function get_z</h3>
+<div class="highlight"><pre><span></span><code><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">Zones</span><span class="o">::</span><span class="n">Zones</span><span class="o">::</span><span class="n">get_z</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">zone</span>
+<span class="p">)</span><span class="w"> </span><span class="k">const</span>
+</code></pre></div>
+<hr>
+
+<h3 id="function-get_z_max">function get_z_max</h3>
+<div class="highlight"><pre><span></span><code><span class="kt">double</span><span class="w"> </span><span class="n">Zones</span><span class="o">::</span><span class="n">Zones</span><span class="o">::</span><span class="n">get_z_max</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">zone</span>
+<span class="p">)</span><span class="w"> </span><span class="k">const</span>
+</code></pre></div>
+<hr>
+
+<h3 id="function-get_z_min">function get_z_min</h3>
+<div class="highlight"><pre><span></span><code><span class="kt">double</span><span class="w"> </span><span class="n">Zones</span><span class="o">::</span><span class="n">Zones</span><span class="o">::</span><span class="n">get_z_min</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">zone</span>
+<span class="p">)</span><span class="w"> </span><span class="k">const</span>
+</code></pre></div>
+<hr>
+
+<h3 id="function-has_z_shift">function has_z_shift</h3>
+<div class="highlight"><pre><span></span><code><span class="kt">bool</span><span class="w"> </span><span class="n">Zones</span><span class="o">::</span><span class="n">Zones</span><span class="o">::</span><span class="n">has_z_shift</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">zone</span>
+<span class="p">)</span><span class="w"> </span><span class="k">const</span>
+</code></pre></div>
+<p><strong>Parameters:</strong></p>
+<ul>
+<li><code>zone</code> Zone to check. </li>
+</ul>
+<p><strong>Returns:</strong></p>
+<p>True if the zone has a zShift table (see set_z_shift). </p>
+<hr>
+
+<h3 id="function-is_cartesian">function is_cartesian</h3>
+<div class="highlight"><pre><span></span><code><span class="kt">bool</span><span class="w"> </span><span class="n">Zones</span><span class="o">::</span><span class="n">Zones</span><span class="o">::</span><span class="n">is_cartesian</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">zone</span>
+<span class="p">)</span><span class="w"> </span><span class="k">const</span>
+</code></pre></div>
+<p><strong>Parameters:</strong></p>
+<ul>
+<li><code>zone</code> Zone to check. </li>
+</ul>
+<p><strong>Returns:</strong></p>
+<p>True if the zone's coordinates are Cartesian (set_cartesian). </p>
+<hr>
+
+<h3 id="function-is_toroidal">function is_toroidal</h3>
+<div class="highlight"><pre><span></span><code><span class="kt">bool</span><span class="w"> </span><span class="n">Zones</span><span class="o">::</span><span class="n">Zones</span><span class="o">::</span><span class="n">is_toroidal</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">zone</span>
+<span class="p">)</span><span class="w"> </span><span class="k">const</span>
+</code></pre></div>
+<p><strong>Parameters:</strong></p>
+<ul>
+<li><code>zone</code> Zone to check. </li>
+</ul>
+<p><strong>Returns:</strong></p>
+<p>True if the zone's z is the toroidal angle (set_toroidal). </p>
+<hr>
+
+<h3 id="function-is_wedge">function is_wedge</h3>
+<div class="highlight"><pre><span></span><code><span class="kt">bool</span><span class="w"> </span><span class="n">Zones</span><span class="o">::</span><span class="n">Zones</span><span class="o">::</span><span class="n">is_wedge</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">zone</span>
+<span class="p">)</span><span class="w"> </span><span class="k">const</span>
+</code></pre></div>
+<p>Whether a zone is a toroidal wedge: its z is the toroidal angle, it's periodic in z, and its period isn't a whole turn (to within 1e-9 of 2 pi). Only then do vectors need rotating across its z faces, since on a whole torus the rotation is by 2 pi.</p>
+<p><strong>Parameters:</strong></p>
+<ul>
+<li><code>zone</code> Zone to check. </li>
+</ul>
+<p><strong>Returns:</strong></p>
+<p>True if the zone is a wedge of the torus. </p>
+<hr>
+
+<h3 id="function-neighbor_index">function neighbor_index</h3>
+<div class="highlight"><pre><span></span><code><span class="kt">int</span><span class="w"> </span><span class="n">Zones</span><span class="o">::</span><span class="n">Zones</span><span class="o">::</span><span class="n">neighbor_index</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">zone</span><span class="p">,</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">dim</span><span class="p">,</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">coord</span><span class="p">,</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">idx</span>
+<span class="p">)</span><span class="w"> </span><span class="k">const</span>
+</code></pre></div>
+<p>Returns the cell to interpolate towards from a particle's cell, in one dimension.</p>
+<p>This is <a href="../namespaceUtilities/#function-get_neighbor_index"><strong>Utilities::get_neighbor_index</strong></a> (the neighbor on the side of the cell center the particle is on, or the inward neighbor at the edge of the zone), except at the edge of a zone with ghost cells. If the particle is on the outer side of an edge cell's center and that face is shared with another zone (or periodic), the ghost cell (-1 or the number of cells) is returned, so interpolation continues into the zone across the face. Without ghost cells this is exactly <a href="../namespaceUtilities/#function-get_neighbor_index"><strong>Utilities::get_neighbor_index</strong></a>. The work is done by <a href="./#function-neighbor_index"><strong>Zones::neighbor_index</strong></a> in <a href="../zones__hd_8h/"><strong>zones_hd.h</strong></a>, which the GPU uses too.</p>
+<p><strong>Parameters:</strong></p>
+<ul>
+<li><code>zone</code> Zone the particle is in. </li>
+<li><code>dim</code> Dimension: 0 = x, 1 = y, 2 = z. </li>
+<li><code>coord</code> Particle's coordinate in that dimension. </li>
+<li><code>idx</code> Index of the cell the particle is in. </li>
+</ul>
+<p><strong>Returns:</strong></p>
+<p>Index of the neighboring cell, which may be a ghost cell. </p>
+<hr>
+
+<h3 id="function-resolve_cell">function resolve_cell</h3>
+<div class="highlight"><pre><span></span><code><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="w"> </span><span class="n">Cell</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="n">Zones</span><span class="o">::</span><span class="n">Zones</span><span class="o">::</span><span class="n">resolve_cell</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="n">Cell</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">cell</span>
+<span class="p">)</span><span class="w"> </span><span class="k">const</span>
+</code></pre></div>
+<p>Finds the interior cells that a cell's value comes from.</p>
+<p>An interior cell is its own source. A ghost cell past one face is a copy of the cell it lands on after stepping across the faces (see step_across). A ghost cell past faces in two or three dimensions (a corner ghost) is stepped across in every order of those dimensions, and its sources are the different cells reached:</p>
+<ul>
+<li>Normally every order reaches the same cell, which is the source.</li>
+<li>If some orders hit a boundary (absorbing, core or wall) face, the cells the others reach are used.</li>
+<li>If orders reach different cells, as at an X-point where the cells meeting there aren't a regular 2x2 block, the value is the average of them.</li>
+</ul>
+<p>If no order reaches an interior cell (e.g., past an absorbing face), the source is the nearest interior cell of the cell's own zone, so the ghost copies the edge of the zone.</p>
+<p><strong>Parameters:</strong></p>
+<ul>
+<li><code>cell</code> <a href="../structZones_1_1Cell/"><strong>Cell</strong></a> to resolve. </li>
+</ul>
+<p><strong>Returns:</strong></p>
+<p>The interior cells whose average is the cell's value. </p>
+<hr>
+
+<h3 id="function-set_cartesian">function set_cartesian</h3>
+<div class="highlight"><pre><span></span><code><span class="kt">void</span><span class="w"> </span><span class="n">Zones</span><span class="o">::</span><span class="n">Zones</span><span class="o">::</span><span class="n">set_cartesian</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">zone</span>
+<span class="p">)</span><span class="w"> </span>
+</code></pre></div>
+<p>Marks a zone as Cartesian: its x, y and z are the Cartesian X, Y and Z in meters, as on the straight slab. Wall surfaces on its faces (<a href="../classSputtering_1_1Surface/"><strong>Sputtering::Surface</strong></a>) can then be found without a toroidal angle. Gkeyll zones aren't Cartesian, even though their z is a length, since x and y there are flux coordinates.</p>
+<p><strong>Parameters:</strong></p>
+<ul>
+<li><code>zone</code> Zone whose coordinates are Cartesian. </li>
+</ul>
+<hr>
+
+<h3 id="function-set_face">function set_face</h3>
+<div class="highlight"><pre><span></span><code><span class="kt">void</span><span class="w"> </span><span class="n">Zones</span><span class="o">::</span><span class="n">Zones</span><span class="o">::</span><span class="n">set_face</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">zone</span><span class="p">,</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="n">Face</span><span class="w"> </span><span class="n">face</span><span class="p">,</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">code</span>
+<span class="p">)</span><span class="w"> </span>
+</code></pre></div>
+<p>Sets the code of one face of a zone.</p>
+<p><strong>Parameters:</strong></p>
+<ul>
+<li><code>zone</code> Zone index. </li>
+<li><code>face</code> Face to set. </li>
+<li><code>code</code> Zone across the face (&gt;= 0, the zone itself for periodic), face_absorbing, face_core, face_wall or face_lcfs. </li>
+</ul>
+<hr>
+
+<h3 id="function-set_toroidal">function set_toroidal</h3>
+<div class="highlight"><pre><span></span><code><span class="kt">void</span><span class="w"> </span><span class="n">Zones</span><span class="o">::</span><span class="n">Zones</span><span class="o">::</span><span class="n">set_toroidal</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">zone</span>
+<span class="p">)</span><span class="w"> </span>
+</code></pre></div>
+<p>Marks a zone's z as the toroidal angle in radians, as on SOLEDGE3X and HERMES grids (not Gkeyll or the slab, where z is a length).</p>
+<p>Cartesian vectors then turn with z: a vector at angle z moved to angle z' is rotated about Z by phi_sign (z' - z). This matters when the zone is a wedge (is_wedge), whose periodic z faces join points that are a wedge's width apart around the torus, so ghost cells (fill_ghosts(vX, vY, phi_sign)) and particles that wrap in z (<a href="../namespaceBoundary/#function-check_bounds_cpu"><strong>Boundary::check_bounds_cpu</strong></a>) rotate their vectors.</p>
+<p><strong>Parameters:</strong></p>
+<ul>
+<li><code>zone</code> Zone whose z is the toroidal angle. </li>
+</ul>
+<hr>
+
+<h3 id="function-set_y_turn">function set_y_turn</h3>
+<div class="highlight"><pre><span></span><code><span class="kt">void</span><span class="w"> </span><span class="n">Zones</span><span class="o">::</span><span class="n">Zones</span><span class="o">::</span><span class="n">set_y_turn</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">zone</span><span class="p">,</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">dphi_dy</span>
+<span class="p">)</span><span class="w"> </span>
+</code></pre></div>
+<p>Marks a zone whose periodic y faces join points a toroidal wedge apart, as on a Gkeyll grid, where y is a field-line label and the toroidal angle changes by dphi_dy per unit y at fixed x and z. A particle that wraps in y is moved the wedge's width around the torus, so its Cartesian velocity is turned about Z with it (see Boundary::check_bounds). Unlike set_toroidal, y isn't an angle itself, so nothing else about the zone changes.</p>
+<p>Gkeyll backgrounds have no ghost cells, so interpolation never reaches across the y faces and ghost values don't need turning.</p>
+<p><strong>Parameters:</strong></p>
+<ul>
+<li><code>zone</code> Zone to mark. </li>
+<li><code>dphi_dy</code> Toroidal angle per unit y (rad), as the toroidal angle of the points (<a href="../classBackground_1_1Background/#function-get_tor_angle"><strong>Background::Background::get_tor_angle</strong></a>) runs: X = R cos(phi), Y = R sin(phi). </li>
+</ul>
+<hr>
+
+<h3 id="function-set_z_shift">function set_z_shift</h3>
+<div class="highlight"><pre><span></span><code><span class="kt">void</span><span class="w"> </span><span class="n">Zones</span><span class="o">::</span><span class="n">Zones</span><span class="o">::</span><span class="n">set_z_shift</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">zone</span><span class="p">,</span>
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="n">table</span>
+<span class="p">)</span><span class="w"> </span>
+</code></pre></div>
+<p>Sets a zone's field-line shift table, for field-aligned interpolation and derivatives on a shifted-metric grid (e.g., BOUT++/HERMES).</p>
+<p>On such a grid z is the toroidal angle, and the field line through cell (i, j) at angle z passes through cell (i, j + 1) at angle z + zShift(i, j + 1) - zShift(i, j). Turbulence is stretched along the field, so a quantity at (i, j + 1) is far better matched by its value along the field line than at the same z, which may be many toroidal cells (or several turns of a toroidal wedge) away.</p>
+<p>The table covers the zone's cells including the ghost cells, as (nx + 2 ghost) x (ny + 2 ghost) values in C order with ghost index -ghost first. A ghost cell's value must continue the field line from the zone's own cells (e.g., include the core's twist across the branch cut), since the ghost cells' plasma values are copied at the same z from the zone they come from. The zone's z faces must be periodic to itself, since shifted points are wrapped in z.</p>
+<p><strong>Parameters:</strong></p>
+<ul>
+<li><code>zone</code> Zone to set the table for. </li>
+<li><code>table</code> zShift (radians of z) on the zone's cells and ghosts. </li>
+</ul>
+<hr>
+
+<h3 id="function-to_device">function to_device</h3>
+<div class="highlight"><pre><span></span><code><span class="n">ZonesView</span><span class="w"> </span><span class="n">Zones</span><span class="o">::</span><span class="n">Zones</span><span class="o">::</span><span class="n">to_device</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">device_id</span>
+<span class="p">)</span><span class="w"> </span><span class="k">const</span>
+</code></pre></div>
+<hr>
+
+<h3 id="function-validate">function validate</h3>
+<div class="highlight"><pre><span></span><code><span class="kt">void</span><span class="w"> </span><span class="n">Zones</span><span class="o">::</span><span class="n">Zones</span><span class="o">::</span><span class="n">validate</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="k">const</span>
+</code></pre></div>
+<p>Checks that the zones are consistent, stopping the run with <a href="../namespaceErrors/#function-fatal_error"><strong>Errors::fatal_error</strong></a> if not.</p>
+<p>For every zone, the cell centers and edges must be the right sizes and the edges increasing. Every face code must be a valid zone or face_* code. A face shared with another zone must be shared both ways (the opposite face of the zone across it points back), and the two zones must have the same cell edges along the face. A periodic face (the zone itself) may have a non-periodic opposite face. That's what lets a particle cross the face by only shifting the coordinate normal to it. </p>
+<hr>
+
+<h3 id="function-view">function view</h3>
+<div class="highlight"><pre><span></span><code><span class="k">const</span><span class="w"> </span><span class="n">ZonesView</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">Zones</span><span class="o">::</span><span class="n">Zones</span><span class="o">::</span><span class="n">view</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="k">const</span>
+</code></pre></div>
+<p>The zones as flat arrays on the host, for the functions in <a href="../zones__hd_8h/"><strong>zones_hd.h</strong></a>. The view is valid until the zones next change.</p>
+<p><strong>Returns:</strong></p>
+<p>The view. </p>
+<hr>
+
+<h3 id="function-wrap_z">function wrap_z</h3>
+<div class="highlight"><pre><span></span><code><span class="kt">double</span><span class="w"> </span><span class="n">Zones</span><span class="o">::</span><span class="n">Zones</span><span class="o">::</span><span class="n">wrap_z</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">zone</span><span class="p">,</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">z</span>
+<span class="p">)</span><span class="w"> </span><span class="k">const</span>
+</code></pre></div>
+<p>Wraps a z coordinate into a zone's z range, for a zone that is periodic in z.</p>
+<p><strong>Parameters:</strong></p>
+<ul>
+<li><code>zone</code> Zone whose range to wrap into. </li>
+<li><code>z</code> Coordinate to wrap, any number of periods away. </li>
+</ul>
+<p><strong>Returns:</strong></p>
+<p>z plus a whole number of periods, in [z_min, z_min + period). </p>
+<hr>
+
+<h3 id="function-y_turn">function y_turn</h3>
+<div class="highlight"><pre><span></span><code><span class="kt">double</span><span class="w"> </span><span class="n">Zones</span><span class="o">::</span><span class="n">Zones</span><span class="o">::</span><span class="n">y_turn</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">zone</span>
+<span class="p">)</span><span class="w"> </span><span class="k">const</span>
+</code></pre></div>
+<p><strong>Parameters:</strong></p>
+<ul>
+<li><code>zone</code> Zone to check. </li>
+</ul>
+<p><strong>Returns:</strong></p>
+<p>The zone's toroidal angle per unit y (set_y_turn), or 0. </p>
+<hr>
+
+<h3 id="function-z_period">function z_period</h3>
+<div class="highlight"><pre><span></span><code><span class="kt">double</span><span class="w"> </span><span class="n">Zones</span><span class="o">::</span><span class="n">Zones</span><span class="o">::</span><span class="n">z_period</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">zone</span>
+<span class="p">)</span><span class="w"> </span><span class="k">const</span>
+</code></pre></div>
+<p><strong>Parameters:</strong></p>
+<ul>
+<li><code>zone</code> Zone to get the period of. </li>
+</ul>
+<p><strong>Returns:</strong></p>
+<p>The zone's extent in z, which is its period in z when its z faces are periodic. </p>
+<hr>
+
+<h3 id="function-z_shift">function z_shift</h3>
+<div class="highlight"><pre><span></span><code><span class="kt">double</span><span class="w"> </span><span class="n">Zones</span><span class="o">::</span><span class="n">Zones</span><span class="o">::</span><span class="n">z_shift</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">zone</span><span class="p">,</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="p">,</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">j</span>
+<span class="p">)</span><span class="w"> </span><span class="k">const</span>
+</code></pre></div>
+<p>A zone's zShift at a cell (see set_z_shift). The zone must have a table.</p>
+<p><strong>Parameters:</strong></p>
+<ul>
+<li><code>zone</code> Zone of the cell. </li>
+<li><code>i</code> x index of the cell, which may be a ghost index. </li>
+<li><code>j</code> y index of the cell, which may be a ghost index. </li>
+</ul>
+<p><strong>Returns:</strong></p>
+<p>zShift (radians of z). </p>
+<hr>
+
+<hr />
+<p>The documentation for this class was generated from the following file <code>/home/zamp/github/flan/include/zones.h</code></p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": [], "search": "../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.d7400e89.min.js"></script>
+      
+        <script src="../../javascripts/mathjax.js"></script>
+      
+        <script src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"></script>
+      
+    
+  </body>
+</html>

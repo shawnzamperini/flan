@@ -1,0 +1,3448 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+      
+      
+      
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.7">
+    
+    
+      
+        <title>Namespace Output - Flan</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.ec1eaa64.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.ab4e12ef.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../styles/halloween.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#namespace-output" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="Flan" class="md-header__button md-logo" aria-label="Flan" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Flan
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Namespace Output
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="Flan" class="md-nav__button md-logo" aria-label="Flan" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Flan
+  </label>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Getting Started
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    User Guide
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    User Guide
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/installation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Installation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/running/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Running Flan
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_3" id="__nav_3_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Backgrounds
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Backgrounds
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/backgrounds/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/backgrounds/gkeyll/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Gkeyll
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/backgrounds/soledge3x/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SOLEDGE3X
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/backgrounds/hermes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    HERMES
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/backgrounds/slab/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Slab
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/sources/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Impurity Sources
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/walls/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Walls and Sputtering Runs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/console-output/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Console Output
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_7" id="__nav_3_7_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Machines
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Machines
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/machines/perlmutter/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Perlmutter
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/machines/omega/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Omega
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Physics
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Physics
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../physics/orbits/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Orbits and the Push
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../physics/collisions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Collisions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../physics/thermal-force/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Thermal Force
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../physics/ionization-recombination/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ionization and Recombination
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../physics/anomalous-diffusion/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Anomalous Diffusion
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_4_6" id="__nav_4_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Plasma-Wall Interaction
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Plasma-Wall Interaction
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../physics/plasma-wall/wall-surfaces/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Wall Surfaces
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../physics/plasma-wall/sheath/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The Sheath
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../physics/plasma-wall/sputtering/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sputtering
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../physics/plasma-wall/redeposition/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Redeposition and Self-Sputtering
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../physics/plasma-wall/reflection/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reflection
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Verification
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Verification
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../verification/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../verification/drifts/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Orbits and Drifts
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../verification/collisions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Collisions and the Thermal Force
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../verification/diffusion/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Anomalous Diffusion
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../verification/sputtering/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sputtering and the Sheath
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../verification/self-sputtering/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Self-Sputtering and Reflection
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/input-options/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Input Options
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/output-file/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Output File
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/tables/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Yield and Reflection Tables
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_6_4" id="__nav_6_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    API
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    API
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../namespaces/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Namespaces
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../annotated/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Classes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../namespace_member_functions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Functions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../files/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Files
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Developer
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Developer
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/cpu-gpu/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CPU and GPU Code
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_7_3" id="__nav_7_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Parallelism
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_7_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Parallelism
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/mpi-parallelism/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MPI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/openmp-layout/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    OpenMP
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/conventions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Conventions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/contributing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Contributing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/gangster-spongebob/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Gangster Spongebob
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../publications/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Publications
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#classes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Classes
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#public-types" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Public Types
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#public-attributes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Public Attributes
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#public-functions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Public Functions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#public-types-documentation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Public Types Documentation
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Public Types Documentation">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#enum-level" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        enum Level
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#public-attributes-documentation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Public Attributes Documentation
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Public Attributes Documentation">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#variable-no_break" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        variable no_break
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#variable-value_column" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        variable value_column
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#variable-width" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        variable width
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#public-functions-documentation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Public Functions Documentation
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Public Functions Documentation">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#function-about" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function about
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-bytes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function bytes
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-clock" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function clock
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-count" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function count
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-count_warning" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function count_warning
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-debug" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function debug
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-detail" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function detail
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-duration" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function duration
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-elapsed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function elapsed
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-element" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function element
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-error_text" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function error_text
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-exact" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function exact
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-exact_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function exact
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-field" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function field
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-file_name" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function file_name
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-hold" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function hold
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-info" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function info
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-level" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function level
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-message" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function message
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-num" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function num
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-num_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function num
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-percent" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function percent
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-print_warning_list" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function print_warning_list
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-range" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function range
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-raw" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function raw
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-report_counts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function report_counts
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-reset" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function reset
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-section" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function section
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-set_level" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function set_level
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-set_rank" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function set_rank
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-set_stream" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function set_stream
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-shown" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function shown
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-take_held" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function take_held
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-together" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function together
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-warn" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function warn
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-warnings" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function warnings
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-wrap" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function wrap
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="namespace-output">Namespace Output</h1>
+<p><a href="../namespaces/"><strong>Namespace List</strong></a> <strong>&gt;</strong> <a href="./"><strong>Output</strong></a></p>
+<h2 id="classes">Classes</h2>
+<table>
+<thead>
+<tr>
+<th style="text-align: right;">Type</th>
+<th style="text-align: left;">Name</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">class</td>
+<td style="text-align: left;"><a href="../classOutput_1_1Progress/"><strong>Progress</strong></a> <br></td>
+</tr>
+</tbody>
+</table>
+<h2 id="public-types">Public Types</h2>
+<table>
+<thead>
+<tr>
+<th style="text-align: right;">Type</th>
+<th style="text-align: left;">Name</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">enum int</td>
+<td style="text-align: left;"><a href="#enum-level"><strong>Level</strong></a>  <br><em>How much is printed. Each level includes the ones below it.</em></td>
+</tr>
+</tbody>
+</table>
+<h2 id="public-attributes">Public Attributes</h2>
+<table>
+<thead>
+<tr>
+<th style="text-align: right;">Type</th>
+<th style="text-align: left;">Name</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">char</td>
+<td style="text-align: left;"><a href="#variable-no_break"><strong>no_break</strong></a>   = <code>{'\x1f'}</code><br></td>
+</tr>
+<tr>
+<td style="text-align: right;">int</td>
+<td style="text-align: left;"><a href="#variable-value_column"><strong>value_column</strong></a>   = <code>{16}</code><br><em>Column where a field's value starts (see field)</em></td>
+</tr>
+<tr>
+<td style="text-align: right;">int</td>
+<td style="text-align: left;"><a href="#variable-width"><strong>width</strong></a>   = <code>{72}</code><br></td>
+</tr>
+</tbody>
+</table>
+<h2 id="public-functions">Public Functions</h2>
+<table>
+<thead>
+<tr>
+<th style="text-align: right;">Type</th>
+<th style="text-align: left;">Name</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">std::string</td>
+<td style="text-align: left;"><a href="#function-about"><strong>about</strong></a> (double seconds) <br><em>A rough time span, for an estimate: ~5 s, ~4.5 min, ~12 h.</em></td>
+</tr>
+<tr>
+<td style="text-align: right;">std::string</td>
+<td style="text-align: left;"><a href="#function-bytes"><strong>bytes</strong></a> (double n) <br><em>A size in bytes: 3.40 MB.</em></td>
+</tr>
+<tr>
+<td style="text-align: right;">std::string</td>
+<td style="text-align: left;"><a href="#function-clock"><strong>clock</strong></a> (double seconds) <br><em>A clock time span: 0:04:10.</em></td>
+</tr>
+<tr>
+<td style="text-align: right;">std::string</td>
+<td style="text-align: left;"><a href="#function-count"><strong>count</strong></a> (std::int64_t n) <br><em>A whole number with thousands separators: 20,000.</em></td>
+</tr>
+<tr>
+<td style="text-align: right;">void</td>
+<td style="text-align: left;"><a href="#function-count_warning"><strong>count_warning</strong></a> (const std::string &amp; key, std::int64_t n, const std::string &amp; text) <br><em>Adds n to a warning that is counted rather than printed each time.</em></td>
+</tr>
+<tr>
+<td style="text-align: right;">void</td>
+<td style="text-align: left;"><a href="#function-debug"><strong>debug</strong></a> (const std::string &amp; text, int indent) <br><em>A message at debug level. See message.</em></td>
+</tr>
+<tr>
+<td style="text-align: right;">void</td>
+<td style="text-align: left;"><a href="#function-detail"><strong>detail</strong></a> (const std::string &amp; text, int indent) <br><em>A message at verbose level. See message.</em></td>
+</tr>
+<tr>
+<td style="text-align: right;">std::string</td>
+<td style="text-align: left;"><a href="#function-duration"><strong>duration</strong></a> (double seconds) <br><em>A time span with its unit: 15.9 us, 6.23 s, 4 min 10 s.</em></td>
+</tr>
+<tr>
+<td style="text-align: right;">double</td>
+<td style="text-align: left;"><a href="#function-elapsed"><strong>elapsed</strong></a> () <br><em>Seconds since the program started.</em></td>
+</tr>
+<tr>
+<td style="text-align: right;">std::string</td>
+<td style="text-align: left;"><a href="#function-element"><strong>element</strong></a> (int atom_num) <br><em>The chemical symbol of an element: 74 -&gt; "W".</em></td>
+</tr>
+<tr>
+<td style="text-align: right;">std::string</td>
+<td style="text-align: left;"><a href="#function-error_text"><strong>error_text</strong></a> (const std::string &amp; msg, int r, bool color, bool wrapped) <br><em>The text of a fatal error, wrapped, with its label.</em></td>
+</tr>
+<tr>
+<td style="text-align: right;">std::string</td>
+<td style="text-align: left;"><a href="#function-exact"><strong>exact</strong></a> (double x) <br></td>
+</tr>
+<tr>
+<td style="text-align: right;">std::string</td>
+<td style="text-align: left;"><a href="#function-exact"><strong>exact</strong></a> (double x, const std::string &amp; unit) <br><em>An input value and its unit, kept together when wrapped.</em></td>
+</tr>
+<tr>
+<td style="text-align: right;">void</td>
+<td style="text-align: left;"><a href="#function-field"><strong>field</strong></a> (const std::string &amp; label, const std::string &amp; value, <a href="./#enum-level"><strong>Level</strong></a> at) <br><em>An aligned "label  value" line, the value wrapped under itself.</em></td>
+</tr>
+<tr>
+<td style="text-align: right;">std::string</td>
+<td style="text-align: left;"><a href="#function-file_name"><strong>file_name</strong></a> (const std::string &amp; path) <br></td>
+</tr>
+<tr>
+<td style="text-align: right;">void</td>
+<td style="text-align: left;"><a href="#function-hold"><strong>hold</strong></a> () <br><em>Holds back what is printed from now on, until take_held.</em></td>
+</tr>
+<tr>
+<td style="text-align: right;">void</td>
+<td style="text-align: left;"><a href="#function-info"><strong>info</strong></a> (const std::string &amp; text, int indent) <br><em>A message at normal level. See message.</em></td>
+</tr>
+<tr>
+<td style="text-align: right;"><a href="./#enum-level"><strong>Level</strong></a></td>
+<td style="text-align: left;"><a href="#function-level"><strong>level</strong></a> () <br><em>The verbosity.</em></td>
+</tr>
+<tr>
+<td style="text-align: right;">void</td>
+<td style="text-align: left;"><a href="#function-message"><strong>message</strong></a> (<a href="./#enum-level"><strong>Level</strong></a> at, const std::string &amp; text, int indent) <br><em>A message at the given level.</em></td>
+</tr>
+<tr>
+<td style="text-align: right;">std::string</td>
+<td style="text-align: left;"><a href="#function-num"><strong>num</strong></a> (double x, int sig) <br><em>A number to</em> <code>sig</code> <em>significant figures, fixed or as 1.23e19.</em></td>
+</tr>
+<tr>
+<td style="text-align: right;">std::string</td>
+<td style="text-align: left;"><a href="#function-num"><strong>num</strong></a> (double x, const std::string &amp; unit, int sig) <br></td>
+</tr>
+<tr>
+<td style="text-align: right;">std::string</td>
+<td style="text-align: left;"><a href="#function-percent"><strong>percent</strong></a> (double fraction, int decimals) <br><em>A fraction as a percentage: 0.86 -&gt; "86%".</em></td>
+</tr>
+<tr>
+<td style="text-align: right;">void</td>
+<td style="text-align: left;"><a href="#function-print_warning_list"><strong>print_warning_list</strong></a> () <br><em>Lists the warnings of the run under a heading of their own.</em></td>
+</tr>
+<tr>
+<td style="text-align: right;">std::string</td>
+<td style="text-align: left;"><a href="#function-range"><strong>range</strong></a> (double lo, double hi, const std::string &amp; unit, int sig) <br></td>
+</tr>
+<tr>
+<td style="text-align: right;">void</td>
+<td style="text-align: left;"><a href="#function-raw"><strong>raw</strong></a> (<a href="./#enum-level"><strong>Level</strong></a> at, const std::string &amp; text) <br><em>Lines printed as they are (tables), at the given level.</em></td>
+</tr>
+<tr>
+<td style="text-align: right;">void</td>
+<td style="text-align: left;"><a href="#function-report_counts"><strong>report_counts</strong></a> (MPI_Comm comm) <br></td>
+</tr>
+<tr>
+<td style="text-align: right;">void</td>
+<td style="text-align: left;"><a href="#function-reset"><strong>reset</strong></a> () <br></td>
+</tr>
+<tr>
+<td style="text-align: right;">void</td>
+<td style="text-align: left;"><a href="#function-section"><strong>section</strong></a> (const std::string &amp; name, <a href="./#enum-level"><strong>Level</strong></a> at) <br><em>Starts a section: a heading with the time since the start.</em></td>
+</tr>
+<tr>
+<td style="text-align: right;">void</td>
+<td style="text-align: left;"><a href="#function-set_level"><strong>set_level</strong></a> (<a href="./#enum-level"><strong>Level</strong></a> l) <br><em>Sets the verbosity. It is normal until this is called.</em></td>
+</tr>
+<tr>
+<td style="text-align: right;">void</td>
+<td style="text-align: left;"><a href="#function-set_rank"><strong>set_rank</strong></a> (int r) <br><em>Sets the MPI rank. Only rank 0 prints (apart from errors).</em></td>
+</tr>
+<tr>
+<td style="text-align: right;">void</td>
+<td style="text-align: left;"><a href="#function-set_stream"><strong>set_stream</strong></a> (std::ostream * os) <br></td>
+</tr>
+<tr>
+<td style="text-align: right;">bool</td>
+<td style="text-align: left;"><a href="#function-shown"><strong>shown</strong></a> (<a href="./#enum-level"><strong>Level</strong></a> at) <br><em>Whether a message at this level is printed (by this rank).</em></td>
+</tr>
+<tr>
+<td style="text-align: right;">std::string</td>
+<td style="text-align: left;"><a href="#function-take_held"><strong>take_held</strong></a> () <br><em>Stops holding and returns what was held back (unprinted).</em></td>
+</tr>
+<tr>
+<td style="text-align: right;">std::string</td>
+<td style="text-align: left;"><a href="#function-together"><strong>together</strong></a> (const std::string &amp; text) <br><em>Text whose words wrapping keeps on one line: "B = 2.00 T".</em></td>
+</tr>
+<tr>
+<td style="text-align: right;">void</td>
+<td style="text-align: left;"><a href="#function-warn"><strong>warn</strong></a> (const std::string &amp; text) <br><em>A warning, printed now and listed again at the end of the run.</em></td>
+</tr>
+<tr>
+<td style="text-align: right;">const std::vector&lt; std::string &gt; &amp;</td>
+<td style="text-align: left;"><a href="#function-warnings"><strong>warnings</strong></a> () <br><em>The warnings printed so far (rank 0), in order.</em></td>
+</tr>
+<tr>
+<td style="text-align: right;">std::string</td>
+<td style="text-align: left;"><a href="#function-wrap"><strong>wrap</strong></a> (const std::string &amp; text, int first_indent, int hang_indent, int max_width) <br><em>Wraps text to at most</em> <code>max_width</code> <em>characters per line.</em></td>
+</tr>
+</tbody>
+</table>
+<h2 id="public-types-documentation">Public Types Documentation</h2>
+<h3 id="enum-level">enum Level</h3>
+<p><em>How much is printed. Each level includes the ones below it.</em> 
+<div class="highlight"><pre><span></span><code><span class="k">enum</span><span class="w"> </span><span class="nc">Output</span><span class="o">::</span><span class="n">Level</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">quiet</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span>
+<span class="w">    </span><span class="n">normal</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span>
+<span class="w">    </span><span class="n">verbose</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span>
+<span class="w">    </span><span class="n">debug</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">3</span>
+<span class="p">};</span>
+</code></pre></div></p>
+<hr>
+<h2 id="public-attributes-documentation">Public Attributes Documentation</h2>
+<h3 id="variable-no_break">variable no_break</h3>
+<div class="highlight"><pre><span></span><code><span class="kt">char</span><span class="w"> </span><span class="n">Output</span><span class="o">::</span><span class="n">no_break</span><span class="p">;</span>
+</code></pre></div>
+<p>Joins words that wrapping must not split (see together). The ASCII unit separator, which no message uses otherwise. </p>
+<hr>
+
+<h3 id="variable-value_column">variable value_column</h3>
+<p><em>Column where a field's value starts (see field)</em> 
+<div class="highlight"><pre><span></span><code><span class="kt">int</span><span class="w"> </span><span class="n">Output</span><span class="o">::</span><span class="n">value_column</span><span class="p">;</span>
+</code></pre></div></p>
+<hr>
+
+<h3 id="variable-width">variable width</h3>
+<div class="highlight"><pre><span></span><code><span class="kt">int</span><span class="w"> </span><span class="n">Output</span><span class="o">::</span><span class="n">width</span><span class="p">;</span>
+</code></pre></div>
+<p>Widest line Flan prints, in characters. Below 80 so the output reads comfortably in a terminal, an editor or a batch log. </p>
+<hr>
+<h2 id="public-functions-documentation">Public Functions Documentation</h2>
+<h3 id="function-about">function about</h3>
+<p><em>A rough time span, for an estimate: ~5 s, ~4.5 min, ~12 h.</em> 
+<div class="highlight"><pre><span></span><code><span class="n">std</span><span class="o">::</span><span class="n">string</span><span class="w"> </span><span class="n">Output</span><span class="o">::</span><span class="n">about</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">seconds</span>
+<span class="p">)</span><span class="w"> </span>
+</code></pre></div></p>
+<p>A rough time span, for an estimate such as the time left: two significant figures in the largest unit that keeps the number at least 1, after a tilde, so it doesn't read as exact.</p>
+<p><strong>Parameters:</strong></p>
+<ul>
+<li><code>seconds</code> The time span (s). </li>
+</ul>
+<p><strong>Returns:</strong></p>
+<p>e.g., "~5 s", "~45 s", "~4.5 min", "~12 h", "~3 days". </p>
+<hr>
+
+<h3 id="function-bytes">function bytes</h3>
+<p><em>A size in bytes: 3.40 MB.</em> 
+<div class="highlight"><pre><span></span><code><span class="n">std</span><span class="o">::</span><span class="n">string</span><span class="w"> </span><span class="n">Output</span><span class="o">::</span><span class="n">bytes</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">n</span>
+<span class="p">)</span><span class="w"> </span>
+</code></pre></div></p>
+<p>A size in bytes, in decimal units (1 kB = 1000 B).</p>
+<p><strong>Parameters:</strong></p>
+<ul>
+<li><code>n</code> The size. </li>
+</ul>
+<p><strong>Returns:</strong></p>
+<p>e.g., "512 B", "3.40 MB", "1.23 GB". </p>
+<hr>
+
+<h3 id="function-clock">function clock</h3>
+<p><em>A clock time span: 0:04:10.</em> 
+<div class="highlight"><pre><span></span><code><span class="n">std</span><span class="o">::</span><span class="n">string</span><span class="w"> </span><span class="n">Output</span><span class="o">::</span><span class="n">clock</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">seconds</span>
+<span class="p">)</span><span class="w"> </span>
+</code></pre></div></p>
+<p>A time span as hours, minutes and seconds.</p>
+<p><strong>Parameters:</strong></p>
+<ul>
+<li><code>seconds</code> The span (rounded to the second). </li>
+</ul>
+<p><strong>Returns:</strong></p>
+<p>e.g., "0:04:10", "12:00:00". </p>
+<hr>
+
+<h3 id="function-count">function count</h3>
+<p><em>A whole number with thousands separators: 20,000.</em> 
+<div class="highlight"><pre><span></span><code><span class="n">std</span><span class="o">::</span><span class="n">string</span><span class="w"> </span><span class="n">Output</span><span class="o">::</span><span class="n">count</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="kt">int64_t</span><span class="w"> </span><span class="n">n</span>
+<span class="p">)</span><span class="w"> </span>
+</code></pre></div></p>
+<p>A whole number with commas between groups of three digits.</p>
+<p><strong>Parameters:</strong></p>
+<ul>
+<li><code>n</code> The number. </li>
+</ul>
+<p><strong>Returns:</strong></p>
+<p>e.g., "20,000". </p>
+<hr>
+
+<h3 id="function-count_warning">function count_warning</h3>
+<p><em>Adds n to a warning that is counted rather than printed each time.</em> 
+<div class="highlight"><pre><span></span><code><span class="kt">void</span><span class="w"> </span><span class="n">Output</span><span class="o">::</span><span class="n">count_warning</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">string</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">key</span><span class="p">,</span>
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="kt">int64_t</span><span class="w"> </span><span class="n">n</span><span class="p">,</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">string</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">text</span>
+<span class="p">)</span><span class="w"> </span>
+</code></pre></div></p>
+<p>Counts a warning that can happen many times, e.g., once per particle, instead of printing it each time.</p>
+<p>Nothing is printed until report_counts, which sums the counts over the ranks. Thread-safe, and any rank may call it.</p>
+<p><strong>Parameters:</strong></p>
+<ul>
+<li><code>key</code> Identifies the warning; the counts of calls with the same key are added. </li>
+<li><code>n</code> How many times it happened (added to the count). </li>
+<li><code>text</code> The warning, with "{n}" where the total goes, e.g., "{n} particles reached imp_max_time." </li>
+</ul>
+<hr>
+
+<h3 id="function-debug">function debug</h3>
+<p><em>A message at debug level. See message.</em> 
+<div class="highlight"><pre><span></span><code><span class="kt">void</span><span class="w"> </span><span class="n">Output</span><span class="o">::</span><span class="n">debug</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">string</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">text</span><span class="p">,</span>
+<span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">indent</span>
+<span class="p">)</span><span class="w"> </span>
+</code></pre></div></p>
+<p>A message at debug level. </p>
+<hr>
+
+<h3 id="function-detail">function detail</h3>
+<p><em>A message at verbose level. See message.</em> 
+<div class="highlight"><pre><span></span><code><span class="kt">void</span><span class="w"> </span><span class="n">Output</span><span class="o">::</span><span class="n">detail</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">string</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">text</span><span class="p">,</span>
+<span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">indent</span>
+<span class="p">)</span><span class="w"> </span>
+</code></pre></div></p>
+<p>A message at verbose level. </p>
+<hr>
+
+<h3 id="function-duration">function duration</h3>
+<p><em>A time span with its unit: 15.9 us, 6.23 s, 4 min 10 s.</em> 
+<div class="highlight"><pre><span></span><code><span class="n">std</span><span class="o">::</span><span class="n">string</span><span class="w"> </span><span class="n">Output</span><span class="o">::</span><span class="n">duration</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">seconds</span>
+<span class="p">)</span><span class="w"> </span>
+</code></pre></div></p>
+<p>A time span in the unit that suits it.</p>
+<p><strong>Parameters:</strong></p>
+<ul>
+<li><code>seconds</code> The span. </li>
+</ul>
+<p><strong>Returns:</strong></p>
+<p>e.g., "15.9 us", "1.26 ms", "6.23 s", "4 min 10 s", "2 h 05 min". </p>
+<hr>
+
+<h3 id="function-elapsed">function elapsed</h3>
+<p><em>Seconds since the program started.</em> 
+<div class="highlight"><pre><span></span><code><span class="kt">double</span><span class="w"> </span><span class="n">Output</span><span class="o">::</span><span class="n">elapsed</span><span class="w"> </span><span class="p">()</span><span class="w"> </span>
+</code></pre></div></p>
+<p><strong>Returns:</strong></p>
+<p>Seconds since the program started. </p>
+<hr>
+
+<h3 id="function-element">function element</h3>
+<p><em>The chemical symbol of an element: 74 -&gt; "W".</em> 
+<div class="highlight"><pre><span></span><code><span class="n">std</span><span class="o">::</span><span class="n">string</span><span class="w"> </span><span class="n">Output</span><span class="o">::</span><span class="n">element</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">atom_num</span>
+<span class="p">)</span><span class="w"> </span>
+</code></pre></div></p>
+<p>The chemical symbol of an element, for messages such as "W, 20,000
+particles".</p>
+<p><strong>Parameters:</strong></p>
+<ul>
+<li><code>atom_num</code> Atomic number. </li>
+</ul>
+<p><strong>Returns:</strong></p>
+<p>The symbol, or "Z = &lt;atom_num&gt;" past the table. </p>
+<hr>
+
+<h3 id="function-error_text">function error_text</h3>
+<p><em>The text of a fatal error, wrapped, with its label.</em> 
+<div class="highlight"><pre><span></span><code><span class="n">std</span><span class="o">::</span><span class="n">string</span><span class="w"> </span><span class="n">Output</span><span class="o">::</span><span class="n">error_text</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">string</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">msg</span><span class="p">,</span>
+<span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">r</span><span class="p">,</span>
+<span class="w">    </span><span class="kt">bool</span><span class="w"> </span><span class="n">color</span><span class="p">,</span>
+<span class="w">    </span><span class="kt">bool</span><span class="w"> </span><span class="n">wrapped</span>
+<span class="p">)</span><span class="w"> </span>
+</code></pre></div></p>
+<p>The text of a fatal error: "Error:" (with the rank, if given) and the message, wrapped under itself.</p>
+<p><strong>Parameters:</strong></p>
+<ul>
+<li><code>msg</code> What went wrong. </li>
+<li><code>r</code> The rank, or -1 to leave it out. </li>
+<li><code>color</code> Whether to color the label. </li>
+<li><code>wrapped</code> Whether to wrap the message; if not, it is one line. </li>
+</ul>
+<p><strong>Returns:</strong></p>
+<p>The lines, each ending in a newline. </p>
+<hr>
+
+<h3 id="function-exact">function exact</h3>
+<div class="highlight"><pre><span></span><code><span class="n">std</span><span class="o">::</span><span class="n">string</span><span class="w"> </span><span class="n">Output</span><span class="o">::</span><span class="n">exact</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">x</span>
+<span class="p">)</span><span class="w"> </span>
+</code></pre></div>
+<p>A number written as briefly as it can be without losing digits (up to 6 significant figures), for echoing input values as the user likely typed them. The exponent is short, as in num.</p>
+<p><strong>Parameters:</strong></p>
+<ul>
+<li><code>x</code> The number. </li>
+</ul>
+<p><strong>Returns:</strong></p>
+<p>e.g., "0.03", "5e-9", "183.84", "1e19", "20000".</p>
+<p>A number as short as it can be written exactly (an input value): 0.03, 5e-9, 183.84. </p>
+<hr>
+
+<h3 id="function-exact_1">function exact</h3>
+<p><em>An input value and its unit, kept together when wrapped.</em> 
+<div class="highlight"><pre><span></span><code><span class="n">std</span><span class="o">::</span><span class="n">string</span><span class="w"> </span><span class="n">Output</span><span class="o">::</span><span class="n">exact</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">x</span><span class="p">,</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">string</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">unit</span>
+<span class="p">)</span><span class="w"> </span>
+</code></pre></div></p>
+<p>An input value and its unit, kept together when wrapped.</p>
+<p><strong>Parameters:</strong></p>
+<ul>
+<li><code>x</code> The number. </li>
+<li><code>unit</code> The unit, e.g., "eV". </li>
+</ul>
+<p><strong>Returns:</strong></p>
+<p>e.g., "5e-9 s". </p>
+<hr>
+
+<h3 id="function-field">function field</h3>
+<p><em>An aligned "label  value" line, the value wrapped under itself.</em> 
+<div class="highlight"><pre><span></span><code><span class="kt">void</span><span class="w"> </span><span class="n">Output</span><span class="o">::</span><span class="n">field</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">string</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">label</span><span class="p">,</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">string</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">value</span><span class="p">,</span>
+<span class="w">    </span><span class="n">Level</span><span class="w"> </span><span class="n">at</span>
+<span class="p">)</span><span class="w"> </span>
+</code></pre></div></p>
+<p>Prints a label and a value, the value starting at value_column so the values in a section line up:</p>
+<p><a href="../namespaceImpurity/"><strong>Impurity</strong></a> W, 20,000 particles, sputtered source</p>
+<p>A long value is wrapped under itself. A label too long for its column pushes the value to the right of it.</p>
+<p><strong>Parameters:</strong></p>
+<ul>
+<li><code>label</code> Short name of the value, e.g., "Time step". </li>
+<li><code>value</code> The value with its unit, e.g., "1.00e-9 s". </li>
+<li><code>at</code> Level the line is printed at. </li>
+</ul>
+<hr>
+
+<h3 id="function-file_name">function file_name</h3>
+<div class="highlight"><pre><span></span><code><span class="n">std</span><span class="o">::</span><span class="n">string</span><span class="w"> </span><span class="n">Output</span><span class="o">::</span><span class="n">file_name</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">string</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">path</span>
+<span class="p">)</span><span class="w"> </span>
+</code></pre></div>
+<p>A file's name without its directory, which is enough to say which file a message is about without a long path wrapping over lines.</p>
+<p><strong>Parameters:</strong></p>
+<ul>
+<li><code>path</code> The file's path. </li>
+</ul>
+<p><strong>Returns:</strong></p>
+<p>The part after the last '/', or the whole path without one.</p>
+<p>A file's name without its directory: "/a/b/scd50_w.dat" -&gt; "scd50_w.dat". Messages name files this way, and give the full path at verbose. </p>
+<hr>
+
+<h3 id="function-hold">function hold</h3>
+<p><em>Holds back what is printed from now on, until take_held.</em> 
+<div class="highlight"><pre><span></span><code><span class="kt">void</span><span class="w"> </span><span class="n">Output</span><span class="o">::</span><span class="n">hold</span><span class="w"> </span><span class="p">()</span><span class="w"> </span>
+</code></pre></div></p>
+<p>Holds back everything printed from now on, until take_held, so it can be printed after something that has to come first. For example, the warnings from checking the options are printed after the options themselves, though the checks have to run first. Warnings are still kept for the list at the end as they happen. </p>
+<hr>
+
+<h3 id="function-info">function info</h3>
+<p><em>A message at normal level. See message.</em> 
+<div class="highlight"><pre><span></span><code><span class="kt">void</span><span class="w"> </span><span class="n">Output</span><span class="o">::</span><span class="n">info</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">string</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">text</span><span class="p">,</span>
+<span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">indent</span>
+<span class="p">)</span><span class="w"> </span>
+</code></pre></div></p>
+<p>A message, wrapped, indented under the current section. </p>
+<hr>
+
+<h3 id="function-level">function level</h3>
+<p><em>The verbosity.</em> 
+<div class="highlight"><pre><span></span><code><span class="n">Level</span><span class="w"> </span><span class="n">Output</span><span class="o">::</span><span class="n">level</span><span class="w"> </span><span class="p">()</span><span class="w"> </span>
+</code></pre></div></p>
+<p><strong>Returns:</strong></p>
+<p>The verbosity. </p>
+<hr>
+
+<h3 id="function-message">function message</h3>
+<p><em>A message at the given level.</em> 
+<div class="highlight"><pre><span></span><code><span class="kt">void</span><span class="w"> </span><span class="n">Output</span><span class="o">::</span><span class="n">message</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="n">Level</span><span class="w"> </span><span class="n">at</span><span class="p">,</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">string</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">text</span><span class="p">,</span>
+<span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">indent</span>
+<span class="p">)</span><span class="w"> </span>
+</code></pre></div></p>
+<p>Prints a message at a level, wrapped and indented.</p>
+<p><strong>Parameters:</strong></p>
+<ul>
+<li><code>at</code> Level the message is printed at. </li>
+<li><code>text</code> The message. A newline in it starts a new line. </li>
+<li><code>indent</code> Spaces before each line (2 puts it under a section). </li>
+</ul>
+<hr>
+
+<h3 id="function-num">function num</h3>
+<p><em>A number to</em> <code>sig</code> <em>significant figures, fixed or as 1.23e19.</em>
+<div class="highlight"><pre><span></span><code><span class="n">std</span><span class="o">::</span><span class="n">string</span><span class="w"> </span><span class="n">Output</span><span class="o">::</span><span class="n">num</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">x</span><span class="p">,</span>
+<span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">sig</span>
+<span class="p">)</span><span class="w"> </span>
+</code></pre></div></p>
+<p>Formats a number to a number of significant figures, in fixed notation from 0.001 to 99,999 and as 1.23e19 outside that. The exponent has no "+" or leading zeros, which reads better and is still understood by Python's float() and C++'s std::stod.</p>
+<p><strong>Parameters:</strong></p>
+<ul>
+<li><code>x</code> The number. </li>
+<li><code>sig</code> Significant figures (at least 1). </li>
+</ul>
+<p><strong>Returns:</strong></p>
+<p>e.g., "107", "56.8", "0.00250", "1.31e19", "2.50e-7". </p>
+<hr>
+
+<h3 id="function-num_1">function num</h3>
+<div class="highlight"><pre><span></span><code><span class="n">std</span><span class="o">::</span><span class="n">string</span><span class="w"> </span><span class="n">Output</span><span class="o">::</span><span class="n">num</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">x</span><span class="p">,</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">string</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">unit</span><span class="p">,</span>
+<span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">sig</span>
+<span class="p">)</span><span class="w"> </span>
+</code></pre></div>
+<p>A number and its unit, separated by a space.</p>
+<p><strong>Parameters:</strong></p>
+<ul>
+<li><code>x</code> The number. </li>
+<li><code>unit</code> The unit, e.g., "eV". </li>
+<li><code>sig</code> Significant figures. </li>
+</ul>
+<p><strong>Returns:</strong></p>
+<p>e.g., "107 eV".</p>
+<p>A number followed by a unit, kept together when wrapped. The result holds no_break, so print it through this module's writers (not straight to a stream). </p>
+<hr>
+
+<h3 id="function-percent">function percent</h3>
+<p><em>A fraction as a percentage: 0.86 -&gt; "86%".</em> 
+<div class="highlight"><pre><span></span><code><span class="n">std</span><span class="o">::</span><span class="n">string</span><span class="w"> </span><span class="n">Output</span><span class="o">::</span><span class="n">percent</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">fraction</span><span class="p">,</span>
+<span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">decimals</span>
+<span class="p">)</span><span class="w"> </span>
+</code></pre></div></p>
+<p>A fraction as a percentage. A share that would round to 0% or 100% without being either is shown as "&lt;1%" or "&gt;99%", since "0%" for something that happened (or "100%" for something that didn't always) would mislead.</p>
+<p><strong>Parameters:</strong></p>
+<ul>
+<li><code>fraction</code> The fraction, e.g., 0.86. </li>
+<li><code>decimals</code> Decimal places. </li>
+</ul>
+<p><strong>Returns:</strong></p>
+<p>e.g., "86%", "&lt;1%", "99.9%". </p>
+<hr>
+
+<h3 id="function-print_warning_list">function print_warning_list</h3>
+<p><em>Lists the warnings of the run under a heading of their own.</em> 
+<div class="highlight"><pre><span></span><code><span class="kt">void</span><span class="w"> </span><span class="n">Output</span><span class="o">::</span><span class="n">print_warning_list</span><span class="w"> </span><span class="p">()</span><span class="w"> </span>
+</code></pre></div></p>
+<p>Lists the run's warnings again under a heading of their own, so they can be found at the end of a long log. Prints nothing if there were none, or at quiet, where the log is short enough that the warnings printed as they happened haven't scrolled away. </p>
+<hr>
+
+<h3 id="function-range">function range</h3>
+<div class="highlight"><pre><span></span><code><span class="n">std</span><span class="o">::</span><span class="n">string</span><span class="w"> </span><span class="n">Output</span><span class="o">::</span><span class="n">range</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">lo</span><span class="p">,</span>
+<span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">hi</span><span class="p">,</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">string</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">unit</span><span class="p">,</span>
+<span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">sig</span>
+<span class="p">)</span><span class="w"> </span>
+</code></pre></div>
+<p>A range of numbers, for a summary of something that varies over the elements of a surface or the frames of a background. When both ends print the same (e.g., a steady slab), it's one number, so a range isn't implied where there's none.</p>
+<p><strong>Parameters:</strong></p>
+<ul>
+<li><code>lo</code> Smallest value. </li>
+<li><code>hi</code> Largest value. </li>
+<li><code>unit</code> Unit after the numbers, or "" for none. </li>
+<li><code>sig</code> Significant figures, as in num. </li>
+</ul>
+<p><strong>Returns:</strong></p>
+<p>e.g., "0.304 to 223 V", or "56.8 V".</p>
+<p>A range of numbers, "0.304 to 223 V", or one number if both ends print the same: "56.8 V". </p>
+<hr>
+
+<h3 id="function-raw">function raw</h3>
+<p><em>Lines printed as they are (tables), at the given level.</em> 
+<div class="highlight"><pre><span></span><code><span class="kt">void</span><span class="w"> </span><span class="n">Output</span><span class="o">::</span><span class="n">raw</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="n">Level</span><span class="w"> </span><span class="n">at</span><span class="p">,</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">string</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">text</span>
+<span class="p">)</span><span class="w"> </span>
+</code></pre></div></p>
+<p>Prints lines as they are, for tables already laid out by the caller. A newline is added if the text doesn't end in one.</p>
+<p><strong>Parameters:</strong></p>
+<ul>
+<li><code>at</code> Level the lines are printed at. </li>
+<li><code>text</code> The lines. </li>
+</ul>
+<hr>
+
+<h3 id="function-report_counts">function report_counts</h3>
+<div class="highlight"><pre><span></span><code><span class="kt">void</span><span class="w"> </span><span class="n">Output</span><span class="o">::</span><span class="n">report_counts</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="n">MPI_Comm</span><span class="w"> </span><span class="n">comm</span>
+<span class="p">)</span><span class="w"> </span>
+</code></pre></div>
+<p>Sums the counted warnings over the ranks and prints the ones that happened, as warnings, then clears the counts.</p>
+<p>Every rank in comm must call it (when MPI is running), since the counts are gathered on rank 0. A rank only knows the warnings it counted itself, so each sends its keys, counts and texts.</p>
+<p><strong>Parameters:</strong></p>
+<ul>
+<li><code>comm</code> The communicator to sum over.</li>
+</ul>
+<p>Sums the counted warnings over the ranks and prints them as warnings. Collective over comm when MPI is running. </p>
+<hr>
+
+<h3 id="function-reset">function reset</h3>
+<div class="highlight"><pre><span></span><code><span class="kt">void</span><span class="w"> </span><span class="n">Output</span><span class="o">::</span><span class="n">reset</span><span class="w"> </span><span class="p">()</span><span class="w"> </span>
+</code></pre></div>
+<p>Clears the warnings and counts, and sets the level back to normal and the rank to 0. The stream is left as it is. For the unit tests, which use the module many times in one process.</p>
+<p>Clears the warnings, counts and section times, and sets the level back to normal and the rank to 0. For the unit tests. </p>
+<hr>
+
+<h3 id="function-section">function section</h3>
+<p><em>Starts a section: a heading with the time since the start.</em> 
+<div class="highlight"><pre><span></span><code><span class="kt">void</span><span class="w"> </span><span class="n">Output</span><span class="o">::</span><span class="n">section</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">string</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">name</span><span class="p">,</span>
+<span class="w">    </span><span class="n">Level</span><span class="w"> </span><span class="n">at</span>
+<span class="p">)</span><span class="w"> </span>
+</code></pre></div></p>
+<p>Starts a section of the output: a blank line, then a heading rule with the section's name and the time since the program started,</p>
+<p><a href="../namespaceBackground/"><strong>Background</strong></a> --------------------------------------- 0:00:01</p>
+<p>The time is when the section starts, so how long each stage took can be read from the headings while the run is still going.</p>
+<p><strong>Parameters:</strong></p>
+<ul>
+<li><code>name</code> The section's name, e.g., "Background". </li>
+<li><code>at</code> Level the section is printed at. </li>
+</ul>
+<hr>
+
+<h3 id="function-set_level">function set_level</h3>
+<p><em>Sets the verbosity. It is normal until this is called.</em> 
+<div class="highlight"><pre><span></span><code><span class="kt">void</span><span class="w"> </span><span class="n">Output</span><span class="o">::</span><span class="n">set_level</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="n">Level</span><span class="w"> </span><span class="n">l</span>
+<span class="p">)</span><span class="w"> </span>
+</code></pre></div></p>
+<p>Sets the verbosity, from the verbosity input option.</p>
+<p><strong>Parameters:</strong></p>
+<ul>
+<li><code>l</code> The level: messages above it aren't printed. </li>
+</ul>
+<hr>
+
+<h3 id="function-set_rank">function set_rank</h3>
+<p><em>Sets the MPI rank. Only rank 0 prints (apart from errors).</em> 
+<div class="highlight"><pre><span></span><code><span class="kt">void</span><span class="w"> </span><span class="n">Output</span><span class="o">::</span><span class="n">set_rank</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">r</span>
+<span class="p">)</span><span class="w"> </span>
+</code></pre></div></p>
+<p>Sets the MPI rank. Only rank 0 prints, apart from fatal errors.</p>
+<p>If this isn't called, the rank is asked of MPI the first time it is needed (0 if MPI isn't running, as in the unit tests).</p>
+<p><strong>Parameters:</strong></p>
+<ul>
+<li><code>r</code> This process's rank in MPI_COMM_WORLD. </li>
+</ul>
+<hr>
+
+<h3 id="function-set_stream">function set_stream</h3>
+<div class="highlight"><pre><span></span><code><span class="kt">void</span><span class="w"> </span><span class="n">Output</span><span class="o">::</span><span class="n">set_stream</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">ostream</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">os</span>
+<span class="p">)</span><span class="w"> </span>
+</code></pre></div>
+<p>Sends the output somewhere other than std::cout, e.g., a string stream in a unit test.</p>
+<p><strong>Parameters:</strong></p>
+<ul>
+<li><code>os</code> The stream, or nullptr for std::cout.</li>
+</ul>
+<p>Sends the output to os instead of std::cout (nullptr for std::cout again). For the unit tests. </p>
+<hr>
+
+<h3 id="function-shown">function shown</h3>
+<p><em>Whether a message at this level is printed (by this rank).</em> 
+<div class="highlight"><pre><span></span><code><span class="kt">bool</span><span class="w"> </span><span class="n">Output</span><span class="o">::</span><span class="n">shown</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="n">Level</span><span class="w"> </span><span class="n">at</span>
+<span class="p">)</span><span class="w"> </span>
+</code></pre></div></p>
+<p>Whether a message at a level is printed by this rank.</p>
+<p>Use this to skip work that only builds a message (e.g., a table) when it won't be printed.</p>
+<p><strong>Parameters:</strong></p>
+<ul>
+<li><code>at</code> The message's level. </li>
+</ul>
+<p><strong>Returns:</strong></p>
+<p>True on rank 0 if the verbosity is at least <code>at</code>. </p>
+<hr>
+
+<h3 id="function-take_held">function take_held</h3>
+<p><em>Stops holding and returns what was held back (unprinted).</em> 
+<div class="highlight"><pre><span></span><code><span class="n">std</span><span class="o">::</span><span class="n">string</span><span class="w"> </span><span class="n">Output</span><span class="o">::</span><span class="n">take_held</span><span class="w"> </span><span class="p">()</span><span class="w"> </span>
+</code></pre></div></p>
+<p>Stops holding, and returns what hold held back, to be printed with raw (at Level::quiet, since it was already filtered by level).</p>
+<p><strong>Returns:</strong></p>
+<p>The held lines, empty if none. </p>
+<hr>
+
+<h3 id="function-together">function together</h3>
+<p><em>Text whose words wrapping keeps on one line: "B = 2.00 T".</em> 
+<div class="highlight"><pre><span></span><code><span class="n">std</span><span class="o">::</span><span class="n">string</span><span class="w"> </span><span class="n">Output</span><span class="o">::</span><span class="n">together</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">string</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">text</span>
+<span class="p">)</span><span class="w"> </span>
+</code></pre></div></p>
+<p>Joins the words of text so wrapping keeps them on one line, e.g., "B = 2.00 T" (they are printed with spaces). For short phrases only: a phrase longer than a line is printed past the line's end.</p>
+<p><strong>Parameters:</strong></p>
+<ul>
+<li><code>text</code> The phrase. </li>
+</ul>
+<p><strong>Returns:</strong></p>
+<p>The phrase with its spaces replaced by no_break. </p>
+<hr>
+
+<h3 id="function-warn">function warn</h3>
+<p><em>A warning, printed now and listed again at the end of the run.</em> 
+<div class="highlight"><pre><span></span><code><span class="kt">void</span><span class="w"> </span><span class="n">Output</span><span class="o">::</span><span class="n">warn</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">string</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">text</span>
+<span class="p">)</span><span class="w"> </span>
+</code></pre></div></p>
+<p>Prints a warning and keeps it for the list at the end of the run.</p>
+<p>Warnings are printed at every verbosity, quiet included. Say what's wrong and, if there is one, what to do about it. Only rank 0 prints and keeps it, so call it with the same text on every rank (or only on rank 0).</p>
+<p>Warning: 2,737 particles reached imp_max_time (2.00e-5 s) before landing anywhere.</p>
+<p><strong>Parameters:</strong></p>
+<ul>
+<li><code>text</code> The warning, without "Warning:". </li>
+</ul>
+<hr>
+
+<h3 id="function-warnings">function warnings</h3>
+<p><em>The warnings printed so far (rank 0), in order.</em> 
+<div class="highlight"><pre><span></span><code><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">string</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">Output</span><span class="o">::</span><span class="n">warnings</span><span class="w"> </span><span class="p">()</span><span class="w"> </span>
+</code></pre></div></p>
+<p><strong>Returns:</strong></p>
+<p>The warnings printed so far, in order (rank 0). </p>
+<hr>
+
+<h3 id="function-wrap">function wrap</h3>
+<p><em>Wraps text to at most</em> <code>max_width</code> <em>characters per line.</em>
+<div class="highlight"><pre><span></span><code><span class="n">std</span><span class="o">::</span><span class="n">string</span><span class="w"> </span><span class="n">Output</span><span class="o">::</span><span class="n">wrap</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">string</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">text</span><span class="p">,</span>
+<span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">first_indent</span><span class="p">,</span>
+<span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">hang_indent</span><span class="p">,</span>
+<span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">max_width</span>
+<span class="p">)</span><span class="w"> </span>
+</code></pre></div></p>
+<p>Wraps text to a width, at word boundaries.</p>
+<p>A newline in text starts a new line. A word wider than a line (a long file path, say) is put on a line of its own, not split.</p>
+<p><strong>Parameters:</strong></p>
+<ul>
+<li><code>text</code> Text to wrap. </li>
+<li><code>first_indent</code> Spaces before the first line. </li>
+<li><code>hang_indent</code> Spaces before the other lines. </li>
+<li><code>max_width</code> Widest line, in characters. </li>
+</ul>
+<p><strong>Returns:</strong></p>
+<p>The wrapped lines, each ending in a newline. </p>
+<hr>
+
+<hr />
+<p>The documentation for this class was generated from the following file <code>/home/zamp/github/flan/src/output.cpp</code></p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": [], "search": "../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.d7400e89.min.js"></script>
+      
+        <script src="../../javascripts/mathjax.js"></script>
+      
+        <script src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"></script>
+      
+    
+  </body>
+</html>

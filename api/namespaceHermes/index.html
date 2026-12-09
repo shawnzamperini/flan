@@ -1,0 +1,2852 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+      
+      
+      
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.7">
+    
+    
+      
+        <title>Namespace Hermes - Flan</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.ec1eaa64.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.ab4e12ef.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../styles/halloween.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#namespace-hermes" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="Flan" class="md-header__button md-logo" aria-label="Flan" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Flan
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Namespace Hermes
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="Flan" class="md-nav__button md-logo" aria-label="Flan" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Flan
+  </label>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Getting Started
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    User Guide
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    User Guide
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/installation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Installation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/running/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Running Flan
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_3" id="__nav_3_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Backgrounds
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Backgrounds
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/backgrounds/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/backgrounds/gkeyll/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Gkeyll
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/backgrounds/soledge3x/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SOLEDGE3X
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/backgrounds/hermes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    HERMES
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/backgrounds/slab/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Slab
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/sources/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Impurity Sources
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/walls/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Walls and Sputtering Runs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/console-output/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Console Output
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_7" id="__nav_3_7_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Machines
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Machines
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/machines/perlmutter/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Perlmutter
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/machines/omega/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Omega
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Physics
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Physics
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../physics/orbits/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Orbits and the Push
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../physics/collisions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Collisions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../physics/thermal-force/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Thermal Force
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../physics/ionization-recombination/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ionization and Recombination
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../physics/anomalous-diffusion/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Anomalous Diffusion
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_4_6" id="__nav_4_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Plasma-Wall Interaction
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Plasma-Wall Interaction
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../physics/plasma-wall/wall-surfaces/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Wall Surfaces
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../physics/plasma-wall/sheath/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The Sheath
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../physics/plasma-wall/sputtering/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sputtering
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../physics/plasma-wall/redeposition/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Redeposition and Self-Sputtering
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../physics/plasma-wall/reflection/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reflection
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Verification
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Verification
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../verification/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../verification/drifts/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Orbits and Drifts
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../verification/collisions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Collisions and the Thermal Force
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../verification/diffusion/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Anomalous Diffusion
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../verification/sputtering/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sputtering and the Sheath
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../verification/self-sputtering/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Self-Sputtering and Reflection
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/input-options/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Input Options
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/output-file/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Output File
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/tables/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Yield and Reflection Tables
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_6_4" id="__nav_6_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    API
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    API
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../namespaces/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Namespaces
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../annotated/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Classes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../namespace_member_functions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Functions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../files/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Files
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Developer
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Developer
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/cpu-gpu/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CPU and GPU Code
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_7_3" id="__nav_7_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Parallelism
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_7_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Parallelism
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/mpi-parallelism/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MPI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/openmp-layout/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    OpenMP
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/conventions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Conventions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/contributing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Contributing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/gangster-spongebob/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Gangster Spongebob
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../publications/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Publications
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#classes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Classes
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#public-attributes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Public Attributes
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#public-functions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Public Functions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#public-attributes-documentation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Public Attributes Documentation
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Public Attributes Documentation">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#variable-ghost" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        variable ghost
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#variable-mp" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        variable mp
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#variable-qe" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        variable qe
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#public-functions-documentation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Public Functions Documentation
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Public Functions Documentation">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#function-check_bout_layout" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function check_bout_layout
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-check_norm" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function check_norm
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-finish_background" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function finish_background
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-make_mesh" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function make_mesh
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-make_zones" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function make_zones
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-norm_from_bout" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function norm_from_bout
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-norm_from_options" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function norm_from_options
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-parallel_sign" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function parallel_sign
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-read_bout_dumps" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function read_bout_dumps
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-read_bout_layout" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function read_bout_layout
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-read_grid" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function read_grid
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-read_hermes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function read_hermes
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-read_snapshots" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function read_snapshots
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-select_indices" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function select_indices
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-select_snapshots" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function select_snapshots
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-set_z_shift_tables" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function set_z_shift_tables
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-zone_ranges" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        function zone_ranges
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="namespace-hermes">Namespace Hermes</h1>
+<p><a href="../namespaces/"><strong>Namespace List</strong></a> <strong>&gt;</strong> <a href="./"><strong>Hermes</strong></a></p>
+<h2 id="classes">Classes</h2>
+<table>
+<thead>
+<tr>
+<th style="text-align: right;">Type</th>
+<th style="text-align: left;">Name</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">struct</td>
+<td style="text-align: left;"><a href="../structHermes_1_1BoutLayout/"><strong>BoutLayout</strong></a> <br></td>
+</tr>
+<tr>
+<td style="text-align: right;">class</td>
+<td style="text-align: left;"><a href="../classHermes_1_1Frames/"><strong>Frames</strong></a> <br></td>
+</tr>
+<tr>
+<td style="text-align: right;">struct</td>
+<td style="text-align: left;"><a href="../structHermes_1_1Grid/"><strong>Grid</strong></a> <br></td>
+</tr>
+<tr>
+<td style="text-align: right;">struct</td>
+<td style="text-align: left;"><a href="../structHermes_1_1Norm/"><strong>Norm</strong></a> <br></td>
+</tr>
+<tr>
+<td style="text-align: right;">struct</td>
+<td style="text-align: left;"><a href="../structHermes_1_1ZoneRange/"><strong>ZoneRange</strong></a> <br><em>A zone's cells as global grid indices: x0 &lt;= x &lt; x1, y0 &lt;= y &lt; y1.</em></td>
+</tr>
+</tbody>
+</table>
+<h2 id="public-attributes">Public Attributes</h2>
+<table>
+<thead>
+<tr>
+<th style="text-align: right;">Type</th>
+<th style="text-align: left;">Name</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">int</td>
+<td style="text-align: left;"><a href="#variable-ghost"><strong>ghost</strong></a>   = <code>{2}</code><br></td>
+</tr>
+<tr>
+<td style="text-align: right;">double</td>
+<td style="text-align: left;"><a href="#variable-mp"><strong>mp</strong></a>   = <code>{1.67262192369e-27}</code><br></td>
+</tr>
+<tr>
+<td style="text-align: right;">double</td>
+<td style="text-align: left;"><a href="#variable-qe"><strong>qe</strong></a>   = <code>{1.602176634e-19}</code><br></td>
+</tr>
+</tbody>
+</table>
+<h2 id="public-functions">Public Functions</h2>
+<table>
+<thead>
+<tr>
+<th style="text-align: right;">Type</th>
+<th style="text-align: left;">Name</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">void</td>
+<td style="text-align: left;"><a href="#function-check_bout_layout"><strong>check_bout_layout</strong></a> (const <a href="../structHermes_1_1BoutLayout/"><strong>BoutLayout</strong></a> &amp; layout, const <a href="../structHermes_1_1Grid/"><strong>Grid</strong></a> &amp; grid) <br></td>
+</tr>
+<tr>
+<td style="text-align: right;">void</td>
+<td style="text-align: left;"><a href="#function-check_norm"><strong>check_norm</strong></a> (const <a href="../structHermes_1_1Norm/"><strong>Norm</strong></a> &amp; norm) <br></td>
+</tr>
+<tr>
+<td style="text-align: right;">void</td>
+<td style="text-align: left;"><a href="#function-finish_background"><strong>finish_background</strong></a> (<a href="../classHermes_1_1Frames/"><strong>Frames</strong></a> &amp; frames, const <a href="../classOptions_1_1Options/"><strong>Options::Options</strong></a> &amp; opts, <a href="../classBackground_1_1Background/"><strong>Background::Background</strong></a> &amp; bkg) <br></td>
+</tr>
+<tr>
+<td style="text-align: right;"><a href="../structAxisym_1_1Mesh/"><strong>Axisym::Mesh</strong></a></td>
+<td style="text-align: left;"><a href="#function-make_mesh"><strong>make_mesh</strong></a> (const <a href="../structHermes_1_1Grid/"><strong>Grid</strong></a> &amp; grid) <br></td>
+</tr>
+<tr>
+<td style="text-align: right;"><a href="../classZones_1_1Zones/"><strong>Zones::Zones</strong></a></td>
+<td style="text-align: left;"><a href="#function-make_zones"><strong>make_zones</strong></a> (const <a href="../structHermes_1_1Grid/"><strong>Grid</strong></a> &amp; grid, const int nz, const int zperiod, const bool aligned) <br></td>
+</tr>
+<tr>
+<td style="text-align: right;"><a href="../structHermes_1_1Norm/"><strong>Norm</strong></a></td>
+<td style="text-align: left;"><a href="#function-norm_from_bout"><strong>norm_from_bout</strong></a> (const <a href="../structHermes_1_1BoutLayout/"><strong>BoutLayout</strong></a> &amp; layout, const <a href="../classOptions_1_1Options/"><strong>Options::Options</strong></a> &amp; opts) <br></td>
+</tr>
+<tr>
+<td style="text-align: right;"><a href="../structHermes_1_1Norm/"><strong>Norm</strong></a></td>
+<td style="text-align: left;"><a href="#function-norm_from_options"><strong>norm_from_options</strong></a> (const <a href="../classOptions_1_1Options/"><strong>Options::Options</strong></a> &amp; opts) <br></td>
+</tr>
+<tr>
+<td style="text-align: right;">double</td>
+<td style="text-align: left;"><a href="#function-parallel_sign"><strong>parallel_sign</strong></a> (const <a href="../structHermes_1_1Grid/"><strong>Grid</strong></a> &amp; grid) <br></td>
+</tr>
+<tr>
+<td style="text-align: right;">void</td>
+<td style="text-align: left;"><a href="#function-read_bout_dumps"><strong>read_bout_dumps</strong></a> (const <a href="../structHermes_1_1BoutLayout/"><strong>BoutLayout</strong></a> &amp; layout, const std::vector&lt; int &gt; &amp; times, const std::string &amp; ion, <a href="../classHermes_1_1Frames/"><strong>Frames</strong></a> &amp; frames) <br></td>
+</tr>
+<tr>
+<td style="text-align: right;"><a href="../structHermes_1_1BoutLayout/"><strong>BoutLayout</strong></a></td>
+<td style="text-align: left;"><a href="#function-read_bout_layout"><strong>read_bout_layout</strong></a> (const std::string &amp; dir) <br></td>
+</tr>
+<tr>
+<td style="text-align: right;"><a href="../structHermes_1_1Grid/"><strong>Grid</strong></a></td>
+<td style="text-align: left;"><a href="#function-read_grid"><strong>read_grid</strong></a> (const std::string &amp; path) <br></td>
+</tr>
+<tr>
+<td style="text-align: right;"><a href="../classBackground_1_1Background/"><strong>Background::Background</strong></a></td>
+<td style="text-align: left;"><a href="#function-read_hermes"><strong>read_hermes</strong></a> (const <a href="../classOptions_1_1Options/"><strong>Options::Options</strong></a> &amp; opts) <br></td>
+</tr>
+<tr>
+<td style="text-align: right;">void</td>
+<td style="text-align: left;"><a href="#function-read_snapshots"><strong>read_snapshots</strong></a> (const std::vector&lt; std::string &gt; &amp; paths, const <a href="../structHermes_1_1Grid/"><strong>Grid</strong></a> &amp; grid, <a href="../classHermes_1_1Frames/"><strong>Frames</strong></a> &amp; frames) <br></td>
+</tr>
+<tr>
+<td style="text-align: right;">std::vector&lt; int &gt;</td>
+<td style="text-align: left;"><a href="#function-select_indices"><strong>select_indices</strong></a> (const int n, int start, int end, const int stride, const std::string &amp; what) <br></td>
+</tr>
+<tr>
+<td style="text-align: right;">std::vector&lt; std::string &gt;</td>
+<td style="text-align: left;"><a href="#function-select_snapshots"><strong>select_snapshots</strong></a> (const std::string &amp; dir, int start, int end, const int stride) <br></td>
+</tr>
+<tr>
+<td style="text-align: right;">void</td>
+<td style="text-align: left;"><a href="#function-set_z_shift_tables"><strong>set_z_shift_tables</strong></a> (const <a href="../structHermes_1_1Grid/"><strong>Grid</strong></a> &amp; grid, <a href="../classZones_1_1Zones/"><strong>Zones::Zones</strong></a> &amp; zones) <br></td>
+</tr>
+<tr>
+<td style="text-align: right;">std::array&lt; <a href="../structHermes_1_1ZoneRange/"><strong>ZoneRange</strong></a>, 6 &gt;</td>
+<td style="text-align: left;"><a href="#function-zone_ranges"><strong>zone_ranges</strong></a> (const <a href="../structHermes_1_1Grid/"><strong>Grid</strong></a> &amp; grid) <br></td>
+</tr>
+</tbody>
+</table>
+<h2 id="public-attributes-documentation">Public Attributes Documentation</h2>
+<h3 id="variable-ghost">variable ghost</h3>
+<div class="highlight"><pre><span></span><code><span class="kt">int</span><span class="w"> </span><span class="n">Hermes</span><span class="o">::</span><span class="n">ghost</span><span class="p">;</span>
+</code></pre></div>
+<p>Ghost cells on each side of every zone. The same as BOUT++'s x guard cells (MXG), which the grid and snapshots include. </p>
+<hr>
+
+<h3 id="variable-mp">variable mp</h3>
+<div class="highlight"><pre><span></span><code><span class="kt">double</span><span class="w"> </span><span class="n">Hermes</span><span class="o">::</span><span class="n">mp</span><span class="p">;</span>
+</code></pre></div>
+<hr>
+
+<h3 id="variable-qe">variable qe</h3>
+<div class="highlight"><pre><span></span><code><span class="kt">double</span><span class="w"> </span><span class="n">Hermes</span><span class="o">::</span><span class="n">qe</span><span class="p">;</span>
+</code></pre></div>
+<p>Elementary charge and proton mass for unnormalizing (CODATA 2018, BOUT++'s current SI::qe and SI::Mp). Runs built with an older BOUT++ may have used an older proton mass, which changes c_s0 and the time unit by about 1e-8 relative: far below anything that matters here. </p>
+<hr>
+<h2 id="public-functions-documentation">Public Functions Documentation</h2>
+<h3 id="function-check_bout_layout">function check_bout_layout</h3>
+<div class="highlight"><pre><span></span><code><span class="kt">void</span><span class="w"> </span><span class="n">Hermes</span><span class="o">::</span><span class="n">check_bout_layout</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="n">BoutLayout</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">layout</span><span class="p">,</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="n">Grid</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">grid</span>
+<span class="p">)</span><span class="w"> </span>
+</code></pre></div>
+<p>Stops the run if the dumps aren't of the grid: a different size or different separatrix and X-point indices.</p>
+<p><strong>Parameters:</strong></p>
+<ul>
+<li><code>layout</code> The dumps' layout. </li>
+<li><code>grid</code> The grid (hermes_grid_file). </li>
+</ul>
+<hr>
+
+<h3 id="function-check_norm">function check_norm</h3>
+<div class="highlight"><pre><span></span><code><span class="kt">void</span><span class="w"> </span><span class="n">Hermes</span><span class="o">::</span><span class="n">check_norm</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="n">Norm</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">norm</span>
+<span class="p">)</span><span class="w"> </span>
+</code></pre></div>
+<p>Stops the run if the normalization can't be right: zperiod below 1, or a normalization or ion mass that isn't positive.</p>
+<p><strong>Parameters:</strong></p>
+<ul>
+<li><code>norm</code> The normalization. </li>
+</ul>
+<hr>
+
+<h3 id="function-finish_background">function finish_background</h3>
+<div class="highlight"><pre><span></span><code><span class="kt">void</span><span class="w"> </span><span class="n">Hermes</span><span class="o">::</span><span class="n">finish_background</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="n">Frames</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">frames</span><span class="p">,</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="n">Options</span><span class="o">::</span><span class="n">Options</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">opts</span><span class="p">,</span>
+<span class="w">    </span><span class="n">Background</span><span class="o">::</span><span class="n">Background</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">bkg</span>
+<span class="p">)</span><span class="w"> </span>
+</code></pre></div>
+<p>Moves the stored plasma into the background and calculates what follows from it, the same for every format.</p>
+<p>The background must already have its zones, geometry and magnetic field. The times must increase. Ghost cells are filled with Zones::fill_ghosts, and E and the flows come from <a href="../namespaceAxisym/#function-calc_efield_and_flows"><strong>Axisym::calc_efield_and_flows</strong></a>, with the inductive E_par added if the reader stored it (hermes_inductive_epar = "on"). The runs' outputs have no heat fluxes, so with hermes_heat_flux = "conduction" they're calculated from the conduction (<a href="../namespaceAxisym/#function-calc_conductive_heat_fluxes"><strong>Axisym::calc_conductive_heat_fluxes</strong></a>), with the hermes_kappa_* options and one ion species of charge 1.</p>
+<p><strong>Parameters:</strong></p>
+<ul>
+<li><code>frames</code> The stored plasma, moved out of (left empty). </li>
+<li><code>opts</code> Simulation options (hermes_heat_flux, hermes_kappa_*). </li>
+<li><code>bkg</code> <a href="../namespaceBackground/"><strong>Background</strong></a> to move the plasma into. </li>
+</ul>
+<hr>
+
+<h3 id="function-make_mesh">function make_mesh</h3>
+<div class="highlight"><pre><span></span><code><span class="n">Axisym</span><span class="o">::</span><span class="n">Mesh</span><span class="w"> </span><span class="n">Hermes</span><span class="o">::</span><span class="n">make_mesh</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="n">Grid</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">grid</span>
+<span class="p">)</span><span class="w"> </span>
+</code></pre></div>
+<p>The mesh for the shared geometry code: each zone's corners from the grid's cell corners, B at the cell centers, and phi_sign = +1, since (R, z, Z) is right handed on hypnotoad grids (checked by python/check_hermes_conventions.py).</p>
+<p>Corner (i, j) of a zone is the low-x, low-y corner of its cell (i, j), except on the zone's high-x and high-y edges, which come from the other corners of the last cells.</p>
+<p><strong>Parameters:</strong></p>
+<ul>
+<li><code>grid</code> The grid. </li>
+</ul>
+<p><strong>Returns:</strong></p>
+<p>The mesh. </p>
+<hr>
+
+<h3 id="function-make_zones">function make_zones</h3>
+<div class="highlight"><pre><span></span><code><span class="n">Zones</span><span class="o">::</span><span class="n">Zones</span><span class="w"> </span><span class="n">Hermes</span><span class="o">::</span><span class="n">make_zones</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="n">Grid</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">grid</span><span class="p">,</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">nz</span><span class="p">,</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">zperiod</span><span class="p">,</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="kt">bool</span><span class="w"> </span><span class="n">aligned</span>
+<span class="p">)</span><span class="w"> </span>
+</code></pre></div>
+<p>Builds the six zones and their faces (see the file comment).</p>
+<p>The toroidal domain is 2 pi / zperiod wide with nz cells, centered at k dz (dz = 2 pi / (zperiod nz)) as in BOUT++, and periodic.</p>
+<p><strong>Parameters:</strong></p>
+<ul>
+<li><code>grid</code> The grid. </li>
+<li><code>nz</code> Number of toroidal cells (from the snapshots). </li>
+<li><code>zperiod</code> The domain is 1 / zperiod of the torus. </li>
+<li><code>aligned</code> If true, give the zones their zShift tables, so the plasma is interpolated and differentiated along the field line (hermes_field_aligned = "on"). </li>
+</ul>
+<p><strong>Returns:</strong></p>
+<p>The zones, validated, with their zShift tables if aligned. </p>
+<hr>
+
+<h3 id="function-norm_from_bout">function norm_from_bout</h3>
+<div class="highlight"><pre><span></span><code><span class="n">Norm</span><span class="w"> </span><span class="n">Hermes</span><span class="o">::</span><span class="n">norm_from_bout</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="n">BoutLayout</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">layout</span><span class="p">,</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="n">Options</span><span class="o">::</span><span class="n">Options</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">opts</span>
+<span class="p">)</span><span class="w"> </span>
+</code></pre></div>
+<p>The normalization of a BOUT++ run: Nnorm, Tnorm, Bnorm and zperiod from the dumps, and the ion mass from hermes_ion_mass_amu (it isn't in the dumps).</p>
+<p>hermes_nnorm, hermes_tnorm, hermes_bnorm and hermes_zperiod aren't used. If one was changed from its default to something other than the dumps' value, a note says so, since the input file is then probably meant for another run.</p>
+<p><strong>Parameters:</strong></p>
+<ul>
+<li><code>layout</code> The dumps' layout. </li>
+<li><code>opts</code> Simulation options. </li>
+</ul>
+<p><strong>Returns:</strong></p>
+<p>The normalization. </p>
+<hr>
+
+<h3 id="function-norm_from_options">function norm_from_options</h3>
+<div class="highlight"><pre><span></span><code><span class="n">Norm</span><span class="w"> </span><span class="n">Hermes</span><span class="o">::</span><span class="n">norm_from_options</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="n">Options</span><span class="o">::</span><span class="n">Options</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">opts</span>
+<span class="p">)</span><span class="w"> </span>
+</code></pre></div>
+<p>The normalization of a JAX-Hermes3 run, which isn't in its snapshots: hermes_nnorm, hermes_tnorm, hermes_bnorm, hermes_ion_mass_amu and hermes_zperiod.</p>
+<p><strong>Parameters:</strong></p>
+<ul>
+<li><code>opts</code> Simulation options. </li>
+</ul>
+<p><strong>Returns:</strong></p>
+<p>The normalization. </p>
+<hr>
+
+<h3 id="function-parallel_sign">function parallel_sign</h3>
+<div class="highlight"><pre><span></span><code><span class="kt">double</span><span class="w"> </span><span class="n">Hermes</span><span class="o">::</span><span class="n">parallel_sign</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="n">Grid</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">grid</span>
+<span class="p">)</span><span class="w"> </span>
+</code></pre></div>
+<p>The sign relating HERMES's parallel flow to the flow along B.</p>
+<p>HERMES's V is positive toward +y. In every physical cell, the poloidal field (Br, Bz) is compared with the direction of +y (from the cell's corners). hypnotoad makes y run along the poloidal field, so they should agree everywhere; if they disagree everywhere the sign is -1, and a mix stops the run.</p>
+<p><strong>Parameters:</strong></p>
+<ul>
+<li><code>grid</code> The grid. </li>
+</ul>
+<p><strong>Returns:</strong></p>
+<p>+1 if +y is along B, -1 if against it. </p>
+<hr>
+
+<h3 id="function-read_bout_dumps">function read_bout_dumps</h3>
+<div class="highlight"><pre><span></span><code><span class="kt">void</span><span class="w"> </span><span class="n">Hermes</span><span class="o">::</span><span class="n">read_bout_dumps</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="n">BoutLayout</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">layout</span><span class="p">,</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">times</span><span class="p">,</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">string</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">ion</span><span class="p">,</span>
+<span class="w">    </span><span class="n">Frames</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">frames</span>
+<span class="p">)</span><span class="w"> </span>
+</code></pre></div>
+<p>Reads the selected output times of a BOUT++ run into frames.</p>
+<p>Reads Ne, Pe, P&lt;ion&gt;, phi and the ion flow (see the file comment) of every selected time from each dump file, opening each file once, and stores them cell by cell. Stops the run if a variable is missing or has the wrong shape, a file's times or place differ from what the layout says, or the files don't fill every global cell exactly once.</p>
+<p><strong>Parameters:</strong></p>
+<ul>
+<li><code>layout</code> The dumps' layout (read_bout_layout). </li>
+<li><code>times</code> <a href="../namespaceIndices/"><strong>Indices</strong></a> into layout.times to read, evenly spaced and increasing (from select_indices). </li>
+<li><code>ion</code> Name of the ion species in the Hermes-3 input (hermes_ion_species). </li>
+<li><code>frames</code> Where the plasma goes (frames.nframes() == times.size()). </li>
+</ul>
+<hr>
+
+<h3 id="function-read_bout_layout">function read_bout_layout</h3>
+<div class="highlight"><pre><span></span><code><span class="n">BoutLayout</span><span class="w"> </span><span class="n">Hermes</span><span class="o">::</span><span class="n">read_bout_layout</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">string</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">dir</span>
+<span class="p">)</span><span class="w"> </span>
+</code></pre></div>
+<p>Reads the layout, normalization and output times of a BOUT++ run from its first dump file, and checks that all the dump files are there.</p>
+<p>Stops the run if dir has no BOUT.dmp.0.nc, a dump file is missing, z is split over processes (NZPE &gt; 1, not handled), or the dumps' global size doesn't follow from the process layout.</p>
+<p><strong>Parameters:</strong></p>
+<ul>
+<li><code>dir</code> The run directory (hermes_snap_dir). </li>
+</ul>
+<p><strong>Returns:</strong></p>
+<p>The layout. </p>
+<hr>
+
+<h3 id="function-read_grid">function read_grid</h3>
+<div class="highlight"><pre><span></span><code><span class="n">Grid</span><span class="w"> </span><span class="n">Hermes</span><span class="o">::</span><span class="n">read_grid</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">string</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">path</span>
+<span class="p">)</span><span class="w"> </span>
+</code></pre></div>
+<p>Reads a single-null hypnotoad grid.</p>
+<p>The grid must be a single null (jyseps2_1 = jyseps1_2, the upper legs empty), without y guard cells, and its separatrix and leg indices must leave every zone at least one cell. Anything missing or inconsistent stops the run.</p>
+<p><strong>Parameters:</strong></p>
+<ul>
+<li><code>path</code> Path to the grid file (netCDF). </li>
+</ul>
+<p><strong>Returns:</strong></p>
+<p>The grid. </p>
+<hr>
+
+<h3 id="function-read_hermes">function read_hermes</h3>
+<div class="highlight"><pre><span></span><code><span class="n">Background</span><span class="o">::</span><span class="n">Background</span><span class="w"> </span><span class="n">Hermes</span><span class="o">::</span><span class="n">read_hermes</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="n">Options</span><span class="o">::</span><span class="n">Options</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">opts</span>
+<span class="p">)</span><span class="w"> </span>
+</code></pre></div>
+<p>Reads a HERMES simulation into a <a href="../namespaceBackground/"><strong>Background</strong></a>.</p>
+<p>The grid is hermes_grid_file. For JAX-Hermes3 (hermes_format = "jax") the snapshots are picked from hermes_snap_dir with select_snapshots, the normalization comes from the options and the number of toroidal cells from the first snapshot. For BOUT++ Hermes-3 ("bout") hermes_snap_dir is the run directory, the output times are picked with select_indices, and the normalization, zperiod and nz come from the dumps (read_bout_layout, norm_from_bout).</p>
+<p><strong>Parameters:</strong></p>
+<ul>
+<li><code>opts</code> Simulation options. </li>
+</ul>
+<p><strong>Returns:</strong></p>
+<p>The background. </p>
+<hr>
+
+<h3 id="function-read_snapshots">function read_snapshots</h3>
+<div class="highlight"><pre><span></span><code><span class="kt">void</span><span class="w"> </span><span class="n">Hermes</span><span class="o">::</span><span class="n">read_snapshots</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">string</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">paths</span><span class="p">,</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="n">Grid</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">grid</span><span class="p">,</span>
+<span class="w">    </span><span class="n">Frames</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">frames</span>
+<span class="p">)</span><span class="w"> </span>
+</code></pre></div>
+<p>Reads JAX-Hermes3 snapshots into frames: each snapshot's Ne, Pe, Pi, NVi, phi and t, with the ion flow V = NVi / (AA Ne).</p>
+<p>Every snapshot must have the grid's nx and ny and the same nz as the frames' zones.</p>
+<p><strong>Parameters:</strong></p>
+<ul>
+<li><code>paths</code> Snapshot paths, in time order (frames.nframes() of them). </li>
+<li><code>grid</code> The grid. </li>
+<li><code>frames</code> Where the plasma goes. </li>
+</ul>
+<hr>
+
+<h3 id="function-select_indices">function select_indices</h3>
+<div class="highlight"><pre><span></span><code><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="n">Hermes</span><span class="o">::</span><span class="n">select_indices</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">n</span><span class="p">,</span>
+<span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">start</span><span class="p">,</span>
+<span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">end</span><span class="p">,</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">stride</span><span class="p">,</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">string</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">what</span>
+<span class="p">)</span><span class="w"> </span>
+</code></pre></div>
+<p>Picks which of n times to load: indices start to end inclusive in steps of stride. A negative start or end counts from the end (-1 is the last), so start = -50 and end = -1 picks the last 50. At least two must be picked.</p>
+<p><strong>Parameters:</strong></p>
+<ul>
+<li><code>n</code> Number of times there are. </li>
+<li><code>start</code> Index of the first, from 0. </li>
+<li><code>end</code> Index of the last. </li>
+<li><code>stride</code> Step between them (&gt;= 1). </li>
+<li><code>what</code> What the times are, for messages, e.g. "dir has 3
+       snapshots (snap*.npz)". </li>
+</ul>
+<p><strong>Returns:</strong></p>
+<p>The indices, increasing. </p>
+<hr>
+
+<h3 id="function-select_snapshots">function select_snapshots</h3>
+<div class="highlight"><pre><span></span><code><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">string</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="n">Hermes</span><span class="o">::</span><span class="n">select_snapshots</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">string</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">dir</span><span class="p">,</span>
+<span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">start</span><span class="p">,</span>
+<span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">end</span><span class="p">,</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">stride</span>
+<span class="p">)</span><span class="w"> </span>
+</code></pre></div>
+<p>Picks the JAX-Hermes3 snapshots to load: the snap*.npz files in dir, sorted by name (JAX-Hermes3 names them by time, zero padded), picked by index with select_indices.</p>
+<p><strong>Parameters:</strong></p>
+<ul>
+<li><code>dir</code> Snapshot directory. </li>
+<li><code>start</code> Index of the first snapshot, from 0. </li>
+<li><code>end</code> Index of the last snapshot. </li>
+<li><code>stride</code> Step between snapshots (&gt;= 1). </li>
+</ul>
+<p><strong>Returns:</strong></p>
+<p>Paths of the snapshots, in time order. </p>
+<hr>
+
+<h3 id="function-set_z_shift_tables">function set_z_shift_tables</h3>
+<div class="highlight"><pre><span></span><code><span class="kt">void</span><span class="w"> </span><span class="n">Hermes</span><span class="o">::</span><span class="n">set_z_shift_tables</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="n">Grid</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">grid</span><span class="p">,</span>
+<span class="w">    </span><span class="n">Zones</span><span class="o">::</span><span class="n">Zones</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">zones</span>
+<span class="p">)</span><span class="w"> </span>
+</code></pre></div>
+<p>Gives every zone its zShift table (see Zones::set_z_shift), on its cells and ghost cells.</p>
+<p>A cell's value is the grid's zShift at that cell. A ghost cell takes the zShift of the cell its plasma values come from (Zones::resolve_cell), plus the core's twist where the field line crosses the branch cut at the X-point: zShift isn't continuous around the core, but jumps by ShiftAngle(x) there. hypnotoad's zShift is otherwise continuous along y, including from one leg of the PFR to the other. A ghost source is across the cut when the source is in the core rows (jyseps1_1 &lt; y &lt;= jyseps2_2) but the ghost's own row, continued from its zone, is below them (then -ShiftAngle) or above them (+ShiftAngle).</p>
+<p>A ghost at a corner of a zone can have several sources (at the X-point), and gets their average, as its plasma values do. Sources across the cut in the SOL, where ShiftAngle isn't defined (hypnotoad writes NaN), only come from such corners, and are left out when another source exists.</p>
+<p><strong>Parameters:</strong></p>
+<ul>
+<li><code>grid</code> The grid. </li>
+<li><code>zones</code> The zones from make_zones, with their faces set. </li>
+</ul>
+<hr>
+
+<h3 id="function-zone_ranges">function zone_ranges</h3>
+<div class="highlight"><pre><span></span><code><span class="n">std</span><span class="o">::</span><span class="n">array</span><span class="o">&lt;</span><span class="w"> </span><span class="n">ZoneRange</span><span class="w"> </span><span class="p">,</span><span class="w"> </span><span class="mi">6</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="n">Hermes</span><span class="o">::</span><span class="n">zone_ranges</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="n">Grid</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">grid</span>
+<span class="p">)</span><span class="w"> </span>
+</code></pre></div>
+<p>The six zones' cells as global grid indices (see the file comment).</p>
+<p><strong>Parameters:</strong></p>
+<ul>
+<li><code>grid</code> The grid. </li>
+</ul>
+<p><strong>Returns:</strong></p>
+<p>x and y ranges of zones 0 to 5. </p>
+<hr>
+
+<hr />
+<p>The documentation for this class was generated from the following file <code>/home/zamp/github/flan/src/read_hermes.cpp</code></p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": [], "search": "../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.d7400e89.min.js"></script>
+      
+        <script src="../../javascripts/mathjax.js"></script>
+      
+        <script src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"></script>
+      
+    
+  </body>
+</html>

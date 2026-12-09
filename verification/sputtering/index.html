@@ -1,0 +1,2740 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+      
+      
+      
+        <link rel="prev" href="../diffusion/">
+      
+      
+        <link rel="next" href="../self-sputtering/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.7">
+    
+    
+      
+        <title>Sputtering and the Sheath - Flan</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.ec1eaa64.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.ab4e12ef.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../styles/halloween.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#sputtering-and-the-sheath" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="Flan" class="md-header__button md-logo" aria-label="Flan" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Flan
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Sputtering and the Sheath
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="Flan" class="md-nav__button md-logo" aria-label="Flan" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Flan
+  </label>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Getting Started
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    User Guide
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    User Guide
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/installation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Installation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/running/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Running Flan
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_3" id="__nav_3_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Backgrounds
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Backgrounds
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/backgrounds/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/backgrounds/gkeyll/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Gkeyll
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/backgrounds/soledge3x/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SOLEDGE3X
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/backgrounds/hermes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    HERMES
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/backgrounds/slab/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Slab
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/sources/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Impurity Sources
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/walls/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Walls and Sputtering Runs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/console-output/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Console Output
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_7" id="__nav_3_7_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Machines
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Machines
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/machines/perlmutter/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Perlmutter
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/machines/omega/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Omega
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Physics
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Physics
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../physics/orbits/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Orbits and the Push
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../physics/collisions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Collisions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../physics/thermal-force/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Thermal Force
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../physics/ionization-recombination/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ionization and Recombination
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../physics/anomalous-diffusion/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Anomalous Diffusion
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_4_6" id="__nav_4_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Plasma-Wall Interaction
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Plasma-Wall Interaction
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../physics/plasma-wall/wall-surfaces/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Wall Surfaces
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../physics/plasma-wall/sheath/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The Sheath
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../physics/plasma-wall/sputtering/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sputtering
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../physics/plasma-wall/redeposition/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Redeposition and Self-Sputtering
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../physics/plasma-wall/reflection/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reflection
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Verification
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Verification
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../drifts/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Orbits and Drifts
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../collisions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Collisions and the Thermal Force
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../diffusion/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Anomalous Diffusion
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sputtering and the Sheath
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sputtering and the Sheath
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#prompt-redeposition" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Prompt redeposition
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-sheath" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The sheath
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="The sheath">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#impact-angles-in-detail" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Impact angles in detail
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#d-impacts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        D⁺ impacts
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="D⁺ impacts">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#in-detail" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        In detail
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#impurity-projectiles" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Impurity projectiles
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#wall-regions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Wall regions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#yields" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Yields
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#running" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Running
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#references" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        References
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../self-sputtering/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Self-Sputtering and Reflection
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/input-options/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Input Options
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/output-file/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Output File
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/tables/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Yield and Reflection Tables
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_6_4" id="__nav_6_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    API
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    API
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/namespaces/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Namespaces
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/annotated/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Classes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/namespace_member_functions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Functions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/files/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Files
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Developer
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Developer
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/cpu-gpu/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CPU and GPU Code
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_7_3" id="__nav_7_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Parallelism
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_7_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Parallelism
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/mpi-parallelism/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MPI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/openmp-layout/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    OpenMP
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/conventions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Conventions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/contributing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Contributing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer/gangster-spongebob/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Gangster Spongebob
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../publications/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Publications
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#prompt-redeposition" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Prompt redeposition
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-sheath" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The sheath
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="The sheath">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#impact-angles-in-detail" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Impact angles in detail
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#d-impacts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        D⁺ impacts
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="D⁺ impacts">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#in-detail" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        In detail
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#impurity-projectiles" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Impurity projectiles
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#wall-regions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Wall regions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#yields" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Yields
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#running" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Running
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#references" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        References
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="sputtering-and-the-sheath">Sputtering and the Sheath</h1>
+<p>The sputtered source, the <a href="../../physics/plasma-wall/sheath/">sheath</a> and
+prompt redeposition are checked on a wall of the
+<a href="../../user-guide/backgrounds/slab/">slab</a>, against Fussmann's model of
+prompt redeposition, Borodkina and Tsvetkov's sheath and quantities the
+checkers work out from the inputs.</p>
+<table>
+<thead>
+<tr>
+<th>Case</th>
+<th>Checks</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>reg_prompt_redep</code></td>
+<td>Tungsten sputtered off a wall in a field parallel to it, ionizing to W⁺ and gyrating, comes back in its first gyration as often as Fussmann's model says</td>
+</tr>
+<tr>
+<td><code>reg_sheath_angles</code></td>
+<td>D⁺ test ions falling through the <code>"borodkina"</code> sheath field conserve energy and hit at Borodkina and Tsvetkov's angles</td>
+</tr>
+<tr>
+<td><code>reg_sheath_impacts</code></td>
+<td>The sputtered source from the sheath's D⁺ impacts against the source from the formula and against the mean impact energy</td>
+</tr>
+<tr>
+<td><code>reg_proj_sputter</code></td>
+<td>C and O ions sputtering the wall: each projectile's rate, the coronal charge states and the atoms started from the source</td>
+</tr>
+<tr>
+<td><code>reg_wall_regions</code></td>
+<td>Only parts of the wall made of tungsten (<code>sput_wall_regions</code>): each element's coverage, its sputtered and self-sputtered rates</td>
+</tr>
+</tbody>
+</table>
+<h2 id="prompt-redeposition">Prompt redeposition</h2>
+<p><code>reg_prompt_redep</code> sputters tungsten off a wall of the slab background,
+in a field parallel to it, and compares the prompt fraction with
+Fussmann's <span class="arithmatex">\(\langle r\rangle(p)\)</span> for p from about 0.1 to 10.</p>
+<p>Fussmann's model gives the fraction of sputtered atoms that come back to
+the wall in their first gyration after ionizing, for a field parallel to
+the wall, cosine emission, and no electric field. It depends only on
+p = e B / (m n_e S0), the mean ionization length over the gyroradius. For
+an atom that ionizes after x gyroradii it is 1 / (1 + x²); Flan samples
+ionization as a Poisson process, so the comparison is with that averaged
+over the exponential distribution of x, ⟨r⟩(p) (<code>fussmann.py</code>, which
+also checks 1 / (1 + x²) from the geometry by Monte Carlo).</p>
+<p>The runs meet the model's assumptions with a few settings:</p>
+<ul>
+<li>The field is at 0.01 degrees to the wall, so the plasma reaches it, but
+  an ion moves only about 1e-3 of a gyroradius along B toward the wall in
+  a gyration.</li>
+<li>Ionization stops at W+ (<code>imp_iz_max_charge = 1</code>). Otherwise W+ would
+  ionize again about 2π (S1 / S0) / p times per gyration, close to once at
+  p = 1, which the model leaves out. The <code>full</code> variant allows it, to show
+  how much it matters; it's printed but not checked.</li>
+<li>Collisions, the thermal force and the electric field are off.</li>
+</ul>
+<p>The script works out p from the inputs saved in each file, with S0 from
+the same OpenADAS file Flan used, interpolated the same way. A run passes
+if Flan's prompt fraction (returns within one W+ gyroperiod of first
+ionizing, over the source) is within 4 standard errors plus 0.01 of
+⟨r⟩(p).</p>
+<p>The cases with the sheath field on (<code>sheath_model</code>, <code>"off"</code> in the
+others):</p>
+<ul>
+<li><code>drop0</code> turns the field on with a drop of 1e-4 Te (<code>sheath_drop</code>).
+  That is Fussmann's case again, and it is checked the same way.</li>
+<li><code>&lt;model&gt;_a&lt;angle&gt;</code> put B at 2° to 20° to the wall with either profile.
+  The script prints the prompt fraction and the redeposited ions' mean
+  charge, impact energy and angle, and plots them against the angle
+  (<code>check_redeposition_sheath.png</code>). They aren't checked; the gap between
+  the profiles is the sensitivity to the profile's shape.</li>
+<li><code>brooks_ref</code> is Brooks' reference case (D-T at 75 eV, 1e20 m⁻³,
+  B = 5 T at 87° from the normal, f_D = 0.25 and a 3 Te drop set with
+  <code>sheath_fd</code> and <code>sheath_drop</code>, collisions on). It is printed beside his
+  numbers, not checked. Flan's W⁰ ionizes within about 0.06 mm (OpenADAS),
+  several times nearer the wall than Brooks' 0.40 mm, so deep in the
+  magnetic presheath: it gains less of the drop and comes back sooner, at
+  a lower charge and nearer the normal. That difference comes from the
+  ionization rates, not the sheath.</li>
+</ul>
+<h2 id="the-sheath">The sheath</h2>
+<ul>
+<li><strong>Energy.</strong> Unit tests release ions of charge 1 and 4 at rest in front
+  of the wall, with the field at 30°, and check that they hit it with
+  <span class="arithmatex">\(Ze\Delta\phi\)</span> to <span class="arithmatex">\(10^{-3}\)</span>, for both models and time steps from
+  <span class="arithmatex">\(10^{-10}\)</span> to <span class="arithmatex">\(10^{-8}\)</span> s.</li>
+<li><strong>Impact angles.</strong> <code>reg_sheath_angles</code> pushes D<span class="arithmatex">\(^+\)</span> test ions from
+  <span class="arithmatex">\(10\rho_s\)</span> through the <code>"borodkina"</code> field, as the main loop does, and
+  compares their impact angles with Borodkina and Tsvetkov's PIC-checked
+  distributions at 45° and 60°. Energy is conserved to <span class="arithmatex">\(4\times10^{-4}\)</span> of
+  the drop. The distributions agree in shape and width, and their means to
+  within a few degrees, which is how much the mean moves with how the ions
+  start (the paper doesn't say exactly).</li>
+<li><strong>Prompt redeposition.</strong> <code>reg_prompt_redep</code>'s <code>drop0</code> variant has the
+  sheath on with almost no drop and recovers Fussmann's model. Its
+  variants at field angles from 2° to 20° show how much the sheath raises
+  prompt redeposition, and that <code>"brooks"</code> and <code>"borodkina"</code> give nearly
+  the same answer.</li>
+</ul>
+<h3 id="impact-angles-in-detail">Impact angles in detail</h3>
+<p>D⁺ test ions start 10 ρ_s from a slab wall with a Maxwellian at Ti
+shifted by c_s along B (only those moving toward the wall), and fall
+through the <code>"borodkina"</code> sheath field with no collisions, taking the
+same steps as Flan's main loop, sub-steps near the wall included. Two
+checks:</p>
+<ul>
+<li><strong>Energy conservation, to 1e-3 of the drop.</strong> Each ion should hit with
+  its starting energy plus e(φ(start) − φ_wall), whatever its orbit. This
+  is the exact check of the field and the near-wall push.</li>
+<li><strong>The impact angle distribution</strong> against Borodkina and Tsvetkov's
+  model curves, read off their figure: the mean within 5° and the
+  standard deviation within 3°. Their paper doesn't say how the
+  Maxwellian is shifted, and the shift moves the mean by several degrees
+  (29° to 39° at 60° for 0.5 to 2 c_s), so the mean's tolerance is wide.
+  At 45° Flan's distribution lies on theirs; at 60° it has the same shape
+  and width, about 4° nearer the normal.</li>
+</ul>
+<h2 id="d-impacts">D⁺ impacts</h2>
+<p><code>reg_sheath_impacts</code> makes the sputtered source on the slab with
+synthetic yield tables flat in angle, and checks:</p>
+<ul>
+<li>With a constant yield, the source is the same with both values of
+  <code>sput_impact_opt</code>.</li>
+<li>With a yield linear in energy, <span class="arithmatex">\(Y_\text{eff}\)</span> is the slope times the
+  mean impact energy, and that is the drop plus the flux-weighted mean
+  starting energy, worked out from the shifted Maxwellian, within its
+  counting error, at field angles from 0° to 85° and <span class="arithmatex">\(T_i/T_e\)</span> from 0.5
+  to 2.</li>
+<li>With <span class="arithmatex">\(\mathbf{B}\)</span> along the normal, the field only adds to the speed
+  along it, so the distribution of impact angles follows from the
+  starting Maxwellian and the drop.</li>
+<li>In Borodkina and Tsvetkov's two cases the mean angle matches the test
+  ions at the same plasma (from <code>reg_sheath_angles</code>) to within the grid's
+  error.</li>
+</ul>
+<p>It also prints the source from RustBCA's D on W with both options at a
+few <span class="arithmatex">\(T_e\)</span> and field angles. <code>reg_sheath_angles</code> checks the push the test
+ions use against the main loop and against the paper.</p>
+<h3 id="in-detail">In detail</h3>
+<p>With <code>sput_impact_opt = "sheath"</code>, the sputtered source averages the yield
+over the energies and angles D⁺ test ions hit the wall with after falling
+through the sheath field (<code>Sheath::ImpactTable</code>). The test ions start
+10 ρ_s out with a Maxwellian at Ti shifted by c_s along B, weighted by
+their speed along B. The field is static, so each hits with its starting
+energy plus the drop, and the flux-weighted mean starting energy is Ti
+(across B) plus an integral over the shifted Maxwellian along B
+(<code>check_sheath_impacts.py</code>), about 0.5 Te + 3 Ti in all; the <code>"formula"</code>
+energy has 2 Ti. The variants are named by their parts (see
+<code>reg_sheath_impacts.cpp</code>): the table and plasma (<code>const</code>, <code>lin</code>, <code>bor</code>,
+<code>dw</code>), then the field's angle to the normal (<code>a&lt;deg&gt;</code>), Te (<code>te&lt;Te&gt;</code>),
+Ti / Te (<code>ti&lt;r&gt;</code>, moved onto the impact table's grid) and <code>formula</code>. The
+script checks:</p>
+<ul>
+<li>Every <code>"sheath"</code> run: no test ion lost, energy conserved to 1e-3 of the
+  drop, and the histograms add up to the ion flux and the source.</li>
+<li><code>const</code> (Y = 0.02): the same source with both options.</li>
+<li><code>lin</code> (Y = 1e-3 E / eV, flat in angle): the yield is 1e-3 times the
+  mean impact energy, which is the drop plus the mean starting energy
+  within 4 standard errors (from the spread of the starting energies and
+  the 2000 test ions).</li>
+<li><code>lin_a0</code>: with B along the normal the field only adds to the speed
+  along it, so the angles follow from the starting Maxwellian and the
+  drop; the flux-weighted mean within 4 standard errors.</li>
+<li><code>bor_a45</code>, <code>bor_a60</code>: the flux-weighted mean angle against the
+  sampler's at the same plasma (<code>reg_sheath_angles_a&lt;alpha&gt;_sampler</code>),
+  within 4 standard errors plus 2°. The table takes λ_D / ρ_s to the
+  nearest power of 2, and these cases, with a large Debye length, are
+  sensitive to it: at 45° (λ_D / ρ_s = 0.18) a factor √2 moves the mean
+  angle by up to 2°.</li>
+</ul>
+<p>The <code>dw</code> runs print the mean impact energy, angle, yield and source with
+both options, not checked.</p>
+<h2 id="impurity-projectiles">Impurity projectiles</h2>
+<p><code>reg_proj_sputter</code> has D⁺ flow onto a wall at y min of the slab with 2%
+C and 1% O (densities over <span class="arithmatex">\(n_e\)</span>) flowing in with it. Each projectile's
+ions hit with the formula's energy for their charge, and sputter W with
+their own RustBCA table. The W atoms are followed for 20 steps only,
+without atomic physics or collisions, so they fly straight off the wall
+the way they started. After the run, the same source is made again from
+the same options and atoms are started from it as the main loop starts
+them. The checker then checks:</p>
+<ul>
+<li>Each projectile's rate is the ion flux times its density over <span class="arithmatex">\(n_e\)</span>
+  times the sum over its charge states of <span class="arithmatex">\(f_q Y_\text{eff}(q)\)</span>, with
+  the yields averaged over the thermal energies by the checker's own
+  integration of the tables, and the rates add up to the source.</li>
+<li>With coronal charge states, the fractions against the checker's own
+  coronal equilibrium from the ADF11 files.</li>
+<li>The atoms started: their share by projectile and charge; the ion's
+  thermal energy, which goes as <span class="arithmatex">\(Y(E)\,e^{-x}\)</span>; and the atom's energy,
+  Thompson's distribution cut off at that projectile's <span class="arithmatex">\(\Lambda\)</span> times
+  the ion's energy.</li>
+<li>The atoms the run followed (on the CPU, or the GPU with <code>_gpu</code>): their
+  mean speed off the wall against the births'.</li>
+</ul>
+<p>The variants are <code>fixed</code> (C⁴⁺ and O⁶⁺) and <code>coronal</code>, at <span class="arithmatex">\(T_e = T_i\)</span> of
+20 eV or another (<code>_te10</code>, <code>_te50</code>), and on the GPU (<code>_gpu</code>).</p>
+<h2 id="wall-regions">Wall regions</h2>
+<p><code>reg_wall_regions</code> has <code>reg_self_sputter</code>'s slab and plasma, but only
+parts of the wall at y min are tungsten. The case writes its own wall
+regions file, in the slab's <span class="arithmatex">\((X, Y)\)</span>, with the wall the line
+<span class="arithmatex">\(Y = -0.025\)</span> m:</p>
+<ul>
+<li>an arch, coverage 1: a box with a notch cut out of its bottom, so the
+  wall goes in and out of it, through a concave polygon;</li>
+<li>a patch, coverage 0.4, listed after the arch and overlapping it, so it
+  wins where they overlap;</li>
+<li>a band, coverage 1, limited to <span class="arithmatex">\(-0.01 &lt; Z &lt; 0.01\)</span> m.</li>
+</ul>
+<p>Every edge the wall crosses is inside a cell, so most elements are
+partly covered. The checker works out each element's coverage on its
+own, by a scanline along the wall: each polygon covers the stretches
+between where the wall crosses its edges, taken in pairs. It then
+checks:</p>
+<ul>
+<li>The coverage against the saved one, to <span class="arithmatex">\(10^{-12}\)</span>.</li>
+<li>Every element's rate in every frame is its flux times the yield times
+  its area times its coverage, to <span class="arithmatex">\(10^{-12}\)</span>. The plasma is uniform, so
+  the rate per covered area is the same on every covered element and 0
+  off them, and the source is the sum of the elements' rates.</li>
+<li>With self-sputtering at a constant yield <span class="arithmatex">\(Y_0 = 0.5\)</span> (<code>cov_self</code>),
+  each element's self-sputtered rate is <span class="arithmatex">\(Y_0 c\)</span> times the rate that
+  landed on it, and 0 on uncovered elements, though atoms land there
+  too.</li>
+<li>The GPU runs (<code>_gpu</code>) have the same coverage and source as the CPU
+  ones, and the same shares redeposited and self-sputtered within the
+  statistics.</li>
+</ul>
+<p><code>check_wall_regions.png</code> shows the coverage and the sputtered rate per
+unit area on the wall, with the regions' outlines.</p>
+<h2 id="yields">Yields</h2>
+<div class="admonition note">
+<p class="admonition-title">To do</p>
+<p>Compare the D on W yields with Eckstein's tabulated values (Eckstein,
+2007; Eckstein, 2002) and the Bohdansky-Eckstein fit, at normal
+incidence and as a function of angle, and add the plots here. Expected
+features: a threshold of roughly 200 eV at normal incidence, and at
+high energy a yield that rises toward grazing incidence before falling
+near 90°.</p>
+</div>
+<!--
+Plots to add, made with `python python/rustbca_yields.py --plot-only
+data/sputtering/D_on_W.h5 --save-plots ...` plus the reference data:
+
+![D on W yield vs. energy, RustBCA and Eckstein](../assets/images/sputtering/D_on_W_energy_eckstein.png)
+
+![D on W yield vs. angle, RustBCA and Eckstein](../assets/images/sputtering/D_on_W_angle_eckstein.png)
+-->
+
+<h2 id="running">Running</h2>
+<div class="highlight"><pre><span></span><code><span class="nb">export</span><span class="w"> </span><span class="nv">OPENADAS_ROOT</span><span class="o">=</span>&lt;directory<span class="w"> </span>with<span class="w"> </span>scd50/<span class="w"> </span>and<span class="w"> </span>acd50/&gt;
+<span class="k">for</span><span class="w"> </span>v<span class="w"> </span><span class="k">in</span><span class="w"> </span>p01<span class="w"> </span>p03<span class="w"> </span>p1<span class="w"> </span>p3<span class="w"> </span>p10<span class="w"> </span>b4<span class="w"> </span>full<span class="w"> </span>drop0<span class="w"> </span>brooks_ref<span class="w"> </span>p01_gpu<span class="w"> </span>p1_gpu<span class="w"> </span>drop0_gpu<span class="p">;</span><span class="w"> </span><span class="k">do</span>
+<span class="w">    </span>&lt;build<span class="w"> </span>dir&gt;/reg_prompt_redep<span class="w"> </span><span class="nv">$v</span>
+<span class="k">done</span>
+<span class="k">for</span><span class="w"> </span>m<span class="w"> </span><span class="k">in</span><span class="w"> </span>brooks<span class="w"> </span>borodkina<span class="p">;</span><span class="w"> </span><span class="k">do</span><span class="w"> </span><span class="k">for</span><span class="w"> </span>a<span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="m">2</span><span class="w"> </span><span class="m">5</span><span class="w"> </span><span class="m">10</span><span class="w"> </span><span class="m">20</span><span class="p">;</span><span class="w"> </span><span class="k">do</span>
+<span class="w">    </span>&lt;build<span class="w"> </span>dir&gt;/reg_prompt_redep<span class="w"> </span><span class="si">${</span><span class="nv">m</span><span class="si">}</span>_a<span class="nv">$a</span>
+<span class="k">done</span><span class="p">;</span><span class="w"> </span><span class="k">done</span>
+<span class="k">for</span><span class="w"> </span>v<span class="w"> </span><span class="k">in</span><span class="w"> </span>a45<span class="w"> </span>a60<span class="w"> </span>a45_sampler<span class="w"> </span>a60_sampler<span class="p">;</span><span class="w"> </span><span class="k">do</span><span class="w"> </span>&lt;build<span class="w"> </span>dir&gt;/reg_sheath_angles<span class="w"> </span><span class="nv">$v</span><span class="p">;</span><span class="w"> </span><span class="k">done</span>
+python<span class="w"> </span>&lt;flan&gt;/regression/make_impact_tables.py
+<span class="k">for</span><span class="w"> </span>v<span class="w"> </span><span class="k">in</span><span class="w"> </span>const_a60<span class="w"> </span>const_a60_formula<span class="w"> </span>lin_a0<span class="w"> </span>lin_a60<span class="w"> </span>lin_a85<span class="w"> </span>lin_a60_ti0.5<span class="w"> </span><span class="se">\</span>
+<span class="w">        </span>lin_a85_ti2<span class="w"> </span>bor_a45<span class="w"> </span>bor_a60<span class="p">;</span><span class="w"> </span><span class="k">do</span>
+<span class="w">    </span>&lt;build<span class="w"> </span>dir&gt;/reg_sheath_impacts<span class="w"> </span><span class="nv">$v</span>
+<span class="k">done</span>
+<span class="k">for</span><span class="w"> </span>te<span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="m">20</span><span class="w"> </span><span class="m">50</span><span class="w"> </span><span class="m">100</span><span class="p">;</span><span class="w"> </span><span class="k">do</span><span class="w"> </span><span class="k">for</span><span class="w"> </span>a<span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="m">60</span><span class="w"> </span><span class="m">85</span><span class="p">;</span><span class="w"> </span><span class="k">do</span>
+<span class="w">    </span>&lt;build<span class="w"> </span>dir&gt;/reg_sheath_impacts<span class="w"> </span>dw_te<span class="si">${</span><span class="nv">te</span><span class="si">}</span>_a<span class="nv">$a</span>
+<span class="w">    </span>&lt;build<span class="w"> </span>dir&gt;/reg_sheath_impacts<span class="w"> </span>dw_te<span class="si">${</span><span class="nv">te</span><span class="si">}</span>_a<span class="si">${</span><span class="nv">a</span><span class="si">}</span>_formula
+<span class="k">done</span><span class="p">;</span><span class="w"> </span><span class="k">done</span>
+<span class="k">for</span><span class="w"> </span>v<span class="w"> </span><span class="k">in</span><span class="w"> </span>fixed<span class="w"> </span>fixed_te10<span class="w"> </span>fixed_te50<span class="w"> </span>coronal<span class="w"> </span>coronal_te10<span class="w"> </span>coronal_te50<span class="w"> </span><span class="se">\</span>
+<span class="w">        </span>fixed_gpu<span class="w"> </span>coronal_gpu<span class="w"> </span>coronal_te10_gpu<span class="p">;</span><span class="w"> </span><span class="k">do</span>
+<span class="w">    </span>&lt;build<span class="w"> </span>dir&gt;/reg_proj_sputter<span class="w"> </span><span class="nv">$v</span>
+<span class="k">done</span>
+python<span class="w"> </span>&lt;flan&gt;/regression/make_self_tables.py
+<span class="k">for</span><span class="w"> </span>v<span class="w"> </span><span class="k">in</span><span class="w"> </span>cov<span class="w"> </span>cov_self<span class="w"> </span>cov_gpu<span class="w"> </span>cov_self_gpu<span class="p">;</span><span class="w"> </span><span class="k">do</span>
+<span class="w">    </span>&lt;build<span class="w"> </span>dir&gt;/reg_wall_regions<span class="w"> </span><span class="nv">$v</span>
+<span class="k">done</span>
+python<span class="w"> </span>&lt;flan&gt;/regression/check_redeposition.py<span class="w"> </span>.
+python<span class="w"> </span>&lt;flan&gt;/regression/check_sheath_angles.py<span class="w"> </span>.
+python<span class="w"> </span>&lt;flan&gt;/regression/check_sheath_impacts.py<span class="w"> </span>.
+python<span class="w"> </span>&lt;flan&gt;/regression/check_proj_sputter.py<span class="w"> </span>.
+python<span class="w"> </span>&lt;flan&gt;/regression/check_wall_regions.py<span class="w"> </span>.
+</code></pre></div>
+<p><code>reg_prompt_redep</code> reads the D on W table from <code>data/sputtering/</code> and the
+OpenADAS rates from <code>OPENADAS_ROOT</code>; its runs take about one (p01) to
+several (p10) minutes each on 16 cores. The sheath angle runs take about
+2 (a45) and 4 (a60) minutes on 16 cores, and a few seconds for the
+<code>_sampler</code> variants. <code>reg_sheath_impacts</code> needs the tables
+<code>make_impact_tables.py</code> writes in the working directory, and its <code>bor</code>
+variants are checked against the <code>_sampler</code> outputs of
+<code>reg_sheath_angles</code>, so run them in the same directory. <code>reg_proj_sputter</code>
+reads the D, C and O on W tables, and for <code>coronal</code> the C and O rates of
+year 89 from <code>OPENADAS_ROOT</code>; its runs take a few seconds.
+<code>reg_wall_regions</code> reads the D on W table and the OpenADAS rates, and for
+<code>cov_self</code> the table <code>make_self_tables.py</code> writes; it writes its regions
+file in the working directory, and its runs take a few seconds.</p>
+<h2 id="references">References</h2>
+<ul>
+<li>G. Fussmann et al., "High-Z elements as target materials in fusion
+  devices", in <em>Plasma Physics and Controlled Nuclear Fusion Research
+  1994</em>, IAEA, Vol. 2, p. 143 (1995).</li>
+<li>I. E. Borodkina and I. V. Tsvetkov, "Modelling of charged particle
+  dynamics in the sheath and plasma-facing surface sputtering", <em>Physics
+  Procedia</em> <strong>71</strong>, 25 (2015).</li>
+<li>J. N. Brooks, "Near-surface sputtered particle transport for an oblique
+  incidence magnetic field plasma", <em>Phys. Fluids B</em> <strong>2</strong>, 1858 (1990).</li>
+<li>W. Eckstein, "Sputtering yields", in <em>Sputtering by Particle Bombardment</em>,
+  Topics Appl. Phys. <strong>110</strong>, 33 (2007).</li>
+<li>W. Eckstein, "Calculated sputtering, reflection and range values",
+  IPP Report 9/132 (2002).</li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": [], "search": "../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.d7400e89.min.js"></script>
+      
+        <script src="../../javascripts/mathjax.js"></script>
+      
+        <script src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"></script>
+      
+    
+  </body>
+</html>
