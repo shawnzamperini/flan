@@ -1149,6 +1149,10 @@ namespace Sputtering
 		const double* phi_wall {};		///< Sheath drop (V) per frame and
 										///< element (frame-major)
 		int nframes {};					///< Frames of phi_wall
+		const double* coverage {};		///< Share of each element made of
+										///< the impurity, which scales the
+										///< yield (sput_wall_regions);
+										///< nullptr for 1 everywhere
 		YieldView table {};				///< Impurity on the wall material
 		double energy_max {};			///< The table's highest energy (eV)
 		double lambda {};				///< Largest energy fraction the
@@ -1298,11 +1302,15 @@ namespace Sputtering
 		const SelfImpact hit {self_impact(v, mass, n, q, phi_wall)};
 
 		// 2. Yield and reflection coefficient, and the tallies of the
-		// landing. What's reflected doesn't stick, so it's taken back off
-		// the redeposited (and prompt) rates the deposition tallies added
-		// the whole weight to.
-		const double y {s.self_on ? get_yield(s.table, hit.energy,
+		// landing. Only the part of the element made of the impurity
+		// sputters it, so the yield is the table's times the coverage;
+		// reflection is the table's everywhere. What's reflected doesn't
+		// stick, so it's taken back off the redeposited (and prompt) rates
+		// the deposition tallies added the whole weight to.
+		const double y_table {s.self_on ? get_yield(s.table, hit.energy,
 			hit.angle) : 0.0};
+		const double y {(s.coverage != nullptr ? s.coverage[e] : 1.0)
+			* y_table};
 		const double r_n {s.reflect_on ? get_reflection(s.table, hit.energy,
 			hit.angle) : 0.0};
 		const double w_self {weight * y};
@@ -1324,7 +1332,7 @@ namespace Sputtering
 		{
 			add(&s.self[e], w_self);
 			add(&s.scalars[self_total], w_self);
-			if (!(y > 0.0)) add(&s.scalars[self_num_below], 1.0);
+			if (!(y_table > 0.0)) add(&s.scalars[self_num_below], 1.0);
 		}
 		if (hit.energy > s.energy_max) add(&s.scalars[self_num_above], 1.0);
 		if (w_refl > 0.0)

@@ -3490,7 +3490,9 @@ namespace Sputtering
 	*    cell at the particle's frame.
 	* 2. The yield Y and the reflection coefficient R_N at those from the
 	*    table (Y = 0 with self-sputtering off, R_N = 0 with reflection
-	*    off). The self-sputtered rate off the element goes up by w Y and
+	*    off), Y times the element's coverage, the share of it made of
+	*    the impurity (sput_wall_regions; 1 without wall regions). The
+	*    self-sputtered rate off the element goes up by w Y and
 	*    the reflected rate by w R_N, their expected values. What's
 	*    reflected doesn't stick, so w R_N is taken back off the
 	*    element's redeposited rate, and its prompt rate if the particle
@@ -3568,6 +3570,7 @@ namespace Sputtering
 		v.cell_bounds = src.cell_bounds;
 		v.phi_wall = m_source->phi_wall().data();
 		v.nframes = m_source->nframes();
+		v.coverage = m_source->surface().coverage().data();
 		v.table = m_table.view();
 		v.energy_max = m_table.energy_max();
 		v.lambda = m_lambda;
@@ -4237,6 +4240,7 @@ namespace Sputtering
 			"self-sputtering");
 		d.phi_wall = copy_to_gpu(h.phi_wall, m_source->phi_wall().size(),
 			"self-sputtering");
+		d.coverage = copy_to_gpu(h.coverage, n_elem, "self-sputtering");
 		d.table.log_energy = copy_to_gpu(h.table.log_energy,
 			h.table.n_energy, "self-sputtering table");
 		d.table.angle = copy_to_gpu(h.table.angle, h.table.n_angle,
@@ -4335,6 +4339,7 @@ namespace Sputtering
 		free_elements(d.el);
 		free_gpu(d.cell_bounds);
 		free_gpu(d.phi_wall);
+		free_gpu(d.coverage);
 		free_gpu(d.table.log_energy);
 		free_gpu(d.table.angle);
 		free_gpu(d.table.yield);

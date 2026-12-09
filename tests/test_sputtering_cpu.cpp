@@ -2802,6 +2802,69 @@ TEST_F(SputteringTable, SelfRebirth)
 	EXPECT_TRUE(over.avalanche);
 }
 
+// With wall regions only the part of an element made of the impurity
+// sputters it: a W ion landing on cell 2, which the region 0.015 < X <
+// 0.035 covers 0.6 of, carries on with weight 0.6 w Y, and one landing on
+// cell 7, outside the region, ends there. Neither is counted below the
+// threshold, since the table's yield is above 0 for both.
+TEST_F(SputteringTable, SelfRebirthCoverage)
+{
+	write(constant_table(0.02));
+	write(self_table(0.5), m_self_path);
+	const auto opts {self_options()};
+	const auto bkg {Background::read_bkg(opts)};
+	Sputtering::Surface surface(bkg);
+	const std::string regions {m_self_path + ".regions"};
+	std::ofstream(regions) << "region\n0.015 -0.03\n0.035 -0.03\n"
+		"0.035 -0.02\n0.015 -0.02\nend\n";
+	surface.set_regions(WallRegions::Regions(regions));
+	std::filesystem::remove(regions);
+	const Sputtering::Source source(surface, bkg,
+		Sputtering::YieldTable {m_path}, opts);
+	Sputtering::SelfSource self(source, Sputtering::YieldTable {m_self_path},
+		opts, false);
+	const double w0 {source.source_rate() / 100.0};
+
+	auto element = [&](const int i)
+	{
+		for (std::size_t k {}; k < surface.size(); ++k)
+		{
+			const auto& el {surface.elements()[k]};
+			if (el.i == i && el.k == 5) return k;
+		}
+		return surface.size();
+	};
+	const std::size_t e2 {element(2)};
+	const std::size_t e7 {element(7)};
+	ASSERT_LT(e2, surface.size());
+	ASSERT_LT(e7, surface.size());
+	EXPECT_NEAR(surface.coverage()[e2], 0.6, 1e-12);
+	EXPECT_EQ(surface.coverage()[e7], 0.0);
+
+	const double side {0.05 / 8.0};
+	const double mass {183.84 * Constants::amu_to_kg};
+	const Sputtering::Impact impact {{0.0, -1e4, 0.0}, mass};
+	pcg32 rng(5, 2);
+	for (int n {}; n < 50; ++n)
+	{
+		const std::array<double, 3> at2 {2.3 * side, -0.0251, -0.025
+			+ 5.6 * side};
+		const auto r {self.rebirth(e2, 0, at2, impact, 3, w0, 0, rng)};
+		ASSERT_TRUE(r.alive);
+		EXPECT_NEAR(r.weight, 0.6 * 0.5 * w0, 1e-12 * w0);
+
+		const std::array<double, 3> at7 {7.3 * side, -0.0251, -0.025
+			+ 5.6 * side};
+		EXPECT_FALSE(self.rebirth(e7, 0, at7, impact, 3, w0, 0, rng).alive);
+	}
+	EXPECT_NEAR(self.self_sputtered()[e2], 50 * 0.3 * w0, 1e-9 * w0);
+	EXPECT_EQ(self.self_sputtered()[e7], 0.0);
+	EXPECT_NEAR(self.self_total(), 50 * 0.3 * w0, 1e-9 * w0);
+	EXPECT_NEAR(self.generation_landed()[0], 100 * w0, 1e-9 * w0);
+	EXPECT_EQ(self.num_below_threshold(), 0);
+	EXPECT_EQ(self.roulette_lost(), 0.0);
+}
+
 // Light particles play roulette: they carry on with the minimum weight
 // or end, keeping the expected weight, and what's lost is tallied
 TEST_F(SputteringTable, SelfRoulette)

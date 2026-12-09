@@ -21,6 +21,9 @@
 * Each is run without reflection and with it (and self-sputtering), when
 * the reflection counts, the reflected tallies and the prompt rate it
 * takes reflected atoms back off are compared too.
+* Then once more with reflection and only half the wall made of tungsten
+* (wall regions, cover_half), which scales the yield by the elements'
+* coverage.
 *
 * The last tests put every particle at the generation limit, or the
 * reflection limit, and check that the GPU raises the flag that stops the
@@ -31,6 +34,7 @@
 #include <cmath>
 #include <cuda_runtime.h>
 #include <filesystem>
+#include <fstream>
 #include <gtest/gtest.h>
 #include <omp.h>
 #include <string>
@@ -50,6 +54,7 @@
 #include "sputtering.h"
 #include "zwall_cases.h"
 #include "sputtering_hd.h"
+#include "wall_regions.h"
 
 #include "boundary.cuh"
 #include "init_rngs.cuh"
@@ -173,22 +178,63 @@ namespace
 	}
 
 	/**
+	* Covers part of a surface with wall regions: a rectangle over the
+	* half of the elements on one side of the median of their middles, in
+	* R or Z, whichever they spread over more, at coverage 0.7. The rest
+	* has coverage 0.
+	*/
+	void cover_half(Sputtering::Surface& surface)
+	{
+		std::vector<double> R {}, Z {};
+		for (const auto& e : surface.elements())
+		{
+			const auto t {e.poloidal_trace()};
+			R.push_back(0.5 * (t[0] + t[2]));
+			Z.push_back(0.5 * (t[1] + t[3]));
+		}
+		auto spread = [](std::vector<double> v)
+		{
+			const auto [lo, hi] {std::minmax_element(v.begin(), v.end())};
+			return *hi - *lo;
+		};
+		const bool along_R {spread(R) >= spread(Z)};
+		std::vector<double> u {along_R ? R : Z};
+		std::nth_element(u.begin(), u.begin() + u.size() / 2, u.end());
+		const double mid {u[u.size() / 2]};
+		const double big {1e3};
+		const double r1 {along_R ? mid : big};
+		const double z1 {along_R ? big : mid};
+		const auto path {temp_dir("half_regions").string()};
+		std::ofstream(path) << "region\ncoverage 0.7\n" << -big << " "
+			<< -big << "\n" << r1 << " " << -big << "\n" << r1 << " "
+			<< z1 << "\n" << -big << " " << z1 << "\nend\n";
+		surface.set_regions(WallRegions::Regions(path));
+		std::filesystem::remove(path);
+	}
+
+	/**
 	* Runs the boundary step with self-sputtering, and reflection if
-	* reflect, on both and compares them.
+	* reflect, on both and compares them. With partial, half the wall is
+	* covered (cover_half).
 	*
 	* @return How many particles carried on as self-sputtered atoms, and
 	*         as reflected ones (CPU).
 	*/
 	std::pair<long long, long long> self_sputter_matches_cpu(
 		Background::Background& bkg, const bool sheath_on,
-		const bool reflect)
+		const bool reflect, const bool partial = false)
 	{
 		const Options::Options opts {self_options(reflect)};
-		const Sputtering::Surface surface(bkg);
+		Sputtering::Surface surface(bkg);
+		if (partial) cover_half(surface);
 		const Sputtering::YieldTable table(d_on_w);
 		const Sputtering::YieldTable self_table(w_on_w);
 		const Sputtering::Source source(surface, bkg, table, opts);
-		const double w0 {source.source_rate() / imp_num};
+
+		// The weights from the whole wall's source, which the covered
+		// part's may be a small share of
+		const double w0 {(partial ? Sputtering::Source(Sputtering::Surface(
+			bkg), bkg, table, opts) : source).source_rate() / imp_num};
 		const Slots::Slots slots {landing_particles(bkg, 2000, w0, false)};
 
 		// CPU, one at a time with slot i's generator
@@ -337,9 +383,25 @@ namespace
 		EXPECT_EQ(gpu_fates.wall, fates.wall);
 		EXPECT_EQ(gpu_fates.chi, fates.chi);
 
+		// With half the wall covered, nothing is self-sputtered off the
+		// other half, and some is off the covered half
+		if (partial)
+		{
+			double covered {};
+			for (std::size_t e {}; e < surface.size(); ++e)
+			{
+				if (surface.coverage()[e] == 0.0)
+					EXPECT_EQ(cpu_self.self_sputtered()[e], 0.0) << e;
+				else covered += cpu_self.self_sputtered()[e];
+			}
+			EXPECT_GT(covered, 0.0);
+		}
+
 		// Something of each kind happened
 		EXPECT_GT(cpu_self.landed(), 0.0);
-		EXPECT_GT(cpu_self.roulette_lost(), 0.0);
+		// Roulette is below a share of the source's particles' weight,
+		// which partial coverage can leave below every particle's
+		if (!partial) EXPECT_GT(cpu_self.roulette_lost(), 0.0);
 		EXPECT_GT(cpu_self.num_below_threshold(), 0);
 		if (reflect) EXPECT_GT(cpu_self.reflected_total(), 0.0);
 		else EXPECT_EQ(fates.reflected, 0);
@@ -358,6 +420,7 @@ TEST(SelfSputterCUDA, MatchesCPUAtHermesTargets)
 	const auto [n_self, n_refl] {self_sputter_matches_cpu(bkg, false, true)};
 	EXPECT_GT(n_self, 50);
 	EXPECT_GT(n_refl, 10);
+	EXPECT_GT(self_sputter_matches_cpu(bkg, false, true, true).first, 20);
 }
 
 // The z ends of a curvilinear zone (zwall_cases.h), with the normals
@@ -370,6 +433,7 @@ TEST(SelfSputterCUDA, MatchesCPUAtCurvilinearZWalls)
 	const auto [n_self, n_refl] {self_sputter_matches_cpu(bkg, false, true)};
 	EXPECT_GT(n_self, 50);
 	EXPECT_GT(n_refl, 10);
+	EXPECT_GT(self_sputter_matches_cpu(bkg, false, true, true).first, 20);
 }
 
 // SOLEDGE3X staircase, absorbed in wall cells, sheath field on
@@ -383,6 +447,7 @@ TEST(SelfSputterCUDA, MatchesCPUInS3XWallCells)
 	const auto [n_self, n_refl] {self_sputter_matches_cpu(bkg, true, true)};
 	EXPECT_GT(n_self, 50);
 	EXPECT_GT(n_refl, 10);
+	EXPECT_GT(self_sputter_matches_cpu(bkg, true, true, true).first, 20);
 }
 
 // Particles at sput_self_max_gen that would carry on raise the avalanche

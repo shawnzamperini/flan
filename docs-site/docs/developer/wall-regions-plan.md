@@ -198,6 +198,11 @@ coverage) is public. With coverage 1 every product is unchanged
 
 ### C4: self-sputtering, CPU and GPU
 
+Done as planned. The CPU test lands W on a partly covered and an
+uncovered slab element. The GPU test (test_self_sputter_cuda) runs the
+CPU/GPU comparison once more on each background with half the wall
+covered at 0.7 and the rest at 0, with reflection on.
+
 - `SelfView` (sputtering_hd.h) gets `const double* coverage {}` (nullptr
   means 1 everywhere, which keeps views built by tests without it valid).
   Set it in `SelfSource::view` (about src/sputtering.cpp:3405). Copy it
