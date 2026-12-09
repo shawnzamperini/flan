@@ -215,6 +215,23 @@ covered at 0.7 and the rest at 0, with reflection on.
 
 ### C5: regression case and checker
 
+Done, with these differences from the plan below:
+
+- The regions are an arch (concave, the wall going in and out of it), a
+  later patch at coverage 0.4 overlapping it, and a band limited in Z.
+  Variants `cov` and `cov_self` (constant Y0 = 0.5), and their `_gpu`.
+- No shapely: the checker works out the coverage itself by a scanline
+  along the wall, independently of the C++ code.
+- No per-element birth tally: the plan's check 4 (births against rate
+  shares) is left out. The births come from the CDF of the rates, which
+  check 2 checks exactly, and the C3 unit test checks that the sampler
+  starts nothing off uncovered elements; the GPU uses the same sampler.
+  Instead the checker checks the rate per covered area is the same on
+  every covered element, and 0 off them.
+- The existing proj_sputter, self_sputter and reflection cases (fixed,
+  fixed_gpu, coronal_gpu, y05_gpu, y125_gpu, r05_gpu, r05_y03_gpu) were
+  rerun and still pass.
+
 `regression/reg_wall_regions.cpp` and `check_wall_regions.py`, set up
 entirely by `slab_*` options plus a regions file the case writes itself.
 The setup is that of reg_self_sputter's y05 (slab_wall ymin, uniform

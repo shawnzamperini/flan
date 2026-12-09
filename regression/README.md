@@ -23,6 +23,7 @@ the commands to build, run and check them all.
 | `reg_anom_diffusion` | Anomalous diffusion against the diffusion equation |
 | `reg_prompt_redep`, `reg_sheath_angles`, `reg_sheath_impacts`, `reg_proj_sputter` | Prompt redeposition, the sheath and the sputtered source |
 | `reg_self_sputter`, `reg_reflection` | Self-sputtering and reflection |
+| `reg_wall_regions` | Sputtering only the parts of the wall in the wall regions |
 
 Each case has variants (other charge states, collision sub-cycling off,
 the GPU, one heat flux or one drift at a time), chosen by a command-line
@@ -86,6 +87,9 @@ for v in fixed fixed_te10 fixed_te50 coronal coronal_te10 coronal_te50 \
         fixed_gpu coronal_gpu coronal_te10_gpu; do
     <build dir>/reg_proj_sputter $v
 done
+for v in cov cov_self cov_gpu cov_self_gpu; do
+    <build dir>/reg_wall_regions $v
+done
 ```
 
 Leave out the `_gpu` variants without a GPU. The collision runs
@@ -118,6 +122,13 @@ those in the same directory.
 cores or a GPU. The `w_te<Te>` and `w_te<Te>_noref` variants are printed
 side by side by the checker, so run them in the same directory.
 
+`reg_wall_regions` needs the D on W table, the OpenADAS rates and, for
+`cov_self`, `self_y05.h5` from `make_self_tables.py` in the working
+directory. It writes the wall regions file `reg_wall_regions.txt` there
+itself. Each run takes a few seconds on 16 cores or a GPU. Its checker
+compares the `_gpu` variants with the others when both are in the
+directory.
+
 `reg_anom_diffusion` needs nothing else. Each run takes about a minute
 on 8 cores, or a few seconds on a GPU.
 
@@ -141,6 +152,7 @@ python <flan>/regression/check_sheath_impacts.py <output directory>
 python <flan>/regression/check_self_sputter.py <output directory>
 python <flan>/regression/check_anom_diffusion.py <output directory>
 python <flan>/regression/check_proj_sputter.py <output directory>
+python <flan>/regression/check_wall_regions.py <output directory>
 ```
 
 Each reads the output files of its cases found there, takes all the
@@ -149,5 +161,5 @@ inputs from the files themselves, prints a table and writes plots
 `check_redeposition.png`, `check_sheath_angles.png`,
 `check_sheath_impacts.png`,
 `check_self_sputter.png`, `check_reflection.png`,
-`check_anom_diffusion.png`, `check_proj_sputter.png`). The exit status is
-1 if a check failed.
+`check_anom_diffusion.png`, `check_proj_sputter.png`,
+`check_wall_regions.png`). The exit status is 1 if a check failed.
