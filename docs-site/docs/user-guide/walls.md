@@ -54,7 +54,7 @@ it so, such as a row of W tiles or a coated strip, set
 `sput_wall_regions` to a file listing those parts:
 
 ```
-# Lines starting with # are comments.
+# A # starts a comment, anywhere on a line.
 outside 0.0                 # coverage outside every region (default 0)
 
 region outer_target         # the name is only for the output
@@ -95,8 +95,12 @@ landing on another material still stay there.
 
 The run prints the area made of the impurity in its Wall section, and
 warns about any region with none of the wall in it, which usually means
-its vertices are off. At `verbose` it also lists the wall area in each
-region. The output file has each element's `coverage`.
+its vertices are off. If the regions cover none of the wall, the run
+stops, since nothing would be sputtered. At `verbose` it also lists the wall area in each
+region. The output file has each element's `coverage` and the regions
+themselves, and `python/plot_sputtering.py` maps the coverage along the
+wall with the regions drawn over it (see
+[Looking at the results](#looking-at-the-results)).
 
 Some things to keep in mind:
 
@@ -108,6 +112,8 @@ Some things to keep in mind:
   tables are for the impurity on itself.
 - The coverage doesn't change during the run: the impurity building up
   on the other parts of the wall isn't followed.
+- See [Sputtering](../physics/plasma-wall/sputtering.md#only-parts-of-the-wall)
+  for how the coverage is worked out.
 
 ## Choosing the settings
 
@@ -145,7 +151,9 @@ gross counts the self-sputtered atoms and net is `net_erosion_self`),
 when the redeposited atoms landed (with the gyroperiod of a singly
 charged ion at the strongest source marked) and their charge. On a
 HERMES run it also plots the sputtered, self-sputtered, redeposited and
-net rates along each target. It reads multi-zone runs only.
+net rates along each target. With wall regions it prints the wall area
+made of the impurity, draws the regions over the erosion maps, and maps
+the coverage along the wall (`case_coverage.png` with `--save case`). It reads multi-zone runs only.
 `python/plot_multizone.py` shows the impurity density.
 
 ## What to expect

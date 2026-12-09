@@ -12,6 +12,7 @@ checkers work out from the inputs.
 | `reg_sheath_angles` | D⁺ test ions falling through the `"borodkina"` sheath field conserve energy and hit at Borodkina and Tsvetkov's angles |
 | `reg_sheath_impacts` | The sputtered source from the sheath's D⁺ impacts against the source from the formula and against the mean impact energy |
 | `reg_proj_sputter` | C and O ions sputtering the wall: each projectile's rate, the coronal charge states and the atoms started from the source |
+| `reg_wall_regions` | Only parts of the wall made of tungsten (`sput_wall_regions`): each element's coverage, its sputtered and self-sputtered rates |
 
 ## Prompt redeposition
 
@@ -188,6 +189,41 @@ them. The checker then checks:
 The variants are `fixed` (C⁴⁺ and O⁶⁺) and `coronal`, at $T_e = T_i$ of
 20 eV or another (`_te10`, `_te50`), and on the GPU (`_gpu`).
 
+## Wall regions
+
+`reg_wall_regions` has `reg_self_sputter`'s slab and plasma, but only
+parts of the wall at y min are tungsten. The case writes its own wall
+regions file, in the slab's $(X, Y)$, with the wall the line
+$Y = -0.025$ m:
+
+- an arch, coverage 1: a box with a notch cut out of its bottom, so the
+  wall goes in and out of it, through a concave polygon;
+- a patch, coverage 0.4, listed after the arch and overlapping it, so it
+  wins where they overlap;
+- a band, coverage 1, limited to $-0.01 < Z < 0.01$ m.
+
+Every edge the wall crosses is inside a cell, so most elements are
+partly covered. The checker works out each element's coverage on its
+own, by a scanline along the wall: each polygon covers the stretches
+between where the wall crosses its edges, taken in pairs. It then
+checks:
+
+- The coverage against the saved one, to $10^{-12}$.
+- Every element's rate in every frame is its flux times the yield times
+  its area times its coverage, to $10^{-12}$. The plasma is uniform, so
+  the rate per covered area is the same on every covered element and 0
+  off them, and the source is the sum of the elements' rates.
+- With self-sputtering at a constant yield $Y_0 = 0.5$ (`cov_self`),
+  each element's self-sputtered rate is $Y_0 c$ times the rate that
+  landed on it, and 0 on uncovered elements, though atoms land there
+  too.
+- The GPU runs (`_gpu`) have the same coverage and source as the CPU
+  ones, and the same shares redeposited and self-sputtered within the
+  statistics.
+
+`check_wall_regions.png` shows the coverage and the sputtered rate per
+unit area on the wall, with the regions' outlines.
+
 ## Yields
 
 !!! note "To do"
@@ -231,10 +267,15 @@ for v in fixed fixed_te10 fixed_te50 coronal coronal_te10 coronal_te50 \
         fixed_gpu coronal_gpu coronal_te10_gpu; do
     <build dir>/reg_proj_sputter $v
 done
+python <flan>/regression/make_self_tables.py
+for v in cov cov_self cov_gpu cov_self_gpu; do
+    <build dir>/reg_wall_regions $v
+done
 python <flan>/regression/check_redeposition.py .
 python <flan>/regression/check_sheath_angles.py .
 python <flan>/regression/check_sheath_impacts.py .
 python <flan>/regression/check_proj_sputter.py .
+python <flan>/regression/check_wall_regions.py .
 ```
 
 `reg_prompt_redep` reads the D on W table from `data/sputtering/` and the
@@ -247,6 +288,9 @@ variants are checked against the `_sampler` outputs of
 `reg_sheath_angles`, so run them in the same directory. `reg_proj_sputter`
 reads the D, C and O on W tables, and for `coronal` the C and O rates of
 year 89 from `OPENADAS_ROOT`; its runs take a few seconds.
+`reg_wall_regions` reads the D on W table and the OpenADAS rates, and for
+`cov_self` the table `make_self_tables.py` writes; it writes its regions
+file in the working directory, and its runs take a few seconds.
 
 ## References
 

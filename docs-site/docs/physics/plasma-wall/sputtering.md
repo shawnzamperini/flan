@@ -350,6 +350,39 @@ coronal fractions, and the atoms started from the source against their
 expected distributions, and that the atoms a CPU or GPU run follows leave
 the wall as fast as those predict.
 
+### Only parts of the wall
+
+By default the whole wall is made of the impurity. With
+`sput_wall_regions` only the parts of it in the regions listed in that
+file are (see [Wall regions](../../user-guide/walls.md#wall-regions) for
+the file): polygons in the poloidal plane, each with a coverage from 0 to
+1 and optionally a range of toroidal angle. Each element gets a coverage
+$c$, the share of it made of the impurity, and its rate is
+
+$$
+S = \Gamma\, Y_\text{eff}\, A\, c.
+$$
+
+The coverage is worked out exactly from the regions
+(`WallRegions::Regions::coverage`): the element is the rectangle of its
+extent in the poloidal plane (`SurfaceElement::poloidal_trace`) and its
+range of toroidal angle. That rectangle is cut where its segment crosses
+a polygon's edges and at the ends of the regions' toroidal ranges, so each
+piece is inside the same regions all over. $c$ is then the coverage of
+the last region listed over each piece's middle, weighted by the pieces'
+areas. An element a region's edge runs through is partly covered, so
+moving an edge moves the source smoothly, not a cell at a time. A point
+on an edge two regions share is in exactly one of them, so a wall tiled
+by regions is covered once. On a curvilinear (Gkeyll) zone the extent in
+the poloidal plane joins the middles of whichever pair of the cell face's
+opposite edges is farther apart in $(R, Z)$, since one in-face axis can
+run almost toroidally.
+
+Only the sputtered rates are scaled: the ion flux, impacts and yields are
+those of a wall made of the impurity everywhere, and the summary's yield
+is averaged over the ions onto the parts made of it. The same coverage
+scales [self-sputtering](redeposition.md#self-sputtering).
+
 ### Output
 
 The source is saved in the `sputtering` group (see
@@ -429,11 +462,17 @@ run stops.
   the real distributions for each impact energy and angle instead.
 - **Where the wall is.** How well the elements follow the real wall
   depends on the background; see [Wall Surfaces](wall-surfaces.md).
+- **Mixed walls.** With `sput_wall_regions`, the parts of the wall made
+  of the impurity sputter with the table's yields scaled by their
+  coverage; the rest sputters nothing, and the coverage doesn't change as
+  the impurity is eroded or deposited elsewhere. On a SOLEDGE3X mesh the
+  elements can be up to about a cell from the wall outline, so regions
+  should reach a cell or so past it.
 
 ## Verification
 
 The source with the sheath's D$^+$ impacts, the impurity projectiles'
-rates and the atoms started from them are checked in
+rates, the atoms started from them and the wall regions are checked in
 [Sputtering and the Sheath](../../verification/sputtering.md).
 
 ## References

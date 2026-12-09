@@ -262,6 +262,16 @@ is the same and known.
 
 ### C6: docs, plotting, wrap-up
 
+Docs and plotting done: "Only parts of the wall" in
+physics/plasma-wall/sputtering.md, the coverage in redeposition.md's
+self-sputtering, `coverage` and the `wall_regions` group in
+output-file.md, a "Wall regions" section in verification/sputtering.md,
+and walls.md checked against what C3 and C4 do. `plot_sputtering.py`
+prints the area made of the impurity, draws the regions over the erosion
+maps and adds a coverage map (`{save}_coverage.png`); tried on a
+multi-zone output with regions added to a copy of it. Left: removing
+this page, the roadmap and merging, after the user's read-through.
+
 - `docs-site/docs/reference/input-options.md`: `sput_wall_regions`.
 - `user-guide/walls.md`: a "Wall regions" section covering the file
   format, the example above, overlaps, the toroidal range, the slab

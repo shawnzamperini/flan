@@ -50,6 +50,11 @@ $$
 atoms, from the yield table `sput_self_table_file` (the impurity on the
 wall material, e.g. `data/sputtering/W_on_W.h5`) at its impact energy $E$
 and angle $\theta$ from the element's normal (`Sputtering::SelfSource`).
+With [wall regions](sputtering.md#only-parts-of-the-wall)
+(`sput_wall_regions`) only the part of the element made of the impurity
+sputters it, so the yield is $c\,Y(E, \theta)$, $c$ being the element's
+coverage; what lands on a part made of something else stays there.
+Reflection isn't scaled.
 It needs `imp_source_opt = "sputter"`, and the table's projectile must be
 the impurity being followed and its target the D table's.
 
@@ -121,6 +126,8 @@ angle, the deepest generation and what roulette ended.
 - **Self-sputtering yields near threshold.** The ions landing on the
   wall have tens of eV, where the W on W yield rises steeply and BCA is
   least reliable, so the multiplication is uncertain at low $T_e$.
+- **Mixed walls.** With wall regions, the W on W yield is scaled by the
+  coverage, and reflection is that of W on W everywhere.
 - **Atoms land where they cross the wall.** There is no sticking
   coefficient other than reflection, and nothing about the surface
   changes as material is deposited or eroded.

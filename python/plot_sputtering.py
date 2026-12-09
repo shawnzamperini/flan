@@ -8,6 +8,7 @@ impurity inventory) and prints:
 
  - the sputtered source, the share redeposited, and what happened to the
    particles (fates);
+ - with wall regions, the wall area made of the impurity;
  - with impurity ions sputtering the wall too (sput_proj_*), each
    projectile's share of the source and its mean charge;
  - what the redeposited atoms hit the wall with, and with self-sputtering
@@ -29,7 +30,9 @@ and plots:
    gyroperiod of a singly charged ion at the strongest source marked;
  - their charge when they landed;
  - with impurity projectiles, their charge states at the wall and (with
-   sput_impact_opt = "sheath") the energies of the ions that sputter.
+   sput_impact_opt = "sheath") the energies of the ions that sputter;
+ - with wall regions (sput_wall_regions), the coverage along the wall,
+   with the regions drawn over it and over the erosion maps.
 
 Usage from the command line:
 
@@ -118,6 +121,7 @@ def load_run(nc_path):
 		for name in g.variables:
 			run[name] = g[name][:]
 		run["attrs"] = {a: g.getncattr(a) for a in g.ncattrs()}
+		run["wall_regions"] = read_wall_regions(g)
 
 		inp = nc["input"]
 		run["dt"] = float(np.ravel(inp["imp_time_step"][:])[0])
@@ -176,6 +180,63 @@ def load_run(nc_path):
 	return run
 
 
+def read_wall_regions(g):
+	"""
+	The wall regions (sput_wall_regions) saved in the sputtering group, or
+	None if the run had none.
+
+	Inputs
+	 - g (netCDF4.Group) : The sputtering group.
+
+	Returns a dictionary with the file ("path"), the coverage outside
+	every region ("outside") and the regions ("regions"), each a
+	dictionary with its name, coverage, toroidal range ("phi", None for
+	every angle; degrees, or Z in m on the slab) and vertices R, Z.
+	"""
+	if "wall_regions" not in g.groups:
+		return None
+	w = g.groups["wall_regions"]
+	R = np.asarray(w["R"][:], dtype=float)
+	Z = np.asarray(w["Z"][:], dtype=float)
+	regions = []
+	for r in range(len(w.dimensions["region"])):
+		first = int(w["first_vertex"][r])
+		sl = slice(first, first + int(w["num_vertices"][r]))
+		phi = None
+		if int(w["has_phi"][r]):
+			phi = (float(w["phi_lo"][r]), float(w["phi_hi"][r]))
+		regions.append({"name": str(w["name"][r]),
+			"coverage": float(w["coverage"][r]), "phi": phi, "R": R[sl],
+			"Z": Z[sl]})
+	return {"path": w.getncattr("sput_wall_regions"),
+		"outside": float(w.getncattr("outside")), "regions": regions}
+
+
+def draw_wall_regions(ax, run, names=False):
+	"""
+	Draws the outlines of the wall regions, if the run has any, dashed.
+
+	Inputs
+	 - ax (Axes)    : Where to draw them, in (R, Z).
+	 - run (dict)   : From load_run.
+	 - names (bool) : Label each with its name, coverage and toroidal
+	                  range.
+	"""
+	wr = run.get("wall_regions")
+	if wr is None:
+		return
+	for r in wr["regions"]:
+		R = np.append(r["R"], r["R"][0])
+		Z = np.append(r["Z"], r["Z"][0])
+		ax.plot(R, Z, ls="--", lw=0.8, color="tab:blue", zorder=3)
+		if names:
+			label = "{} ({:g}".format(r["name"], r["coverage"])
+			if r["phi"] is not None:
+				label += ", phi {:g} to {:g}".format(*r["phi"])
+			ax.annotate(label + ")", (r["R"].min(), r["Z"].max()),
+				fontsize=7, color="tab:blue", va="bottom")
+
+
 def x_point_z(run, upper=False):
 	"""
 	Returns the height of the X-point (m), or None if there are no core
@@ -211,6 +272,13 @@ def print_summary(run, upper=False):
 	a = run["attrs"]
 	S = a["source_rate"]
 	print("Sputtered source:      {:.3e} atoms/s".format(S))
+	wr = run.get("wall_regions")
+	if wr is not None:
+		area = np.asarray(run["area"], dtype=float)
+		covered = (area * np.asarray(run["coverage"], dtype=float)).sum()
+		print("  wall made of the impurity: {:.3g} of {:.3g} m^2 ({:.0f}%), "
+			"from {} regions in {}".format(covered, area.sum(),
+			100 * covered / area.sum(), len(wr["regions"]), wr["path"]))
 	if num_projectiles(run) > 1:
 		for p in range(num_projectiles(run)):
 			f = np.asarray(run["proj_charge_fractions"][p], dtype=float)
@@ -424,9 +492,10 @@ def plot_all(run, mesh_path=None, save=None):
 	 - mesh_path (str)     : SOLEDGE3X mesh file, for the wall outline.
 	 - save (str or None)  : Prefix to save the figures to
 	                         ({save}_erosion.png, {save}_landing.png,
-	                         {save}_targets.png and, with impurity
-	                         projectiles, {save}_projectiles.png). None
-	                         shows them.
+	                         {save}_targets.png, with impurity
+	                         projectiles {save}_projectiles.png, and with
+	                         wall regions {save}_coverage.png). None shows
+	                         them.
 	"""
 	walls = []
 	if mesh_path is not None:
@@ -445,6 +514,7 @@ def plot_all(run, mesh_path=None, save=None):
 		for wR, wZ in walls:
 			ax.plot(wR, wZ, color="k", lw=0.6)
 		ax.scatter(R, Z, s=2, color="0.8", zorder=1)
+		draw_wall_regions(ax, run)
 		ax.set_aspect("equal")
 		ax.set_xlabel("R (m)")
 	ax1.set_ylabel("Z (m)")
@@ -580,6 +650,26 @@ def plot_all(run, mesh_path=None, save=None):
 			ax6.set_title("What sputters the wall")
 		fig4.tight_layout()
 
+	# The coverage along the wall, averaged over the toroidal cells by
+	# area, with the regions
+	fig5 = None
+	if run.get("wall_regions") is not None:
+		first, inverse = wall_places(run)
+		cov = per_area(run, inverse, np.asarray(run["area"], dtype=float)
+			* np.asarray(run["coverage"], dtype=float))
+		fig5, ax7 = plt.subplots(figsize=(6.5, 7))
+		for wR, wZ in walls:
+			ax7.plot(wR, wZ, color="k", lw=0.6)
+		sc = ax7.scatter(run["R_mid"][first], run["Z_mid"][first], c=cov,
+			s=8, cmap="viridis", vmin=0.0, vmax=1.0, zorder=2)
+		fig5.colorbar(sc, ax=ax7, label="Coverage")
+		draw_wall_regions(ax7, run, names=True)
+		ax7.set_aspect("equal")
+		ax7.set_xlabel("R (m)")
+		ax7.set_ylabel("Z (m)")
+		ax7.set_title("Wall made of the impurity")
+		fig5.tight_layout()
+
 	if save is not None:
 		fig1.savefig(save + "_erosion.png", dpi=150)
 		fig2.savefig(save + "_landing.png", dpi=150)
@@ -590,6 +680,9 @@ def plot_all(run, mesh_path=None, save=None):
 		if fig4 is not None:
 			fig4.savefig(save + "_projectiles.png", dpi=150)
 			names.append(save + "_projectiles.png")
+		if fig5 is not None:
+			fig5.savefig(save + "_coverage.png", dpi=150)
+			names.append(save + "_coverage.png")
 		print("Saved " + ", ".join(names))
 	else:
 		plt.show()

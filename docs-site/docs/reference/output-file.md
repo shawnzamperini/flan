@@ -151,12 +151,13 @@ frame and element for what changes with the plasma:
 | `area`, `area_face` | (element) | m$^2$ | The element's area, and its cell face's |
 | `wall_dist` | (element) | m | Distance from the face to the wall outline |
 | `fallback` | (element) | | 1 if the face's own normal and area are used |
+| `coverage` | (element) | | Share of the element made of the impurity, from the [wall regions](../user-guide/walls.md#wall-regions) (`sput_wall_regions`); 1 without them |
 | `flux` | (time, element) | m$^{-2}$s$^{-1}$ | Ion flux onto the wall |
 | `flux_par`, `flux_exb` | (time, element) | m$^{-2}$s$^{-1}$ | Its parallel and E x B parts, positive into the wall |
 | `energy` | (time, element) | eV | Mean impact energy of the background ions |
-| `yield` | (time, element) | atoms/ion | Effective yield, atoms sputtered per background ion (by every projectile) |
+| `yield` | (time, element) | atoms/ion | Effective yield, atoms sputtered per background ion (by every projectile), for a wall made of the impurity (not scaled by `coverage`) |
 | `ion_angle` | (time, element) | degrees | Mean angle the ions hit at, from the normal (`sput_angle_val` with `"formula"`) |
-| `rate` | (time, element) | atoms/s | Sputtered atoms |
+| `rate` | (time, element) | atoms/s | Sputtered atoms: `flux` x `yield` x `area` x `coverage` |
 | `total_rate` | (time) | atoms/s | Sum over the elements |
 
 With `sput_impact_opt = "sheath"` the group also has the energies and
@@ -197,6 +198,20 @@ With `"sheath"` there are also `proj_ion_energy_hist`,
 for each projectile, the first row the background ions'. Charge states
 that use the formula (less than $10^{-3}$ of a species' ions) aren't in
 them.
+
+With `sput_wall_regions`, the regions themselves are saved in a group
+`wall_regions` under `sputtering`, so they can be drawn without the file
+they came from. Its attributes are `sput_wall_regions` (the file) and
+`outside` (the coverage outside every region), and it has a `region` and
+a `vertex` dimension:
+
+| Variable | Shape | Units | Contents |
+|---|---|---|---|
+| `name` | (region) | | Name of the region |
+| `coverage` | (region) | | Its coverage |
+| `has_phi`, `phi_lo`, `phi_hi` | (region) | | 1 if it has a toroidal range, and the range as given (degrees; Z in m on the slab) |
+| `first_vertex`, `num_vertices` | (region) | | Where its polygon's vertices start in `R` and `Z` (from 0), and how many there are |
+| `R`, `Z` | (vertex) | m | The polygons' vertices, one after another (X and Y on the slab) |
 
 
 ### Deposition
@@ -249,7 +264,7 @@ With `sput_self = "on"`:
 | `generation_landed` | (generation) | atoms/s | Rate landing on the wall from each generation |
 
 and the attributes `self_sputtered_total`, `self_landed`,
-`self_mean_yield`, `self_mean_impact_energy` and `self_mean_impact_angle`
+`self_mean_yield` (times the coverage where it lands, with wall regions), `self_mean_impact_energy` and `self_mean_impact_angle`
 (over what landed), `self_multiplication` ($T/(S + T)$),
 `self_chain_multiplication` (from the generations,
 $\sum_{g \ge 2} W_g / \sum_{g \ge 1} W_g$), `self_roulette_lost` (the
