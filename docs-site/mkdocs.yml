@@ -73,6 +73,7 @@ nav:
           - OpenMP: developer/openmp-layout.md
       - Conventions: developer/conventions.md
       - Contributing: developer/contributing.md
+      - Wall Regions Plan: developer/wall-regions-plan.md
       - Gangster Spongebob: developer/gangster-spongebob.md
   - Publications: publications.md
 
