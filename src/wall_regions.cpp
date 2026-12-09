@@ -286,6 +286,18 @@ namespace WallRegions
 		return inside;
 	}
 
+	namespace
+	{
+		/// Whether a point is in a region: in its polygon and its toroidal
+		/// range
+		bool in_region(const Region& r, const double R, const double Z,
+			const double phi, const bool periodic)
+		{
+			return in_range(phi_range(r, periodic), phi, periodic)
+				&& inside_polygon(r.R, r.Z, R, Z);
+		}
+	}
+
 	/**
 	* Reads the regions from a sput_wall_regions file (format at the top
 	* of this file), stopping the run with the line at fault if the file
@@ -476,29 +488,21 @@ namespace WallRegions
 		const double phi, const bool periodic) const
 	{
 		for (auto r {m_regions.rbegin()}; r != m_regions.rend(); ++r)
-		{
-			if (in_range(phi_range(*r, periodic), phi, periodic)
-				&& inside_polygon(r->R, r->Z, R, Z))
-			{
-				return r->coverage;
-			}
-		}
+			if (in_region(*r, R, Z, phi, periodic)) return r->coverage;
 		return m_outside;
 	}
 
 	/**
-	* The coverage of a surface element: the mean coverage over the
-	* rectangle of its segment in the poloidal plane and its toroidal
-	* extent, weighted by area.
+	* Cuts the rectangle of an element's segment in the poloidal plane
+	* and its toroidal extent into pieces that are each inside the same
+	* regions all over.
 	*
 	* The segment is cut where it crosses an edge of any polygon (and,
 	* where it runs along an edge, at the ends of that edge), and the
 	* extent at the ends of any toroidal range, repeated every turn with
-	* periodic. Each piece is then inside the same regions all over, so
-	* the coverage at its middle (coverage_at) is the coverage of the
-	* whole piece, and the mean of these weighted by the pieces' sizes is
-	* exact for the prisms the regions are. A segment of zero length is
-	* only a point, and a toroidal extent of zero only an angle.
+	* periodic. What holds at a piece's middle then holds for the whole
+	* piece, exactly, for the prisms the regions are. A segment of zero
+	* length is only a point, and a toroidal extent of zero only an angle.
 	*
 	* @param R0 R of the segment's start (m), or X on a Cartesian zone.
 	* @param Z0 Z of the segment's start (m), or Y.
@@ -509,9 +513,10 @@ namespace WallRegions
 	* @param phi_hi End of the extent.
 	* @param periodic Whether phi is a toroidal angle (false on a
 	*        Cartesian zone).
-	* @return The coverage, 0 to 1.
+	* @return The pieces' middles and their shares of the rectangle,
+	*         which add up to 1.
 	*/
-	double Regions::coverage(const double R0, const double Z0,
+	std::vector<Piece> Regions::pieces(const double R0, const double Z0,
 		const double R1, const double Z1, double phi_lo, double phi_hi,
 		const bool periodic) const
 	{
@@ -591,10 +596,10 @@ namespace WallRegions
 		}
 		std::sort(p_cuts.begin(), p_cuts.end());
 
-		// The mean over the pieces. An extent of zero is one piece of
-		// weight 1. A segment of zero length needs no such care: it has
-		// no cuts inside, and every point along it is the same.
-		auto pieces = [](const std::vector<double>& cuts)
+		// The pieces. An extent of zero is one piece of weight 1. A
+		// segment of zero length needs no such care: it has no cuts
+		// inside, and every point along it is the same.
+		auto middles = [](const std::vector<double>& cuts)
 		{
 			std::vector<std::pair<double, double>> out {};	// middle, weight
 			const double total {cuts.back() - cuts.front()};
@@ -607,16 +612,57 @@ namespace WallRegions
 			}
 			return out;
 		};
-		const auto s_pieces {pieces(s_cuts)};
-		const auto p_pieces {pieces(p_cuts)};
+		std::vector<Piece> out {};
+		for (const auto& [s, ws] : middles(s_cuts))
+		for (const auto& [p, wp] : middles(p_cuts))
+			out.push_back({R0 + s * dx, Z0 + s * dy, p, ws * wp});
+		return out;
+	}
+
+	/**
+	* The coverage of a surface element: the mean coverage over the
+	* rectangle of its segment in the poloidal plane and its toroidal
+	* extent, weighted by area. Each of its pieces (see pieces) takes the
+	* coverage at its middle (coverage_at). See pieces for the arguments.
+	*
+	* @return The coverage, 0 to 1.
+	*/
+	double Regions::coverage(const double R0, const double Z0,
+		const double R1, const double Z1, const double phi_lo,
+		const double phi_hi, const bool periodic) const
+	{
 		double sum {};
-		for (const auto& [s, ws] : s_pieces)
-		for (const auto& [p, wp] : p_pieces)
+		for (const Piece& p : pieces(R0, Z0, R1, Z1, phi_lo, phi_hi,
+			periodic))
 		{
-			sum += ws * wp * coverage_at(R0 + s * dx, Z0 + s * dy, p,
-				periodic);
+			sum += p.weight * coverage_at(p.R, p.Z, p.phi, periodic);
 		}
 		return sum;
+	}
+
+	/**
+	* The share of a surface element inside each region, each on its
+	* own: where regions overlap, the element's part there counts for
+	* every one of them. Used to find regions that cover none of the
+	* wall, and the wall area in each. See pieces for the arguments.
+	*
+	* @return The share inside each region, in the file's order.
+	*/
+	std::vector<double> Regions::shares(const double R0, const double Z0,
+		const double R1, const double Z1, const double phi_lo,
+		const double phi_hi, const bool periodic) const
+	{
+		std::vector<double> out(m_regions.size());
+		for (const Piece& p : pieces(R0, Z0, R1, Z1, phi_lo, phi_hi,
+			periodic))
+		{
+			for (std::size_t r {}; r < m_regions.size(); ++r)
+			{
+				if (in_region(m_regions[r], p.R, p.Z, p.phi, periodic))
+					out[r] += p.weight;
+			}
+		}
+		return out;
 	}
 
 	/**

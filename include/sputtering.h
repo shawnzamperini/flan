@@ -12,6 +12,7 @@
 #include <ostream>
 #include <cstdint>
 #include <memory>
+#include <optional>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -39,6 +40,7 @@ namespace Sheath
 }
 #include "pcg32.h"
 #include "sputtering_hd.h"
+#include "wall_regions.h"
 #include "zones.h"
 
 
@@ -183,9 +185,32 @@ namespace Sputtering
 		/// wall_element_hd.h; curvilinear only)
 		std::array<double, n_frame_phi> frame_phi {};
 		std::array<double, n_frame_c> frame_c {};
+		/// The element's extent in the poloidal plane, (R, Z) at one end
+		/// then the other (curvilinear only; see poloidal_trace)
+		std::array<double, 4> trace {};
+
+		/// Share of the element made of the impurity, 0 to 1: 1 unless
+		/// sput_wall_regions says otherwise (Surface::set_regions)
+		double coverage {1.0};
 
 		/// True if the element is on a wall face of its zone (a target)
 		bool on_wall_face() const {return wall_zone < 0;}
+
+		/**
+		* The element's extent in the poloidal plane, as a segment: R0, Z0,
+		* R1, Z1. On a curvilinear zone the first in-face axis can run
+		* mostly toroidally (on an x face it's y), so R0, Z0 to R1, Z1
+		* might hardly move in (R, Z). There the segment is between the
+		* middles of opposite edges, whichever pair is farther apart in
+		* (R, Z) (trace). On a Cartesian zone it's in (X, Y).
+		*
+		* @return R0, Z0, R1, Z1 (m).
+		*/
+		std::array<double, 4> poloidal_trace() const
+		{
+			if (curvilinear) return trace;
+			return {R0, Z0, R1, Z1};
+		}
 
 		/**
 		* The unit normal into the plasma in Cartesian (X, Y, Z).
@@ -251,6 +276,11 @@ namespace Sputtering
 		int m_num_fallback {};		///< Elements that fell back
 		double m_total_area {};		///< Sum of the elements' areas (m^2)
 		bool m_wall_faces {};		///< Elements are zone wall faces
+		/// The wall regions the coverage came from, if any
+		/// (sput_wall_regions; set_regions)
+		std::optional<WallRegions::Regions> m_regions {};
+		/// Wall area in each region on its own (m^2), for print_summary
+		std::vector<double> m_region_area {};
 
 		/// The elements as flat arrays, for ElementsView (see
 		/// build_flat)
@@ -270,9 +300,11 @@ namespace Sputtering
 			std::vector<double> n_phi {};
 			std::vector<double> frame_phi {};
 			std::vector<double> frame_c {};
+			std::vector<double> coverage {};
 		} m_flat {};
 
 		void build_flat();
+		void print_regions() const;
 
 		void find_staircase(const Background::Background& bkg,
 			double max_wall_dist);
@@ -291,6 +323,11 @@ namespace Sputtering
 		int num_fallback() const;
 		double total_area() const;
 		bool from_wall_faces() const;
+		double covered_area() const;
+		const WallRegions::Regions* regions() const;
+		const std::vector<double>& coverage() const;
+
+		void set_regions(const WallRegions::Regions& regions);
 
 		ElementsView view() const;
 

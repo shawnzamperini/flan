@@ -568,6 +568,13 @@ namespace Options
 				assign_option<double>(set_func, var, key);
 			}
 
+			else if (key == "sput_wall_regions")
+			{
+				auto set_func = std::bind(&Options::set_sput_wall_regions, &opts,
+					std::placeholders::_1);
+				assign_option<std::string>(set_func, var, key);
+			}
+
 			else if (key == "sput_proj_atom_nums")
 			{
 				auto set_func = std::bind(&Options::set_sput_proj_atom_nums, &opts,

@@ -23,6 +23,7 @@
 #include <cstdlib>
 #include <sstream>
 #include <filesystem>
+#include <fstream>
 #include <gtest/gtest.h>
 #include <string>
 #include <unistd.h>
@@ -52,6 +53,7 @@
 #include "zones_hd.h"
 #include "zwall_cases.h"
 #include "vectors.h"
+#include "wall_regions.h"
 #include "zones.h"
 
 
@@ -3874,4 +3876,109 @@ TEST_F(SputteringTable, ZWallElementBn)
 	const Sheath::Sheath sh2(s2, halved, Sheath::Model::brooks);
 	EXPECT_NEAR(std::cos(sh1.params(0, 0).theta), 0.5, 1e-12);
 	EXPECT_NEAR(std::cos(sh2.params(0, 0).theta), 0.25, 1e-12);
+}
+
+namespace
+{
+	// The slab with a wall at y min: 5 cm, x from 0 to 0.05 m and y and z
+	// from -0.025 to 0.025 m, 8 cells a side, so 64 elements
+	Background::Background slab_with_wall()
+	{
+		Options::Options opts {};
+		opts.set_imp_atom_num(74);
+		opts.set_bkg_source("slab");
+		opts.set_slab_tmax(1e-5);
+		opts.set_slab_wall("ymin");
+		return Background::read_bkg(opts);
+	}
+
+	// Writes text to a file in the temporary directory, returning its path
+	std::string write_regions(const std::string& name,
+		const std::string& text)
+	{
+		const std::string path {(std::filesystem::temp_directory_path()
+			/ ("flan_test_" + name + "_" + std::to_string(getpid())
+			+ ".txt")).string()};
+		std::ofstream(path) << text;
+		return path;
+	}
+
+	// Length of [a, b] inside [lo, hi]
+	double overlap(const double a, const double b, const double lo,
+		const double hi)
+	{
+		return std::max(0.0, std::min(b, hi) - std::max(a, lo));
+	}
+}
+
+// The coverage of the slab wall's elements from wall regions in (X, Y)
+// with a Z range: the strip 0.015 < X < 0.035, Z < 0 at coverage 0.5,
+// with a hole at 0.02 < X < 0.025 after it. The strip's edges cut cells 2
+// and 5 at 0.6 of them, so the coverage is fractional there.
+TEST(WallRegionsSurface, Slab)
+{
+	const auto bkg {slab_with_wall()};
+	Sputtering::Surface surface(bkg);
+	ASSERT_EQ(surface.size(), 64u);
+	EXPECT_EQ(surface.regions(), nullptr);
+	for (const double c : surface.coverage()) EXPECT_EQ(c, 1.0);
+	EXPECT_DOUBLE_EQ(surface.covered_area(), surface.total_area());
+
+	const std::string path {write_regions("slab_regions",
+		"region strip\ncoverage 0.5\nphi -0.03 0\n"
+		"0.015 -0.03\n0.035 -0.03\n0.035 -0.02\n0.015 -0.02\nend\n"
+		"region hole\ncoverage 0\n"
+		"0.02 -0.03\n0.025 -0.03\n0.025 -0.02\n0.02 -0.02\nend\n"
+		"region nowhere\n1 1\n2 1\n2 2\nend\n")};
+	surface.set_regions(WallRegions::Regions(path));
+	std::filesystem::remove(path);
+	ASSERT_NE(surface.regions(), nullptr);
+	EXPECT_EQ(surface.regions()->regions().size(), 3u);
+
+	const double side {0.05 / 8.0};
+	for (std::size_t n {}; n < surface.size(); ++n)
+	{
+		const auto& e {surface.elements()[n]};
+		const double x0 {e.i * side};
+		const double z0 {-0.025 + e.k * side};
+		const double x_share {(0.5 * overlap(x0, x0 + side, 0.015, 0.035)
+			- 0.5 * overlap(x0, x0 + side, 0.02, 0.025)) / side};
+		const double z_share {overlap(z0, z0 + side, -0.03, 0.0) / side};
+		EXPECT_NEAR(e.coverage, x_share * z_share, 1e-12) << "i " << e.i
+			<< ", k " << e.k;
+		EXPECT_EQ(surface.coverage()[n], e.coverage);
+	}
+	EXPECT_NEAR(surface.covered_area(), 0.5 * 0.015 * 0.025, 1e-15);
+
+	// The summary gives the area and warns about the region that has none
+	// of the wall in it
+	std::ostringstream out {};
+	Output::reset();
+	Output::set_stream(&out);
+	surface.print_summary();
+	Output::set_stream(nullptr);
+	ASSERT_EQ(Output::warnings().size(), 1u);
+	EXPECT_NE(Output::warnings()[0].find("\"nowhere\""), std::string::npos);
+	Output::reset();
+	EXPECT_NE(out.str().find("Coverage"), std::string::npos);
+	EXPECT_NE(out.str().find("1.88e-4 m^2 of 0.00250 m^2"), std::string::npos)
+		<< out.str();
+}
+
+// Wall regions that cover none of the wall stop the run, since nothing
+// could be sputtered
+TEST(WallRegionsSurface, NoneCovered)
+{
+	const auto bkg {slab_with_wall()};
+	Sputtering::Surface surface(bkg);
+	const std::string away {write_regions("away_regions",
+		"region\n1 1\n2 1\n2 2\nend\n")};
+	const std::string zero {write_regions("zero_regions",
+		"region\ncoverage 0\n-1 -1\n1 -1\n1 1\n-1 1\nend\n")};
+	EXPECT_EXIT(surface.set_regions(WallRegions::Regions(away)),
+		testing::ExitedWithCode(EXIT_FAILURE), "None of the wall");
+	EXPECT_EXIT(surface.set_regions(WallRegions::Regions(zero)),
+		testing::ExitedWithCode(EXIT_FAILURE), "None of the wall");
+	std::filesystem::remove(away);
+	std::filesystem::remove(zero);
 }

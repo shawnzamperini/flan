@@ -1364,6 +1364,20 @@ namespace Options
 	void Options::set_sput_max_wall_dist(double sput_max_wall_dist)
 		{m_sput_max_wall_dist = sput_max_wall_dist;}
 
+	/**
+	* Sets the sput_wall_regions option.
+	*
+	* Path to a file of the regions of the wall made of the impurity
+	* (polygons in the poloidal plane, each with a coverage and optionally
+	* a toroidal range; see wall_regions.cpp), or "none" for a wall made of
+	* it everywhere. Each surface element's sputtered rate and
+	* self-sputtering yield are scaled by the share of it covered.
+	*
+	* @param sput_wall_regions New value of the sput_wall_regions option.
+	*/
+	void Options::set_sput_wall_regions(std::string sput_wall_regions)
+		{m_sput_wall_regions = sput_wall_regions;}
+
 
 	/**
 	* Sets the sput_proj_atom_nums option.
@@ -3386,6 +3400,8 @@ namespace Options
 	double Options::sput_angle_val() const {return m_sput_angle_val;}
 	double Options::sput_max_wall_dist() const
 		{return m_sput_max_wall_dist;}
+	const std::string& Options::sput_wall_regions() const
+		{return m_sput_wall_regions;}
 	///@}
 
 	/**

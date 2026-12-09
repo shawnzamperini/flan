@@ -42,10 +42,72 @@ can be added on top:
 | Self-sputtering by what lands | `sput_self = "on"`, `sput_self_table_file` | [Redeposition and Self-Sputtering](../physics/plasma-wall/redeposition.md) |
 | Reflection of what lands | `sput_reflect = "on"` | [Reflection](../physics/plasma-wall/reflection.md) |
 | A different sheath profile, or none | `sheath_model` | [The Sheath](../physics/plasma-wall/sheath.md) |
+| Only parts of the wall made of the impurity | `sput_wall_regions` | [Wall regions](#wall-regions) below |
 
 The tables in `data/sputtering/` are listed in
 [Yield and Reflection Tables](../reference/tables.md).
 
+## Wall regions
+
+By default the whole wall is made of the impurity. To make only parts of
+it so, such as a row of W tiles or a coated strip, set
+`sput_wall_regions` to a file listing those parts:
+
+```
+# Lines starting with # are comments.
+outside 0.0                 # coverage outside every region (default 0)
+
+region outer_target         # the name is only for the output
+coverage 1.0                # share made of the impurity, default 1
+phi -30 30                  # optional toroidal range, degrees
+1.40 -1.30                  # vertices, R Z in m, 3 or more, in order
+1.60 -1.30
+1.60 -1.10
+1.40 -1.10
+end
+
+region gap_between_tiles
+coverage 0.0
+1.48 -1.25
+1.50 -1.25
+1.50 -1.15
+1.48 -1.15
+end
+```
+
+Each region is a polygon in the poloidal plane, which can be concave but
+mustn't cross itself, over a range of toroidal angle (every angle if
+`phi` is left out). The range can't be more than a turn, and one
+through 0 starts below 0, as above. Where regions overlap, the last one
+listed wins, so smaller regions after a large one make holes and patches
+in it. On the slab, R and Z stand for X and Y, and `phi` is a range of Z
+in m.
+
+Each wall element gets a coverage: the share of it inside the regions,
+weighted by their coverages. It's worked out exactly from the element's
+extent in the poloidal plane and its toroidal extent, so an element that
+a polygon's edge cuts through is partly covered. The rate atoms are
+sputtered off the element is its rate for a wall made of the impurity
+times its coverage, and so is the self-sputtering yield of what lands on
+it. Everything else is the same as for a whole wall: the ion flux and
+the sheath on every element, and the deposition tallies, since atoms
+landing on another material still stay there.
+
+The run prints the area made of the impurity in its Wall section, and
+warns about any region with none of the wall in it, which usually means
+its vertices are off. At `verbose` it also lists the wall area in each
+region. The output file has each element's `coverage`.
+
+Some things to keep in mind:
+
+- On a SOLEDGE3X mesh the elements are the cell faces next to the wall,
+  which can be up to about a cell from the wall outline, so let the
+  polygons reach a cell or so past the wall on both sides.
+- The yields are the yield table's, for a wall made of the impurity,
+  scaled by the coverage. Reflection isn't scaled, since the reflection
+  tables are for the impurity on itself.
+- The coverage doesn't change during the run: the impurity building up
+  on the other parts of the wall isn't followed.
 
 ## Choosing the settings
 

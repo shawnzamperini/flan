@@ -7,6 +7,7 @@
 
 #include <cmath>
 #include <filesystem>
+#include <fstream>
 #include <gtest/gtest.h>
 #include <string>
 #include <vector>
@@ -22,6 +23,7 @@
 #include "sheath.h"
 #include "save_results.h"
 #include "sputtering.h"
+#include "wall_regions.h"
 
 
 namespace
@@ -194,7 +196,15 @@ TEST_F(SaveResultsTest, Sputtering)
 		+ "/data/sputtering/D_on_W.h5");
 	const auto bkg {Background::read_bkg(opts)};
 
-	const Sputtering::Surface surface(bkg);
+	// Wall regions: all of the wall at coverage 0.5, under a later region
+	// far from it
+	const std::string regions_path {(m_dir / "regions.txt").string()};
+	std::ofstream(regions_path) << "outside 0.1\n"
+		"region all\ncoverage 0.5\n-100 -100\n100 -100\n100 100\n"
+		"-100 100\nend\n"
+		"region far away\nphi -10 10\n200 0\n300 0\n300 100\nend\n";
+	Sputtering::Surface surface(bkg);
+	surface.set_regions(WallRegions::Regions(regions_path));
 	const Sputtering::YieldTable table(opts.sput_table_file());
 	const Sputtering::Source source(surface, bkg, table, opts);
 	Sputtering::Deposition dep(source.surface(), 74);
@@ -233,6 +243,35 @@ TEST_F(SaveResultsTest, Sputtering)
 	std::string table_file {};
 	group.getAtt("sput_table_file").getValues(table_file);
 	EXPECT_EQ(table_file, opts.sput_table_file());
+
+	// The coverage per element, and the regions as given
+	for (const double c : read_var<double>(group, "coverage"))
+		EXPECT_DOUBLE_EQ(c, 0.5);
+	const netCDF::NcGroup regions {group.getGroup("wall_regions")};
+	ASSERT_FALSE(regions.isNull());
+	std::string regions_file {};
+	regions.getAtt("sput_wall_regions").getValues(regions_file);
+	EXPECT_EQ(regions_file, regions_path);
+	double outside {};
+	regions.getAtt("outside").getValues(&outside);
+	EXPECT_EQ(outside, 0.1);
+	EXPECT_EQ(read_var<double>(regions, "coverage"),
+		(std::vector<double> {0.5, 1.0}));
+	EXPECT_EQ(read_var<int>(regions, "has_phi"), (std::vector<int> {0, 1}));
+	EXPECT_EQ(read_var<double>(regions, "phi_lo")[1], -10.0);
+	EXPECT_EQ(read_var<double>(regions, "phi_hi")[1], 10.0);
+	EXPECT_EQ(read_var<int>(regions, "first_vertex"),
+		(std::vector<int> {0, 4}));
+	EXPECT_EQ(read_var<int>(regions, "num_vertices"),
+		(std::vector<int> {4, 3}));
+	EXPECT_EQ(read_var<double>(regions, "R"),
+		(std::vector<double> {-100, 100, 100, -100, 200, 300, 300}));
+	EXPECT_EQ(read_var<double>(regions, "Z")[6], 100.0);
+	std::vector<char*> names(2);
+	regions.getVar("name").getVar(names.data());
+	EXPECT_STREQ(names[0], "all");
+	EXPECT_STREQ(names[1], "far away");
+	nc_free_string(names.size(), names.data());
 
 	// Where the atoms landed: the source averaged over the frames, what
 	// landed on each element, and the difference

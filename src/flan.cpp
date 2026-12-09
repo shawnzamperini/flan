@@ -37,6 +37,7 @@
 #include "save_results.h"
 #include "sheath.h"
 #include "sputtering.h"
+#include "wall_regions.h"
 #include "timer.h"
 #include "vectors.h"
 
@@ -394,6 +395,13 @@ void flan(const Inputs& inpts)
 			"sputter the wall, but there's no sputtered source "
 			"(imp_source_opt = \"sputter\").");
 	}
+	const bool wall_regions {opts.sput_wall_regions() != "none"};
+	if (!sputter && wall_regions)
+	{
+		Errors::fatal_error("sput_wall_regions lists the parts of the wall "
+			"made of the impurity, but there's no sputtered source "
+			"(imp_source_opt = \"sputter\").");
+	}
 	const auto sheath_model {static_cast<Sheath::Model>(
 		opts.sheath_model_int())};
 	const bool sheath_on {opts.sheath_model_int() > 0 && (sputter
@@ -404,6 +412,14 @@ void flan(const Inputs& inpts)
 	{
 		Output::section("Wall");
 		surface.emplace(bkg, opts.sput_max_wall_dist());
+
+		// Only parts of the wall made of the impurity: each element's
+		// coverage, which the source and self-sputtering scale by
+		if (wall_regions)
+		{
+			surface->set_regions(WallRegions::Regions(
+				opts.sput_wall_regions()));
+		}
 		surface->print_summary();
 	}
 	if (sheath_on)

@@ -45,6 +45,7 @@
 #include "save_results.h"
 #include "sheath.h"
 #include "sputtering.h"
+#include "wall_regions.h"
 #include "vectors.h"
 #include "zones.h"
 
@@ -612,6 +613,9 @@ namespace SaveResults
 			"sput_max_wall_dist", dim_scalar, "distance from the wall outline "
 			"a wall face can be before falling back to its own normal",
 			"(cell widths)");
+		save_string(input_group, opts.sput_wall_regions(),
+			"sput_wall_regions", dim_str, "file of the regions of the wall "
+			"made of the impurity, or none for all of it");
 		save_string(input_group, opts.sput_proj_atom_nums(),
 			"sput_proj_atom_nums", dim_str, "atomic numbers of the impurity "
 			"ions sputtering the wall besides the background ions");
@@ -1438,6 +1442,67 @@ namespace SaveResults
 	}
 
 	/**
+	* Saves the wall regions (sput_wall_regions) in a group of their own,
+	* wall_regions, under the sputtering group, so the regions can be
+	* drawn without the file they came from. The polygons' vertices are
+	* all in one pair of arrays (R, Z), region r's being num_vertices[r]
+	* of them from first_vertex[r] on (from 0).
+	*
+	* @param parent The sputtering group.
+	* @param regions The wall regions.
+	*/
+	void save_wall_regions(const netCDF::NcGroup& parent,
+		const WallRegions::Regions& regions)
+	{
+		netCDF::NcGroup group {parent.addGroup("wall_regions")};
+		const auto& list {regions.regions()};
+		group.putAtt("sput_wall_regions", regions.path());
+		group.putAtt("outside", netCDF::ncDouble, regions.outside());
+		group.putAtt("outside_description", "coverage outside every "
+			"region");
+
+		std::vector<const char*> names {};
+		std::vector<double> coverage {}, phi_lo {}, phi_hi {}, R {}, Z {};
+		std::vector<int> has_phi {}, first {}, num {};
+		for (const WallRegions::Region& r : list)
+		{
+			names.push_back(r.name.c_str());
+			coverage.push_back(r.coverage);
+			has_phi.push_back(r.has_phi ? 1 : 0);
+			phi_lo.push_back(r.phi_lo);
+			phi_hi.push_back(r.phi_hi);
+			first.push_back(static_cast<int>(R.size()));
+			num.push_back(static_cast<int>(r.R.size()));
+			R.insert(R.end(), r.R.begin(), r.R.end());
+			Z.insert(Z.end(), r.Z.begin(), r.Z.end());
+		}
+		const netCDF::NcDim dim_region {group.addDim("region", list.size())};
+		const netCDF::NcDim dim_vertex {group.addDim("vertex", R.size())};
+		netCDF::NcVar name_var {group.addVar("name", netCDF::ncString,
+			dim_region)};
+		name_var.putVar(names.data());
+		name_var.putAtt("description", "name of the region");
+		save_vector_1d(group, coverage, "coverage", dim_region, "share of "
+			"the wall in the region made of the impurity", "");
+		save_vector_1d(group, has_phi, "has_phi", dim_region, "1 if the "
+			"region has a toroidal range, else it covers every angle", "");
+		save_vector_1d(group, phi_lo, "phi_lo", dim_region, "start of the "
+			"toroidal range, as given: degrees, or Z in m on a Cartesian "
+			"zone (with has_phi)", "");
+		save_vector_1d(group, phi_hi, "phi_hi", dim_region, "end of the "
+			"toroidal range (with has_phi)", "");
+		save_vector_1d(group, first, "first_vertex", dim_region, "index of "
+			"the region's first vertex in R and Z (from 0)", "");
+		save_vector_1d(group, num, "num_vertices", dim_region, "number of "
+			"vertices of the region's polygon, the first not repeated at "
+			"the end", "");
+		save_vector_1d(group, R, "R", dim_vertex, "R of the polygons' "
+			"vertices (X on a Cartesian zone)", "(m)");
+		save_vector_1d(group, Z, "Z", dim_vertex, "Z of the polygons' "
+			"vertices (Y on a Cartesian zone)", "(m)");
+	}
+
+	/**
 	* Saves the sputtered source in a sputtering group.
 	*
 	* The group has an element dimension, one per surface element (see
@@ -1587,6 +1652,13 @@ namespace SaveResults
 			dim_elem, "1 on a curvilinear zone (Gkeyll), where the face can "
 			"be any of the six and R0, Z0, R1, Z1 are the corners along its "
 			"first in-face axis", "");
+		save_vector_1d(group, doubles([](const E& e) {return e.coverage;}),
+			"coverage", dim_elem, "share of the element made of the "
+			"impurity, from the wall regions (sput_wall_regions; 1 without "
+			"them). Its sputtered rate and self-sputtering yield are scaled "
+			"by it", "");
+		if (const WallRegions::Regions* regions {source.surface().regions()})
+			save_wall_regions(group, *regions);
 
 		// Per time frame and element
 		auto save_2d = [&](const std::vector<double>& v,

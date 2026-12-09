@@ -757,6 +757,47 @@ TEST(GkylGeometry, SurfaceFromWallFaces)
 		EXPECT_NEAR(e.n_phi, 0.0, 1e-11);
 		EXPECT_EQ(at_min, e.b_n > 0.0);
 		EXPECT_DOUBLE_EQ(e.area_face, e.area);
+
+		// R and Z don't change along y, so the extent in the poloidal
+		// plane (for the wall regions) runs along x, from the first
+		// corner to the second
+		const auto t {e.poloidal_trace()};
+		EXPECT_NEAR(t[0], e.R0, 1e-12);
+		EXPECT_NEAR(t[1], e.Z0, 1e-12);
+		EXPECT_NEAR(t[2], e.R1, 1e-12);
+		EXPECT_NEAR(t[3], e.Z1, 1e-12);
+	}
+
+	// On an x face the first in-face axis is y, along which R and Z don't
+	// change, so the extent in the poloidal plane runs along z instead:
+	// between the middles of the cell face's z min and z max edges
+	Zones::Zones side_zones {};
+	side_zones.add_zone(centres(edges[0]), centres(edges[1]),
+		centres(edges[2]), edges[0], edges[1], edges[2]);
+	side_zones.set_face(0, Zones::ymin, 0);
+	side_zones.set_face(0, Zones::ymax, 0);
+	side_zones.set_face(0, Zones::xmax, Zones::face_wall);
+	Background::Background side_bkg {};
+	side_bkg.move_into_zones(side_zones);
+	side_bkg.set_wall_faces({GkylGeometry::face_geometry(nodes, edges,
+		Zones::xmax, 1.0)});
+	const Sputtering::Surface side {side_bkg};
+	ASSERT_EQ(side.size(), static_cast<std::size_t>(ny * nz));
+	for (const auto& e : side.elements())
+	{
+		EXPECT_NEAR(std::hypot(e.R1 - e.R0, e.Z1 - e.Z0), 0.0, 1e-12);
+		const auto t {e.poloidal_trace()};
+		const double len {std::hypot(t[2] - t[0], t[3] - t[1])};
+		EXPECT_GT(len, 0.0);
+
+		// The cell's extent in the poloidal plane along z, from the
+		// geometry: its corners at z lo and z hi on the face
+		const double x {edges[0].back()};
+		const double z0 {edges[2][e.k]};
+		const double z1 {edges[2][e.k + 1]};
+		const Vec3 p0 {g.pos(x, edges[1][e.j], z0)};
+		const Vec3 p1 {g.pos(x, edges[1][e.j], z1)};
+		EXPECT_NEAR(len, std::hypot(p1[0] - p0[0], p1[1] - p0[1]), 1e-6);
 	}
 }
 

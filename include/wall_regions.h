@@ -31,6 +31,16 @@ namespace WallRegions
 		std::vector<double> Z {};	///< Vertices' Z (m)
 	};
 
+	/// A piece of an element, inside the same regions all over
+	/// (Regions::pieces)
+	struct Piece
+	{
+		double R {};		///< R of its middle (m), or X
+		double Z {};		///< Z of its middle (m), or Y
+		double phi {};		///< Toroidal angle of its middle (rad), or Z
+		double weight {};	///< Its share of the element
+	};
+
 	/**
 	* The regions of the wall made of the impurity, read from a
 	* sput_wall_regions file (see wall_regions.cpp for the format), and
@@ -49,8 +59,14 @@ namespace WallRegions
 
 		explicit Regions(const std::string& path);
 
+		std::vector<Piece> pieces(double R0, double Z0, double R1,
+			double Z1, double phi_lo, double phi_hi, bool periodic) const;
+
 		double coverage(double R0, double Z0, double R1, double Z1,
 			double phi_lo, double phi_hi, bool periodic) const;
+
+		std::vector<double> shares(double R0, double Z0, double R1,
+			double Z1, double phi_lo, double phi_hi, bool periodic) const;
 
 		double coverage_at(double R, double Z, double phi,
 			bool periodic) const;

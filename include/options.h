@@ -128,6 +128,7 @@ namespace Options
 		double m_sput_angle_val                     {60.0};
 		std::string m_sput_impact_opt               {"sheath"};
 		double m_sput_max_wall_dist                  {2.0};
+		std::string m_sput_wall_regions             {"none"};
 
 		// Impurity ions sputtering the wall besides the background ions:
 		// comma-separated lists, one entry per species
@@ -356,6 +357,7 @@ namespace Options
 		void set_sput_reflect_max(int sput_reflect_max);
 		void set_sput_angle_val(double sput_angle_val);
 		void set_sput_max_wall_dist(double sput_max_wall_dist);
+		void set_sput_wall_regions(std::string sput_wall_regions);
 		void set_sput_proj_atom_nums(std::string sput_proj_atom_nums);
 		void set_sput_proj_concs(std::string sput_proj_concs);
 		void set_sput_proj_tables(std::string sput_proj_tables);
@@ -515,6 +517,7 @@ namespace Options
 		int sput_reflect_max() const;
 		double sput_angle_val() const;
 		double sput_max_wall_dist() const;
+		const std::string& sput_wall_regions() const;
 		const std::string& sput_proj_atom_nums() const;
 		const std::string& sput_proj_concs() const;
 		const std::string& sput_proj_tables() const;

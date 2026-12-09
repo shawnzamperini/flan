@@ -130,6 +130,25 @@ mean over a fine grid of points.
 
 ### C2: the option, and coverage on the surface elements
 
+Done, with these differences from the plan below:
+
+- On a curvilinear (Gkeyll) face the first in-face axis can run mostly
+  toroidally (y on an x face), so R0, Z0 to R1, Z1 can hardly move in
+  (R, Z). `SurfaceElement::poloidal_trace` gives the segment the
+  coverage uses: R0, Z0 to R1, Z1 off curvilinear zones, and on them the
+  pair of opposite edge middles farthest apart in (R, Z)
+  (`SurfaceElement::trace`).
+- `Surface::set_regions` is called in flan.cpp, where the Surface is
+  made, and the Source gets the surface with its coverage.
+- Regions with none of the wall in them get one `Output::warn` that
+  names them all, not a counted warning: it happens once per run. At
+  verbose the wall area in each region is listed
+  (`WallRegions::Regions::shares`).
+- `sput_wall_regions` without a sputtered source stops the run.
+- The option's entry in input-options.md and a "Wall regions" section
+  in user-guide/walls.md are written already. C6 checks them against
+  what C3 and C4 do.
+
 - `sput_wall_regions` through the usual places
   (docs-site/docs/developer/conventions.md, "Adding an input option"):
   options.h/.cpp, load_options.cpp, save_results.cpp. No device option,

@@ -712,6 +712,7 @@ namespace Sputtering
 				el.frame_phi.begin(), el.frame_phi.end());
 			m_flat.frame_c.insert(m_flat.frame_c.end(), el.frame_c.begin(),
 				el.frame_c.end());
+			m_flat.coverage.push_back(el.coverage);
 		}
 	}
 
@@ -946,6 +947,30 @@ namespace Sputtering
 					e.corner_phi.end());
 				e.phi_max = *std::max_element(e.corner_phi.begin(),
 					e.corner_phi.end());
+
+				// Its extent in the poloidal plane (poloidal_trace): the
+				// middles of opposite edges, whichever pair is farther
+				// apart in (R, Z)
+				const std::size_t c01 {corner(i1, i2 + 1)};
+				const std::size_t c11 {corner(i1 + 1, i2 + 1)};
+				auto mid = [&wf](const std::size_t p, const std::size_t q)
+				{
+					return std::array<double, 2> {0.5 * (wf.corner_R[p]
+						+ wf.corner_R[q]), 0.5 * (wf.corner_Z[p]
+						+ wf.corner_Z[q])};
+				};
+				const std::array<std::array<double, 2>, 4> ends {
+					mid(c00, c01), mid(c10, c11),	// along a1
+					mid(c00, c10), mid(c01, c11)};	// along a2
+				auto dist2 = [](const auto& p, const auto& q)
+				{
+					return (q[0] - p[0]) * (q[0] - p[0]) + (q[1] - p[1])
+						* (q[1] - p[1]);
+				};
+				const int pair {dist2(ends[0], ends[1]) >= dist2(ends[2],
+					ends[3]) ? 0 : 2};
+				e.trace = {ends[pair][0], ends[pair][1], ends[pair + 1][0],
+					ends[pair + 1][1]};
 
 				// The push's angle at the cell centers about it, in its
 				// layer, for its normal at a point (element_angle); a
@@ -1189,6 +1214,107 @@ namespace Sputtering
 	///@}
 
 	/**
+	* @name Coverage
+	* The wall area made of the impurity, the sum of the elements' areas
+	* times their coverage (m^2); the wall regions it came from, or
+	* nullptr if there are none (every element is covered); and the
+	* elements' coverages, in the elements' order.
+	*/
+	///@{
+	double Surface::covered_area() const
+	{
+		double a {};
+		for (const SurfaceElement& e : m_elements) a += e.area * e.coverage;
+		return a;
+	}
+	const WallRegions::Regions* Surface::regions() const
+		{return m_regions ? &*m_regions : nullptr;}
+	const std::vector<double>& Surface::coverage() const
+		{return m_flat.coverage;}
+	///@}
+
+	/**
+	* Sets each element's coverage, the share of it made of the impurity,
+	* from the wall regions (sput_wall_regions): the share of its extent
+	* in the poloidal plane (SurfaceElement::poloidal_trace) times its
+	* toroidal extent inside them (WallRegions::Regions::coverage). The
+	* toroidal extent is phi_min to phi_max, Z on a Cartesian zone, where
+	* the regions' ranges don't repeat.
+	*
+	* Stops the run if no element is covered at all, since then nothing
+	* could be sputtered: that's nearly always regions in the wrong
+	* place or units.
+	*
+	* @param regions The wall regions.
+	*/
+	void Surface::set_regions(const WallRegions::Regions& regions)
+	{
+		m_regions = regions;
+		m_region_area.assign(regions.regions().size(), 0.0);
+		for (SurfaceElement& e : m_elements)
+		{
+			const auto [R0, Z0, R1, Z1] {e.poloidal_trace()};
+			e.coverage = regions.coverage(R0, Z0, R1, Z1, e.phi_min,
+				e.phi_max, !e.cartesian);
+			const std::vector<double> share {regions.shares(R0, Z0, R1, Z1,
+				e.phi_min, e.phi_max, !e.cartesian)};
+			for (std::size_t r {}; r < share.size(); ++r)
+				m_region_area[r] += share[r] * e.area;
+		}
+		build_flat();
+
+		if (!(covered_area() > 0.0))
+		{
+			Errors::fatal_error("None of the wall is covered by the wall "
+				"regions in " + regions.path() + " (sput_wall_regions), so "
+				"nothing could be sputtered. Check that the regions are "
+				"where the wall is, in m (and X, Y on the slab), and that "
+				"their coverages aren't all 0.");
+		}
+	}
+
+	/**
+	* Prints the wall regions' part of the Wall section: the area made of
+	* the impurity, and at verbose the wall area in each region. Warns
+	* about regions with none of the wall in them, which are usually in
+	* the wrong place.
+	*/
+	void Surface::print_regions() const
+	{
+		const auto& regions {m_regions->regions()};
+		const double covered {covered_area()};
+		Output::field("Coverage", Output::num(covered, "m^2") + " of "
+			+ Output::num(m_total_area, "m^2") + " ("
+			+ Output::percent(covered / m_total_area) + ") made of the "
+			"impurity, from " + Output::count(static_cast<std::int64_t>(
+			regions.size())) + (regions.size() == 1 ? " region" :
+			" regions") + " in " + Output::file_name(m_regions->path()));
+		Output::field("", "From " + m_regions->path(),
+			Output::Level::verbose);
+		std::vector<std::string> empty {};
+		for (std::size_t r {}; r < regions.size(); ++r)
+		{
+			Output::field("", Output::together(regions[r].name) + ": "
+				+ Output::num(m_region_area[r], "m^2") + " of wall, coverage "
+				+ Output::exact(regions[r].coverage), Output::Level::verbose);
+			if (!(m_region_area[r] > 0.0)) empty.push_back(regions[r].name);
+		}
+		if (!empty.empty())
+		{
+			std::string names {};
+			for (std::size_t k {}; k < empty.size(); ++k)
+			{
+				names += (k == 0 ? "" : k + 1 == empty.size() ? " and "
+					: ", ") + ("\"" + empty[k] + "\"");
+			}
+			Output::warn((empty.size() == 1 ? "Wall region " : "Wall regions ")
+				+ names + (empty.size() == 1 ? " has" : " have") + " none of "
+				"the wall in it. Check its vertices against the wall (in m; "
+				"X, Y on the slab) and its phi range.");
+		}
+	}
+
+	/**
 	* Prints how many surface elements there are and their area, as a
 	* field of the run's Wall section, and how many fell back to their
 	* face's own normal and area because no wall outline segment was
@@ -1237,6 +1363,7 @@ namespace Sputtering
 			Output::field("Cell faces", Output::num(all.area_face, "m^2")
 				+ " under the elements", Output::Level::verbose);
 		}
+		if (m_regions) print_regions();
 
 		if (per_zone.size() < 2) return;
 
